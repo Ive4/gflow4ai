@@ -71,7 +71,7 @@ Self-test còn kiểm: Studio trống (3 gợi ý, bấm gợi ý chỉ điền 
 
 ## Giấy phép bên thứ ba
 
-Electron (MIT), React (MIT), lucide-react (ISC), proxy-chain (Apache-2.0), zod (MIT), phông Google Sans Flex (SIL OFL 1.1 — `src/renderer/fonts/OFL.txt`); bộ xoá logo `@pilio/gemini-watermark-remover` 1.0.46 (MIT, kèm mô hình FDnCNN của AllenK — MIT, ONNX Runtime Web — MIT, mediabunny — MPL-2.0). Bản đóng gói kèm `THIRD_PARTY_NOTICES.txt`.
+Electron (MIT), React (MIT), lucide-react (ISC), proxy-chain (Apache-2.0), zod (MIT), phông Google Sans Flex (SIL OFL 1.1 — `src/renderer/fonts/OFL.txt`); bộ xoá logo `@pilio/gemini-watermark-remover` 1.0.48 (MIT, kèm mô hình FDnCNN của AllenK — MIT, ONNX Runtime Web — MIT, mediabunny — MPL-2.0). Bản đóng gói kèm `THIRD_PARTY_NOTICES.txt`.
 
 ## API & agent (0.4.0)
 Cài đặt → **API & agent**: bật máy chủ (mặc định tắt, chỉ `http://127.0.0.1:47831`), tạo khoá `fsk_…` (hiện đúng một lần), dán cấu hình MCP vào Claude Desktop hoặc n8n. REST mô tả tại `/v1/openapi.json`, MCP tại `/mcp` (14 công cụ), hướng dẫn agent tải ở cùng tab. Mỗi khoá chỉ thấy việc và tệp của chính nó, có trần credit/ngày và 60 lượt/phút.

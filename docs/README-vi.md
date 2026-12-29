@@ -17,7 +17,7 @@ GFlow4AI là app Windows miễn phí, mã nguồn mở, biến chính các tài 
 [English](../README.md)
 
 ![giấy phép MIT](https://img.shields.io/badge/license-MIT-0C8054?style=flat-square)
-![phiên bản 0.5.14 · thử nghiệm công khai](https://img.shields.io/badge/version-0.5.14%20%C2%B7%20public%20beta-E0704F?style=flat-square)
+![phiên bản 0.5.15 · thử nghiệm công khai](https://img.shields.io/badge/version-0.5.15%20%C2%B7%20public%20beta-E0704F?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 [![CI](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml)
 ![MCP 14 công cụ](https://img.shields.io/badge/MCP-14%20tools-0C8054?style=flat-square)
@@ -27,7 +27,7 @@ GFlow4AI là app Windows miễn phí, mã nguồn mở, biến chính các tài 
 
 > GFlow4AI đang ở giai đoạn thử nghiệm công khai. **Độc lập với Google:** đây không phải sản phẩm chính thức của Google, không được Google tài trợ hay bảo chứng, và không cấp quyền dùng Flow hay credit. Google Flow, Veo và Gemini là sản phẩm của Google. App điều khiển *chính tài khoản Google bạn đã đăng nhập*; tuân thủ điều khoản của Google là trách nhiệm của bạn, và Google có thể hạn chế tài khoản dùng tự động hoá.
 
-**0.5.14 (29/12/2026):** bộ cài và bản ZIP portable kèm SHA-256 ở [trang tải](https://gflow4ai.andrewbabo.com/vi/download).
+**0.5.15 (29/12/2026):** bộ cài và bản ZIP portable kèm SHA-256 ở [trang tải](https://gflow4ai.andrewbabo.com/vi/download).
 
 ## Một yêu cầu, từ đầu đến cuối
 
@@ -200,7 +200,7 @@ Giao diện thật của app với dữ liệu mẫu có ghi nhãn; địa chỉ
 
 | | Đo gì | Điều kiện |
 | --- | --- | --- |
-| **40 / 40** | bước tự kiểm trên Windows đạt | Đúng gói phát hành 0.5.14 trên máy Windows Server 2019, 153 giây (29/12/2026). Tự chạy: `FlowStudio.exe --self-test=C:\report`. |
+| **43 / 43** | bước tự kiểm trên Windows đạt | Đúng gói phát hành 0.5.15 trên máy Windows Server 2019, 168 giây, gồm 3 video kiểm xoá logo (29/12/2026). Tự chạy: `FlowStudio.exe --self-test=C:\report`. |
 | **913 → 64 MiB** | bộ nhớ của app + Chrome trong lúc video đang dựng | Chế độ chờ *Tắt Chrome*, đo trên một VPS Windows. |
 | **16 giây** | tới khi Chrome tắt sau việc cuối | Tài khoản Flow thật, bản 0.5.14, cài đặt mặc định 15 giây (29/12/2026). |
 | **~9 giây** | để mở một đường tạm Cloudflare | Internet thật; sau đó OAuth, gọi công cụ MCP và tải bằng link có chữ ký đều chạy qua đường này. |

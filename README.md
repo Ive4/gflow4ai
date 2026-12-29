@@ -17,7 +17,7 @@ GFlow4AI is a free, open-source Windows app that turns your own Google Flow acco
 [Tiếng Việt](docs/README-vi.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-0C8054?style=flat-square)
-![version 0.5.14 · public beta](https://img.shields.io/badge/version-0.5.14%20%C2%B7%20public%20beta-E0704F?style=flat-square)
+![version 0.5.15 · public beta](https://img.shields.io/badge/version-0.5.15%20%C2%B7%20public%20beta-E0704F?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 [![CI](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml)
 ![MCP 14 tools](https://img.shields.io/badge/MCP-14%20tools-0C8054?style=flat-square)
@@ -28,7 +28,7 @@ GFlow4AI is a free, open-source Windows app that turns your own Google Flow acco
 
 > GFlow4AI is in public beta. **Independent of Google:** it is not an official Google product, is not sponsored or endorsed by Google, and grants no Flow access or credits. Google Flow, Veo and Gemini are Google products. The app drives *your own* signed-in Google account; following Google's terms is your responsibility, and Google may restrict accounts that use automation.
 
-**0.5.14 (29 Dec 2026):** installer and portable ZIP with SHA-256 on the [download page](https://gflow4ai.andrewbabo.com/download).
+**0.5.15 (29 Dec 2026):** installer and portable ZIP with SHA-256 on the [download page](https://gflow4ai.andrewbabo.com/download).
 
 ## One request, start to finish
 
@@ -201,7 +201,7 @@ The real app interface with labelled sample data; proxy addresses, IPs, emails, 
 
 | | What | Conditions |
 | --- | --- | --- |
-| **40 / 40** | Windows self-test steps passed | The exact 0.5.14 release package on a Windows Server 2019 machine, 153 seconds (29/12/2026). Run it yourself: `FlowStudio.exe --self-test=C:\report`. |
+| **43 / 43** | Windows self-test steps passed | The exact 0.5.15 release package on a Windows Server 2019 machine, 168 seconds, including 3 logo-removal videos (29/12/2026). Run it yourself: `FlowStudio.exe --self-test=C:\report`. |
 | **913 → 64 MiB** | memory of app + Chrome while a video renders | *Chrome off* waiting, measured on a Windows VPS. |
 | **16 s** | until Chrome closed after the last job | Real Flow account, 0.5.14, default 15-second setting (29/12/2026). |
 | **~9 s** | to open a Cloudflare quick link | Real Internet; OAuth, MCP tool calls and a signed download then ran through it. |

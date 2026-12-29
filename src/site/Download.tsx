@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Download, Copy, Check, ShieldAlert, Package, HardDrive, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import setupAsset from '@/assets/gflow-windows-0.5.14-setup.exe.asset.json';
-import zipAsset from '@/assets/gflow-windows-0.5.14.zip.asset.json';
+import setupAsset from '@/assets/gflow-windows-0.5.15-setup.exe.asset.json';
+import zipAsset from '@/assets/gflow-windows-0.5.15.zip.asset.json';
 import { type Locale } from './content';
 import { SiteLink } from './links';
 
 /** Public download artifacts. Each entry must match an uploaded, hash-verified file. */
 export const downloads = {
-  version: '0.5.14',
+  version: '0.5.15',
   date: '2026-12-29',
-  setup: { url: setupAsset.url, file: setupAsset.original_filename, bytes: 123718028, sha256: '05296e5ab86b0974bc37f5d7c6b5cb8d3669614c1e2d8a6ca543ef01fa0498ed' },
-  zip: { url: zipAsset.url, file: zipAsset.original_filename, bytes: 173479899, sha256: '9a4256786d4a55b253153d89f8696355395ad770b3b7fea53d2bffdef238667e' },
+  setup: { url: setupAsset.url, file: setupAsset.original_filename, bytes: 124104513, sha256: '5c9373f22ee04e121a933540070140163365babb77db056a59c9acc61cb1ea82' },
+  zip: { url: zipAsset.url, file: zipAsset.original_filename, bytes: 173969025, sha256: 'bf5375dc2e55d63219a236f486fa1f3bccc517f12689b5c9514b1626c9fe4756' },
   signed: false,
 };
 

@@ -1,10 +1,10 @@
 import { downloads } from './Download';
-import setupAsset from '@/assets/gflow-windows-0.5.14-setup.exe.asset.json';
+import setupAsset from '@/assets/gflow-windows-0.5.15-setup.exe.asset.json';
 import { describe, it, expect } from 'vitest';
 import { ORIGIN, inventory, localPath, agents, useCases, pages } from './content';
 import { contentHead } from './seo';
 import { release } from './Pages';
-import asset from '@/assets/gflow-windows-0.5.14.zip.asset.json';
+import asset from '@/assets/gflow-windows-0.5.15.zip.asset.json';
 import { llmsText } from './machine';
 import { agentLogos } from './agentLogos';
 import { sitemapXML } from '@/lib/sitemap';
@@ -13,8 +13,8 @@ describe('Website product boundaries',()=>{
  it('selects separate English and Vietnamese capture assets',()=>{expect(studioCaptures.en.original_filename).toBe('studio-en.webp');expect(studioCaptures.vi.original_filename).toBe('studio-vi.webp');expect(studioCaptures.en.asset_id).not.toBe(studioCaptures.vi.asset_id)});
  it('lists the 19 reference agents with real logo assets',()=>{expect(agents).toHaveLength(19);for(const a of agents)expect(agentLogos[a.slug]).toMatch(/^\/__l5e\/assets-v1\//)});
  it('does not label cloud assistants as local connections',()=>{for(const slug of ['lovable','claude','chatgpt','manus'])expect(agents.find(a=>a.slug===slug)?.network).toBe('cloud')});
- it('uses verified public artifact size and current packaged version',()=>{expect(release.version).toBe('0.5.14');expect(release.bytes).toBe(asset.size);expect(asset.original_filename).toContain(release.version);expect(release.url).toBe(asset.url)});
- it('installer download matches the uploaded verified exe',()=>{expect(downloads.setup.bytes).toBe(setupAsset.size);expect(downloads.setup.file).toBe('GFlow4AI-0.5.14-Setup-win-x64.exe');expect(downloads.setup.sha256).toHaveLength(64);expect(downloads.version).toBe(release.version)});
+ it('uses verified public artifact size and current packaged version',()=>{expect(release.version).toBe('0.5.15');expect(release.bytes).toBe(asset.size);expect(asset.original_filename).toContain(release.version);expect(release.url).toBe(asset.url)});
+ it('installer download matches the uploaded verified exe',()=>{expect(downloads.setup.bytes).toBe(setupAsset.size);expect(downloads.setup.file).toBe('GFlow4AI-0.5.15-Setup-win-x64.exe');expect(downloads.setup.sha256).toHaveLength(64);expect(downloads.version).toBe(release.version)});
  it('excludes docs and provides unique bilingual public paths',()=>{const paths=inventory().flatMap(p=>[p,localPath(p,'vi')]);expect(paths.some(p=>p.includes('/docs'))).toBe(false);expect(new Set(paths).size).toBe(paths.length);expect(agents.length).toBeGreaterThan(0);expect(useCases.length).toBeGreaterThan(0)});
  it('canonical and hreflang self-reference the localized page',()=>{const head=contentHead('/features','Features','Desktop features','vi');expect(head.links.find(l=>l.rel==='canonical')?.href).toBe(ORIGIN+'/vi/features');expect(head.links.find(l=>l.hrefLang==='en')?.href).toBe(ORIGIN+'/features')});
  it('machine resources use the chosen domain',()=>{expect(llmsText()).toContain('https://gflow4ai.andrewbabo.com/features');expect(llmsText()).not.toContain('muse4ai.lovable.app')});

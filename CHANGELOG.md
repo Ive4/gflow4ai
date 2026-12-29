@@ -2,6 +2,12 @@
 
 Desktop releases of GFlow4AI. Downloads with SHA-256: <https://gflow4ai.andrewbabo.com/download>. The same notes, in English and Vietnamese: <https://gflow4ai.andrewbabo.com/changelog>.
 
+## 0.5.15 — 2026-12-29 · Dependency and security maintenance
+
+- Updated the Windows app dependencies, including Electron 45.8.2, zod 4.6.7 and the logo-removal SDK 1.0.48.
+- Windows release self-test: 43/43 passed in 168 seconds, including two real logo-bearing videos and one already-clean video; originals preserved.
+- Existing profiles and library locations remain unchanged. This is still an unsigned beta, not a full A–Z certification.
+
 ## 0.5.14 — 2026-12-29 · Extend and edit on the new Flow, lighter Chrome
 
 - Flow now extends and edits every video with Omni 1.2 Flash, including Veo videos. Extend works again for Veo and the app shows the right estimate: 4 seconds added for 4 credits (360p source) or 12 credits (720p or Veo source).
