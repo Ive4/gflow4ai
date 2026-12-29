@@ -4,10 +4,21 @@ updates:
     directory: "/"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # Pinned by the web template; newer versions are taken together with the template, after a build check.
+      - dependency-name: "@tanstack/*"
   - package-ecosystem: bun
     directory: "/desktop"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # The logo remover is pinned: a new version needs re-qualification on real media before it ships.
+      - dependency-name: "@pilio/gemini-watermark-remover"
+      # Node types follow the Node version inside Electron, not the newest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly }
