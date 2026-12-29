@@ -19,6 +19,7 @@ GFlow4AI là app Windows miễn phí, mã nguồn mở, biến chính các tài 
 ![giấy phép MIT](https://img.shields.io/badge/license-MIT-0C8054?style=flat-square)
 ![phiên bản 0.5.14 · thử nghiệm công khai](https://img.shields.io/badge/version-0.5.14%20%C2%B7%20public%20beta-E0704F?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
+[![CI](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml)
 ![MCP 14 công cụ](https://img.shields.io/badge/MCP-14%20tools-0C8054?style=flat-square)
 ![hơn 700 ca kiểm thử](https://img.shields.io/badge/tests-700%2B-0C8054?style=flat-square)
 

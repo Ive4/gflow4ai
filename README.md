@@ -19,6 +19,7 @@ GFlow4AI is a free, open-source Windows app that turns your own Google Flow acco
 ![license MIT](https://img.shields.io/badge/license-MIT-0C8054?style=flat-square)
 ![version 0.5.14 · public beta](https://img.shields.io/badge/version-0.5.14%20%C2%B7%20public%20beta-E0704F?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
+[![CI](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml)
 ![MCP 14 tools](https://img.shields.io/badge/MCP-14%20tools-0C8054?style=flat-square)
 ![tests 700+](https://img.shields.io/badge/tests-700%2B-0C8054?style=flat-square)
 ![interface English · Tiếng Việt](https://img.shields.io/badge/interface-English%20%C2%B7%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-5F5A52?style=flat-square)
