@@ -3,9 +3,8 @@ updates:
   - package-ecosystem: bun
     directory: "/"
     schedule: { interval: weekly }
-    open-pull-requests-limit: 3
-    groups:
-      minor-and-patch: { update-types: [minor, patch] }
+    # The website packages follow the web template as one set; only security updates open pull requests here.
+    open-pull-requests-limit: 0
     ignore:
       # Major versions are taken by hand, with a build and a full test run.
       - dependency-name: "*"
