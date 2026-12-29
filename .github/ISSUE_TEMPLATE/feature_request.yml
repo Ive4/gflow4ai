@@ -1,0 +1,24 @@
+name: Feature request
+description: An idea for GFlow4AI (English or Vietnamese).
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What are you trying to do?, description: "The job you want done, in your own words." }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would help? }
+    validations: { required: true }
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who would use it?
+      options: [Me in the app, My AI agent over MCP or REST, Both]
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This does not ask to bypass Google's limits or policies, spoof a browser fingerprint or share accounts.
+          required: true

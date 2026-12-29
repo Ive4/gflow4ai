@@ -1,0 +1,38 @@
+{
+  "name": "flow-studio-desktop",
+  "productName": "Flow Studio",
+  "version": "0.5.14",
+  "private": true,
+  "author": "Flow Studio contributors",
+  "description": "Flow Studio — Windows app quản lý nhiều hồ sơ Google Flow, mỗi hồ sơ một Chrome và proxy riêng.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "package:win": "node scripts/build.mjs && node scripts/package-win.mjs"
+  },
+  "dependencies": {
+    "proxy-chain": "^3.0.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "@pilio/gemini-watermark-remover": "1.0.46",
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "45.2.1",
+    "esbuild": "^0.25.0",
+    "lucide-react": "^0.575.0",
+    "mediabunny": "1.65.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.8.3",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.4",
+    "zod": "^3.25.76"
+  }
+}

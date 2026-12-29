@@ -1,0 +1,8 @@
+﻿GFlow4AI — Windows x64 beta installer (not code-signed).
+
+- Installs for your user only into %LOCALAPPDATA%\Programs\GFlow4AI. No admin rights needed.
+- Close GFlow4AI before installing or upgrading.
+- Your profiles, proxies, queue, settings and library are kept when you install,
+  upgrade or uninstall. They live in %APPDATA%\Flow Studio and your library folder.
+- Google Chrome must be installed. You use your own Google accounts and Flow credits.
+- Uninstall any time from Windows Settings > Apps > GFlow4AI.

@@ -1,0 +1,37 @@
+{
+  "mediaId": "183191dc-cff9-4635-9518-9024a5bafd73",
+  "media": {
+    "name": "183191dc-cff9-4635-9518-9024a5bafd73",
+    "projectId": "9907357f-117e-4823-b106-6cc1c77427e9",
+    "workflowId": "84d35fa0-d1fb-4891-80d1-8a4a38b2f524",
+    "mediaMetadata": {
+      "createTime": "2026-11-03T11:22:35.844150Z",
+      "requestData": {
+        "clientPlatform": "CLIENT_PLATFORM_WEB"
+      },
+      "mediaStatus": {
+        "mediaGenerationStatus": "MEDIA_GENERATION_STATUS_PENDING"
+      },
+      "visibility": "PRIVATE"
+    },
+    "video": {
+      "dimensions": {
+        "width": 1280,
+        "height": 720,
+        "length": "3.920s"
+      },
+      "userUploadedVideo": {
+        "encodedVideo": ""
+      }
+    }
+  },
+  "workflow": {
+    "name": "84d35fa0-d1fb-4891-80d1-8a4a38b2f524",
+    "metadata": {
+      "displayName": "Woman_smiling_behind_food_cart_8bd3d37c_720p",
+      "createTime": "2026-11-03T11:22:35.844150Z",
+      "primaryMediaId": "183191dc-cff9-4635-9518-9024a5bafd73"
+    },
+    "projectId": "9907357f-117e-4823-b106-6cc1c77427e9"
+  }
+}

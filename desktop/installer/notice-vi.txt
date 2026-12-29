@@ -1,0 +1,8 @@
+﻿GFlow4AI — bộ cài thử nghiệm Windows x64 (chưa ký số).
+
+- Cài riêng cho tài khoản Windows của bạn vào %LOCALAPPDATA%\Programs\GFlow4AI. Không cần quyền quản trị.
+- Thoát GFlow4AI trước khi cài hoặc nâng cấp.
+- Hồ sơ, proxy, hàng chờ, cài đặt và thư viện được giữ nguyên khi cài, nâng cấp hay gỡ.
+  Dữ liệu nằm ở %APPDATA%\Flow Studio và thư mục thư viện của bạn.
+- Cần cài sẵn Google Chrome. Bạn dùng tài khoản Google và credit Flow của chính mình.
+- Gỡ bất cứ lúc nào trong Cài đặt Windows > Ứng dụng > GFlow4AI.

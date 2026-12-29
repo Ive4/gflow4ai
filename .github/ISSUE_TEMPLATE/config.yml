@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User guide
+    url: https://gflow4ai.andrewbabo.com/docs
+    about: Step-by-step articles with screenshots, in English and Vietnamese.
+  - name: Troubleshooting
+    url: https://gflow4ai.andrewbabo.com/docs/troubleshooting
+    about: The most common problems and how to fix them without spending credits twice.
+  - name: Report a security problem privately
+    url: https://github.com/andrew-babo/gflow4ai/security/advisories/new
+    about: Please do not open a public issue for a vulnerability.

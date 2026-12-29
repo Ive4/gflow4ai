@@ -1,0 +1,14 @@
+@import "tailwindcss" source(none);
+@source "../../../src/studio";
+@source "./";
+@import "../../../src/studio/studio.css";
+@import "./fonts.css";
+
+/* Desktop shell: no page scroll; the app manages its own scroll areas. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
