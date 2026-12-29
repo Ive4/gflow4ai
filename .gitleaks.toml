@@ -1,0 +1,11 @@
+# Secret scanning for the public tree. Default rules stay on; only test fixtures are allowed:
+# a self-signed key for the reserved name flow-check.invalid and placeholder tokens used by unit tests.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Unit-test fixtures and placeholder values"
+paths = [
+  '''desktop/tests/.*''',
+  '''.*\.test\.tsx?$''',
+]
