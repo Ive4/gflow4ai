@@ -134,7 +134,7 @@ describe("AC-DHT-01/04 light: tiny tab, the browser's own reads", () => {
     expect(s.tab.reads).toEqual(["jwpduf", "jwpduf", "jwpduf", "as29s"]);
     expect(s.known.get(M1)?.urls.video).toMatch(/flow-content\.google\/video\//);
     expect(s.sleeps).toEqual([10_000, 20_000]);
-    expect(s.notes[0]).toMatch(/^Chrome nghỉ nhẹ · kiểm lại lúc /);
+    expect(s.notes[0]).toMatch(/^轻量 Chrome · 将于 /);
     expect(s.nodeReads).toEqual([]);
     expect(s.events).toEqual([]);
   });
@@ -199,7 +199,7 @@ describe("AC-DHT-05/06 closed: Chrome off, HTTP/2 through the kept route", () =>
   it("after the window Chrome may stay closed, the job goes back to Flow's page", async () => {
     const s = setup({ mode: "closed", node: (rpc) => (rpc === "as29s" ? lookup(M1) : running()), timing: { detachedMaxMs: 60_000 } });
     const e = await recovery(s.run());
-    expect(e.message).toMatch(/không tạo lại/);
+    expect(e.message).toMatch(/不会重新生成/);
   });
   it("closed without a link from the lookup: back to Flow's page to download", async () => {
     const s = setup({ mode: "closed", node: (rpc, n) => (rpc === "as29s" ? code(200) : n < 2 ? running() : doneNoUrl()) });
@@ -218,7 +218,7 @@ describe("AC-DHT-05/06 closed: Chrome off, HTTP/2 through the kept route", () =>
       for (const cb of s.takeovers) cb();
     };
     const e = await recovery(s.run());
-    expect(e.message).toMatch(/Anh mở Chrome/);
+    expect(e.message).toMatch(/你已打开该配置文件的 Chrome/);
     expect(s.nodeReads).toHaveLength(2);
   });
 });
@@ -279,10 +279,10 @@ describe("AC-DHT-15/16 secrets stay in memory; switching the mode off hands the 
       expect(out).not.toContain("tok");
     }
   });
-  it("choosing “Giữ Flow mở” while a job waits sends it back to Flow's page (no new generation)", async () => {
+  it("choosing “保持 Flow 打开” while a job waits sends it back to Flow's page (no new generation)", async () => {
     let on = true;
     const s = setup({ browser: (rpc, n) => (n === 2 ? ((on = false), running()) : running()), enabled: () => on });
     const e = await recovery(s.run());
-    expect(e.message).toMatch(/Đã tắt chế độ chờ nhẹ/);
+    expect(e.message).toMatch(/已关闭轻量等待模式/);
   });
 });

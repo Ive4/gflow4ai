@@ -62,7 +62,7 @@ export function docArticleHead(a: GuideArticle, locale: Locale) {
     }),
   };
   return contentHead(path, title, description, locale, {
-    crumbs: [{ name: locale === 'vi' ? 'Hướng dẫn' : 'Guide', path: '/docs' }],
+    crumbs: [{ name: locale === 'zh' ? '使用指南' : 'Guide', path: '/docs' }],
     graph: [article, howTo],
     ...(image ? { image } : {}),
     ogType: 'article',

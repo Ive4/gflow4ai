@@ -118,10 +118,12 @@ export interface ServiceDeps {
   defaultLibraryDir?: string;
   /** Fetches a preset voice's sample (tests inject a fake; default downloads Flow's public WAV, AC-VOI-04). */
   fetchVoiceSample?: (voiceId: string, dir: string, opts: { proxyPort: number | null }) => Promise<VoiceSample>;
-  /** Bundled logo-removal engine ("Xoá logo Gemini"); absent = this build cannot clean videos. */
+  /** Bundled logo-removal engine ("去除 Gemini 水印"); absent = this build cannot clean videos. */
   logoEngine?: LogoEngine | null;
   /** Tests: replace the remote tunnel's process/network pieces (docs/build-2.3). */
   tunnel?: Partial<import("./api/tunnel").TunnelDeps>;
+  /** Path to the bundled `mcp-stdio.mjs` bridge script for Settings copy snippets. */
+  mcpStdioPath?: string | null | undefined;
   /** Test hooks for the generation queue. */
   queue?: Partial<Pick<QueueHost, "download" | "createDriver" | "tickMs" | "random" | "lightQualified" | "lightOverrides" | "jobsPerProfile">> & { workTab?: (id: string) => Promise<TabControl> };
 }
@@ -152,7 +154,7 @@ interface Runtime {
   /** Live-view control: capture quickly until this time so the picture follows the person's clicks. */
   burstUntil: number;
   burstTimer: ReturnType<typeof setTimeout> | null;
-  /** Closed by the queue while a video is made ("chờ nhẹ"); cleared when that job lets go or Chrome opens. */
+  /** Closed by the queue while a video is made ("轻量等待"); cleared when that job lets go or Chrome opens. */
   resting: boolean;
   /** Called when the person opens this profile's Chrome themselves (a light wait hands its job back to Flow). */
   takeovers: Set<() => void>;
@@ -175,11 +177,11 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export class StudioService extends EventEmitter {
   private readonly runtimes = new Map<string, Runtime>();
-  /** Forwarders a waiting job still uses although their Chrome exited ("chờ nhẹ"); closed when the last lease goes. */
+  /** Forwarders a waiting job still uses although their Chrome exited ("轻量等待"); closed when the last lease goes. */
   private readonly fwdLeases = new Map<Forwarder, number>();
   private readonly fwdKept = new Set<Forwarder>();
   private readonly frames = new Map<string, Frame>();
-  /** Voice samples being fetched, so two clicks on "Nghe thử" share one download. */
+  /** Voice samples being fetched, so two clicks on "试听" share one download. */
   private readonly voiceFetches = new Map<string, Promise<VoicePreview>>();
   private settings: Settings;
   private focusId: string | null = null;
@@ -193,7 +195,7 @@ export class StudioService extends EventEmitter {
   private readonly now: () => number;
   private readonly log: LogFn;
   readonly queue: FlowQueue;
-  /** "Xoá logo Gemini": cleans saved videos one at a time on this computer (original kept). */
+  /** "去除 Gemini 水印": cleans saved videos one at a time on this computer (original kept). */
   readonly logo: LogoCleaner;
   /** Local API + MCP server (off unless the user turns it on in Settings). */
   readonly api: ApiController;
@@ -313,6 +315,7 @@ export class StudioService extends EventEmitter {
         dataDir: this.deps.dataDir,
         libraryDir: this.libraryDir(),
         logoEngine: this.logo.available,
+        mcpStdioPath: this.deps.mcpStdioPath ?? null,
       },
       ...this.jobsPart(),
       queue: this.queue.view(),
@@ -362,15 +365,15 @@ export class StudioService extends EventEmitter {
 
   private must(id: string): ProfileRecord {
     const r = UUID.test(id) ? this.deps.store.get(id) : null;
-    if (!r) throw new StudioError("Không tìm thấy hồ sơ", "not_found");
+    if (!r) throw new StudioError("找不到配置文件", "not_found");
     return r;
   }
 
   profileDir(id: string): string {
-    if (!UUID.test(id)) throw new StudioError("Mã hồ sơ không hợp lệ", "invalid");
+    if (!UUID.test(id)) throw new StudioError("无效的配置文件 ID", "invalid");
     const root = path.resolve(this.deps.dataDir, "profiles");
     const dir = path.resolve(root, id);
-    if (path.dirname(dir) !== root) throw new StudioError("Đường dẫn hồ sơ không hợp lệ", "invalid");
+    if (path.dirname(dir) !== root) throw new StudioError("无效的配置文件路径", "invalid");
     return dir;
   }
 
@@ -386,7 +389,7 @@ export class StudioService extends EventEmitter {
 
   private validate(input: ProfileInput, otherNames: string[]) {
     const v = validateProfile(input, otherNames);
-    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "Thông tin chưa hợp lệ", "invalid", v.errors as Record<string, string>);
+    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "信息无效", "invalid", v.errors as Record<string, string>);
     return v.value;
   }
 
@@ -421,7 +424,7 @@ export class StudioService extends EventEmitter {
     );
     const proxy = this.parseProxyChange(input);
     if (proxy !== undefined && rt.state !== "stopped" && rt.state !== "error") {
-      throw new StudioError("Đóng Chrome của hồ sơ này trước khi đổi proxy", "running", { proxy: "Đóng Chrome trước khi đổi proxy" });
+      throw new StudioError("更换代理前请先关闭此配置文件的 Chrome", "running", { proxy: "更换代理前请先关闭 Chrome" });
     }
     const network = this.networkPrefs(input);
     const rec = this.deps.store.update(id, fields, proxy, this.now(), network);
@@ -432,7 +435,7 @@ export class StudioService extends EventEmitter {
   async deleteProfile(id: string): Promise<void> {
     this.must(id);
     const rt = this.runtime(id);
-    if (!canDelete(rt.state)) throw new StudioError("Đóng Chrome của hồ sơ này trước khi xoá", "running");
+    if (!canDelete(rt.state)) throw new StudioError("删除前请先关闭此配置文件的 Chrome", "running");
     await this.queue.forgetProfile(id);
     const dir = this.profileDir(id);
     const remove = this.deps.removeDir ?? ((d: string) => fs.rm(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }));
@@ -440,7 +443,7 @@ export class StudioService extends EventEmitter {
       await remove(dir);
     } catch (e) {
       this.log("warn", "profile dir removal failed", { id, error: errMsg(e) });
-      throw new StudioError("Chưa xoá được thư mục hồ sơ — có thể Chrome của hồ sơ vẫn đang chạy ngầm. Đợi vài giây rồi thử lại.", "busy");
+      throw new StudioError("无法删除配置文件文件夹 — 该配置文件的 Chrome 可能仍在后台运行。请等待几秒后重试。", "busy");
     }
     this.deps.store.delete(id);
     this.runtimes.delete(id);
@@ -460,7 +463,7 @@ export class StudioService extends EventEmitter {
     }
     this.must(target.profileId);
     const secret = this.deps.store.secret(target.profileId);
-    if (!secret) throw new StudioError("Hồ sơ này chưa có proxy", "no_proxy");
+    if (!secret) throw new StudioError("此配置文件尚未配置代理", "no_proxy");
     const rt = this.runtime(target.profileId);
     const fwd = rt.forwarder;
     const result = fwd ? await this.deps.checkVia(fwd.port) : await this.checkWithTemporaryForwarder(secret);
@@ -496,7 +499,7 @@ export class StudioService extends EventEmitter {
   }
 
   async startChrome(id: string, opts?: { url?: string; mode?: ChromeMode; queue?: boolean }): Promise<void> {
-    if (this.shuttingDown) throw new StudioError("Flow Studio đang đóng", "closing");
+    if (this.shuttingDown) throw new StudioError("Flow Studio 正在关闭", "closing");
     const rec = this.must(id);
     const rt = this.runtime(id);
     if (!canStart(rt.state)) return;
@@ -504,13 +507,13 @@ export class StudioService extends EventEmitter {
     if (!opts?.queue) for (const cb of [...rt.takeovers]) cb();
     const active = this.activeCount();
     if (active >= this.settings.maxRunning) {
-      throw new StudioError(`Đang mở ${active}/${this.settings.maxRunning} Chrome — đóng bớt hoặc tăng giới hạn trong Cài đặt`, "limit");
+      throw new StudioError(`已打开 ${active}/${this.settings.maxRunning} 个 Chrome — 请先关闭部分窗口或在设置中调高上限`, "limit");
     }
-    if (opts?.url !== undefined && !isSafeStartUrl(opts.url)) throw new StudioError("Chỉ mở được địa chỉ http/https", "invalid");
+    if (opts?.url !== undefined && !isSafeStartUrl(opts.url)) throw new StudioError("仅支持打开 http/https 地址", "invalid");
     const chrome = this.deps.locateChrome(this.settings.chromePath);
     this.chromeCache = { at: this.now(), value: chrome };
     if (!chrome.found || !chrome.path) {
-      throw new StudioError("Chưa tìm thấy Google Chrome — cài Chrome hoặc chọn đường dẫn trong Cài đặt", "no_chrome");
+      throw new StudioError("未找到 Google Chrome — 请安装 Chrome 或在设置中指定路径", "no_chrome");
     }
     const mode: ChromeMode = opts?.mode === "plain" ? "plain" : "control";
     const url = opts?.url ?? (mode === "plain" || rec.session.state !== "signed_in" ? GOOGLE_SIGNIN_URL : FLOW_URL);
@@ -533,14 +536,14 @@ export class StudioService extends EventEmitter {
         // Pre-flight through the exact forwarder Chrome will use: fail closed before Chrome exists.
         check = await this.deps.checkVia(fwd.port);
         this.deps.store.setLastCheck(id, check);
-        if (!check.ok) throw new StudioError(`Proxy không kết nối được nên em chưa mở Chrome (không lộ IP thật): ${check.error ?? "lỗi không rõ"}`, "proxy");
+        if (!check.ok) throw new StudioError(`无法连接代理，未打开 Chrome（避免暴露真实 IP）：${check.error ?? "未知错误"}`, "proxy");
       }
-      if (cancelled()) throw new StudioError("Đã huỷ mở Chrome", "cancelled");
+      if (cancelled()) throw new StudioError("已取消打开 Chrome", "cancelled");
 
       // Time zone / languages must match the exit the pre-flight just saw — or Chrome does not open.
       // A plain Chrome cannot change its clock (no control connection): it keeps the machine's, and says so.
       const net = mode === "plain" ? resolvePlainNetwork(rec.network.prefs, { hasProxy: !!secret, check }, this.machineTz()) : resolveNetwork(rec.network.prefs, { hasProxy: !!secret, check });
-      if (!net.ok) throw new StudioError(`${net.error}. Em chưa mở Chrome để giờ/ngôn ngữ không lệch với IP.`, "network", { [net.field]: net.error });
+      if (!net.ok) throw new StudioError(`${net.error}。未打开 Chrome，以避免时区/语言与 IP 不一致。`, "network", { [net.field]: net.error });
       const identity: NetworkIdentity & Partial<Pick<AppliedNetwork, "machineClock" | "wantedTimezone">> = net.value;
 
       const dir = this.profileDir(id);
@@ -632,9 +635,9 @@ export class StudioService extends EventEmitter {
       rt.state = "error";
       rt.error =
         e instanceof StudioError && e.code === "proxy"
-          ? "Proxy không kết nối được — Chrome chưa mở để không lộ IP thật"
+          ? "代理无法连接 — 未打开 Chrome 以避免暴露真实 IP"
           : e instanceof StudioError && e.code === "network"
-            ? "Không khớp được giờ/ngôn ngữ với IP — Chrome chưa mở"
+            ? "无法将时区/语言与 IP 匹配 — 未打开 Chrome"
             : errMsg(e);
       this.log("warn", "chrome start failed", { id, mode, error: errMsg(e), diagnostics: (session?.diagnostics ?? plain?.diagnostics)?.slice(-600) });
       this.publish();
@@ -675,7 +678,7 @@ export class StudioService extends EventEmitter {
         rt.error = null;
       } else {
         rt.state = "error";
-        rt.error = `Chrome đã thoát bất ngờ (mã ${e.code ?? e.signal ?? "?"})`;
+        rt.error = `Chrome 意外退出（代码 ${e.code ?? e.signal ?? "?"}）`;
       }
     }
     this.log(rt.state === "error" ? "warn" : "info", "plain chrome exited", { id, code: e.code, signal: e.signal, requested: e.requested });
@@ -706,7 +709,7 @@ export class StudioService extends EventEmitter {
       }
     } else {
       rt.state = "error";
-      rt.error = `Chrome đã thoát bất ngờ (mã ${e.code ?? e.signal ?? "?"})`;
+      rt.error = `Chrome 意外退出（代码 ${e.code ?? e.signal ?? "?"}）`;
     }
     this.log(rt.state === "error" ? "warn" : "info", "chrome exited", { id, code: e.code, signal: e.signal, requested: e.requested });
     this.publish();
@@ -723,7 +726,7 @@ export class StudioService extends EventEmitter {
   }
 
   /**
-   * "Chờ nhẹ": keeps the profile's network route for one waiting job, even after its Chrome exits — the forwarder
+   * "轻量等待": keeps the profile's network route for one waiting job, even after its Chrome exits — the forwarder
    * of its proxy, or direct for a profile without one. Null when there is nothing safe to keep (a proxied profile
    * without its forwarder never gets a direct route).
    */
@@ -769,7 +772,7 @@ export class StudioService extends EventEmitter {
   }
 
   /**
-   * "Chờ nhẹ": closes the profile's controlled Chrome while Flow makes a video. Never a plain (sign-in) Chrome,
+   * "轻量等待": closes the profile's controlled Chrome while Flow makes a video. Never a plain (sign-in) Chrome,
    * a window the person brought out, or one they used in the live view within the last minute.
    */
   async restChrome(id: string): Promise<boolean> {
@@ -796,7 +799,7 @@ export class StudioService extends EventEmitter {
     if (!canStop(rt.state)) return;
     // The user closed it on purpose: the queue must not reopen it behind their back.
     if (this.queue.view().active[id] || this.deps.store.queuedJobs().some((j) => j.profileId === id || j.pool.includes(id))) {
-      this.queue.hold(id, "Anh đã đóng Chrome của hồ sơ này — bấm Cho chạy tiếp để app dùng lại");
+      this.queue.hold(id, "你已关闭此配置文件的 Chrome — 请点击“继续运行”让应用恢复使用");
     }
     rt.token++; // cancels a start still in its proxy pre-flight
     const s = rt.session ?? rt.plain;
@@ -817,8 +820,8 @@ export class StudioService extends EventEmitter {
   private live(id: string): ChromeSession {
     this.must(id);
     const rt = this.runtime(id);
-    if (rt.state === "running" && rt.plain) throw new StudioError("Chrome thường không điều khiển được từ app — anh thao tác trực tiếp trong cửa sổ Chrome", "plain");
-    if (rt.state !== "running" || !rt.session) throw new StudioError("Chrome của hồ sơ này đang tắt", "stopped");
+    if (rt.state === "running" && rt.plain) throw new StudioError("普通 Chrome 无法从应用内操控 — 请直接在 Chrome 窗口中操作", "plain");
+    if (rt.state !== "running" || !rt.session) throw new StudioError("此配置文件的 Chrome 未运行", "stopped");
     return rt.session;
   }
 
@@ -827,7 +830,7 @@ export class StudioService extends EventEmitter {
     const rt = this.runtime(id);
     if (rt.state === "running" && rt.plain) {
       const raised = await rt.plain.focus().catch(() => false);
-      if (!raised) throw new StudioError("Chưa đưa được cửa sổ Chrome lên — anh bấm vào Chrome trên thanh tác vụ", "unsupported");
+      if (!raised) throw new StudioError("无法将 Chrome 窗口置顶 — 请在任务栏中点击 Chrome", "unsupported");
       return;
     }
     const s = this.live(id);
@@ -849,8 +852,8 @@ export class StudioService extends EventEmitter {
   async sendInput(id: string, raw: unknown): Promise<void> {
     this.must(id);
     const input = parseLiveInput(raw);
-    if (!input) throw new StudioError("Thao tác không hợp lệ", "invalid");
-    if (this.queue.view().active[id]) throw new StudioError("Hồ sơ đang chạy việc tạo — đợi xong (hoặc tạm dừng hàng đợi) rồi hãy điều khiển", "busy");
+    if (!input) throw new StudioError("无效操作", "invalid");
+    if (this.queue.view().active[id]) throw new StudioError("此配置文件正在执行生成任务 — 请等待完成（或暂停队列）后再操控", "busy");
     const s = this.live(id);
     await s.input(input);
     this.captureBurst(id);
@@ -890,8 +893,8 @@ export class StudioService extends EventEmitter {
     const pick = this.deps.pickFiles;
     if (!pick) return;
     try {
-      const name = this.deps.store.get(id)?.name ?? "hồ sơ";
-      const files = await pick({ multiple: req.multiple, title: `Chọn tệp để tải lên (${name})` });
+      const name = this.deps.store.get(id)?.name ?? "配置文件";
+      const files = await pick({ multiple: req.multiple, title: `选择要上传的文件（${name}）` });
       if (!files.length || rt.session !== s) return;
       await s.setFiles(req, files);
       this.log("info", "live view upload answered", { id, files: files.length });
@@ -905,10 +908,10 @@ export class StudioService extends EventEmitter {
   async parkChrome(id: string): Promise<void> {
     this.must(id);
     const rt = this.runtime(id);
-    if (rt.state === "running" && rt.plain) throw new StudioError("Chrome thường (đang đăng nhập) không cất vào app được — đăng nhập xong rồi bấm Xong", "plain");
+    if (rt.state === "running" && rt.plain) throw new StudioError("普通 Chrome（登录中）无法收起至应用 — 登录完成后请点击“完成”", "plain");
     const s = this.live(id);
     const displays = this.displays();
-    if (!displays.length) throw new StudioError("Không đọc được kích thước màn hình", "unsupported");
+    if (!displays.length) throw new StudioError("无法读取屏幕尺寸", "unsupported");
     await s.setBounds(parkRect(displays));
     rt.parked = true;
     this.taskbar(id, rt, true);
@@ -917,14 +920,14 @@ export class StudioService extends EventEmitter {
   }
 
   /**
-   * "Kiểm danh tính": fresh proxy check through the profile's forwarder, then a throw-away background tab in its
+   * "身份检查": fresh proxy check through the profile's forwarder, then a throw-away background tab in its
    * controlled Chrome on an IP-echo page (same pages the proxy check uses) for the IP websites see, the page's clock
    * and languages, and WebRTC candidates. Never touches the Flow tab; IPs are masked in the report.
    */
   async checkIdentity(id: string): Promise<IdentityReport> {
     const rec = this.must(id);
     const rt = this.runtime(id);
-    if (rt.state === "running" && rt.plain) throw new StudioError("Chrome thường không gắn điều khiển — đăng nhập xong bấm Xong, mở để làm việc rồi kiểm", "plain");
+    if (rt.state === "running" && rt.plain) throw new StudioError("普通 Chrome 未连接控制通道 — 登录完成后请点击“完成”，重新打开工作模式后再检查", "plain");
     const s = this.live(id);
     const proxied = !!this.deps.store.secret(id);
     let exit: ProxyCheck | null = null;
@@ -945,7 +948,7 @@ export class StudioService extends EventEmitter {
         break;
       }
     }
-    if (!probe) throw new StudioError("Không đọc được trang kiểm trong Chrome — thử lại sau ít phút", "unavailable");
+    if (!probe) throw new StudioError("无法读取 Chrome 中的检测页面 — 请几分钟后重试", "unavailable");
     const report = assessIdentity(id, { proxied, exit, applied }, probe, this.now());
     this.log("info", "identity checked", { id, overall: report.overall, rows: report.rows.map((r) => `${r.key}:${r.status}`).join(",") });
     return report;
@@ -993,7 +996,7 @@ export class StudioService extends EventEmitter {
   }
 
   async openUrl(id: string, url: string, opts?: { newTab?: boolean }): Promise<void> {
-    if (!isSafeStartUrl(url)) throw new StudioError("Chỉ mở được địa chỉ http/https", "invalid", { url: "Địa chỉ cần bắt đầu bằng https://" });
+    if (!isSafeStartUrl(url)) throw new StudioError("仅支持打开 http/https 地址", "invalid", { url: "网址需要以 https:// 开头" });
     await this.live(id).openUrl(url, !!opts?.newTab);
     this.runtime(id).lastFrameAt = 0;
   }
@@ -1005,7 +1008,7 @@ export class StudioService extends EventEmitter {
 
   async closeTab(id: string, tabId: string): Promise<void> {
     const s = this.live(id);
-    if (this.runtime(id).tabs.length <= 1) throw new StudioError("Đây là tab cuối — dùng Đóng Chrome nếu muốn tắt hẳn", "last_tab");
+    if (this.runtime(id).tabs.length <= 1) throw new StudioError("这是最后一个标签页 — 如需完全退出请使用“关闭 Chrome”", "last_tab");
     await s.closeTab(tabId);
   }
 
@@ -1197,14 +1200,14 @@ export class StudioService extends EventEmitter {
 
   async tileWindows(): Promise<number> {
     const area = this.deps.getWorkArea?.();
-    if (!area) throw new StudioError("Không đọc được kích thước màn hình", "unsupported");
+    if (!area) throw new StudioError("无法读取屏幕尺寸", "unsupported");
     const running = this.deps.store
       .list()
       .filter((r) => this.runtimes.get(r.id)?.state === "running" && this.runtimes.get(r.id)?.session)
       .map((r) => this.runtimes.get(r.id)!.session!);
     if (!running.length) {
       const plain = [...this.runtimes.values()].some((rt) => rt.state === "running" && rt.plain);
-      throw new StudioError(plain ? "Chrome thường (đang đăng nhập) không xếp được từ app — chỉ xếp Chrome mở để làm việc" : "Chưa có Chrome nào đang mở để xếp", "stopped");
+      throw new StudioError(plain ? "普通 Chrome（登录中）无法由应用排列 — 仅支持排列以工作模式打开的 Chrome" : "当前没有可排列的 Chrome 窗口", "stopped");
     }
     const rects = tileLayout(running.length, area);
     const results = await Promise.allSettled(running.map((s, i) => s.setBounds(rects[i]!)));
@@ -1253,7 +1256,7 @@ export class StudioService extends EventEmitter {
     return { jobs, jobsMore: this.deps.store.countJobs() > jobs.length };
   }
 
-  /** "Tải thêm từ máy": 200 more of the older jobs in the snapshot (history beyond the newest 400). */
+  /** "从本机加载更多": 200 more of the older jobs in the snapshot (history beyond the newest 400). */
   async loadOlderJobs(): Promise<void> {
     const next = nextJobWindow(this.jobWindow);
     if (next === this.jobWindow) return;
@@ -1306,7 +1309,7 @@ export class StudioService extends EventEmitter {
             kind: o.kind,
             name: path.basename(o.file),
             bytes: o.bytes,
-            // ?v= changes when "Tải lại từ Flow" saves the file again, so the window does not keep a cached miss.
+            // ?v= changes when "从 Flow 重新下载" saves the file again, so the window does not keep a cached miss.
             url: `fsmedia://output/${o.id}?v=${o.createdAt}${o.originalFile ? `-${o.sha256.slice(0, 8)}` : ""}`,
             favorite: o.favorite === true,
             variant: o.variant ?? "original",
@@ -1323,7 +1326,7 @@ export class StudioService extends EventEmitter {
         paidRetry: (j.status === "failed" || j.status === "cancelled") && !!j.flow && j.flow.outputs.length > 0 && outs.length >= j.flow.outputs.length,
         parentOutputId: j.parentOutputId,
         origin: j.origin,
-        ownerLabel: keyId ? (keyNames.get(keyId) ?? "khoá đã xoá") : null,
+        ownerLabel: keyId ? (keyNames.get(keyId) ?? "已删除的密钥") : null,
         ...(j.spec.mode === "character_sync" ? { characterIds: j.spec.characters ?? [] } : {}),
       };
     });
@@ -1340,23 +1343,23 @@ export class StudioService extends EventEmitter {
   queueJobsNow(input: BatchInput & { origin?: JobOrigin | undefined }, meta?: ApiJobMeta): JobView[] {
     const known = new Set(this.deps.store.list().map((p) => p.id));
     const missing = input.profileIds.find((id) => !known.has(id));
-    if (missing) throw new StudioError("Có hồ sơ đã chọn không còn tồn tại", "not_found");
+    if (missing) throw new StudioError("所选配置文件中存在已被删除的项", "not_found");
     const plan = planBatch(input);
     if (!plan.ok) throw new StudioError(plan.error, "invalid", { [plan.field]: plan.error });
     for (const j of plan.jobs) {
       for (const t of [j.spec.startImage, j.spec.endImage, ...(j.spec.refImages ?? [])]) {
-        if (t && !this.deps.store.getAsset(t)) throw new StudioError("Ảnh đầu vào chưa được chọn lại trên máy này", "invalid", { images: "Chọn lại ảnh" });
+        if (t && !this.deps.store.getAsset(t)) throw new StudioError("输入图片尚未在本机重新选择", "invalid", { images: "重新选择图片" });
       }
       for (const c of j.spec.characters ?? []) {
         const rec = this.deps.store.getCharacter(c);
-        if (!rec || rec.deletedAt !== null) throw new StudioError("Có nhân vật đã bị xoá — bỏ @ của nhân vật đó", "invalid", { characters: "Nhân vật không còn" });
+        if (!rec || rec.deletedAt !== null) throw new StudioError("有角色已被删除 — 请移除该角色的 @提及", "invalid", { characters: "角色已不存在" });
       }
       if (j.spec.mode === "video_edit") {
         const v = j.spec.editVideo ? this.deps.store.getAsset(j.spec.editVideo) : null;
-        if (!v || v.kind !== "video") throw new StudioError("Chọn lại video cần sửa", "invalid", { editVideo: "Chọn lại video" });
+        if (!v || v.kind !== "video") throw new StudioError("请重新选择要编辑的视频", "invalid", { editVideo: "重新选择视频" });
         const fits = checkEditVideo({ name: v.name, bytes: v.bytes, durationMs: v.durationMs ?? null });
         if (!fits.ok) throw new StudioError(fits.error, "invalid", { editVideo: fits.error });
-        if (v.rightsConfirmedAt == null) throw new StudioError("Tick “Tôi có quyền dùng video này” trước khi gửi", "invalid", { editVideo: "Chưa xác nhận quyền" });
+        if (v.rightsConfirmedAt == null) throw new StudioError("发送前请勾选“我有权使用此视频”", "invalid", { editVideo: "尚未确认使用权" });
       }
     }
     const origin = meta?.origin ?? input.origin ?? "batch";
@@ -1377,9 +1380,9 @@ export class StudioService extends EventEmitter {
   queueUpscaleNow(jobId: string, index: number, meta?: ApiJobMeta): { id: string; created: boolean } {
     const { store } = this.deps;
     const job = store.getJob(jobId);
-    if (!job) throw new StudioError("Không tìm thấy việc", "not_found");
+    if (!job) throw new StudioError("找不到该任务", "not_found");
     const out = store.outputsFor([jobId]).find((o) => o.index === index);
-    if (!out) throw new StudioError("Không thấy video này trong thư viện", "not_found");
+    if (!out) throw new StudioError("素材库中找不到此视频", "not_found");
     const owner = meta?.owner ?? "ui";
     const prior = findUpscale(store.listJobs(5000).filter((j) => j.owner === owner), jobId, index);
     if (prior) {
@@ -1389,7 +1392,7 @@ export class StudioService extends EventEmitter {
     const plan = planUpscale({ id: job.id, status: job.status, spec: job.spec, flow: job.flow }, { index, kind: out.kind });
     if (!plan.ok) throw new StudioError(plan.error, "invalid");
     const profileId = job.profileId;
-    if (!profileId || !store.get(profileId)) throw new StudioError("Hồ sơ đã tạo video này không còn trong app", "not_found");
+    if (!profileId || !store.get(profileId)) throw new StudioError("生成此视频的配置文件已不在应用中", "not_found");
     const [id] = this.queue.add([{ profileId, pool: [profileId], pinned: true, spec: plan.spec, estimate: estimateCredits(plan.spec), parentOutputId: out.id, ...metaFields(meta) }]);
     this.log("info", "upscale queued", { job: id, source: jobId, index, profile: profileId });
     return { id: id!, created: true };
@@ -1407,14 +1410,14 @@ export class StudioService extends EventEmitter {
   queueFollowUpNow(jobId: string, index: number, input: FollowUpInput, meta?: ApiJobMeta): { id: string; created: true } {
     const { store } = this.deps;
     const job = store.getJob(jobId);
-    if (!job) throw new StudioError("Không tìm thấy việc", "not_found");
+    if (!job) throw new StudioError("找不到该任务", "not_found");
     const out = store.outputsFor([jobId]).find((o) => o.index === index);
-    if (!out) throw new StudioError("Không thấy video này trong thư viện", "not_found");
+    if (!out) throw new StudioError("素材库中找不到此视频", "not_found");
     const ref = { id: job.id, status: job.status, spec: job.spec, flow: job.flow };
     const plan = input.kind === "extend" ? planExtend(ref, { index, kind: out.kind }, input.prompt) : planEdit(ref, { index, kind: out.kind }, input.prompt);
     if (!plan.ok) throw new StudioError(plan.error, "invalid", { prompt: plan.error });
     const profileId = job.profileId;
-    if (!profileId || !store.get(profileId)) throw new StudioError("Hồ sơ đã tạo video này không còn trong app", "not_found");
+    if (!profileId || !store.get(profileId)) throw new StudioError("生成此视频的配置文件已不在应用中", "not_found");
     const [id] = this.queue.add([{ profileId, pool: [profileId], pinned: true, spec: plan.spec, estimate: estimateCredits(plan.spec), parentOutputId: out.id, ...metaFields(meta) }]);
     this.log("info", `${input.kind} queued`, { job: id, source: jobId, index, profile: profileId });
     return { id: id!, created: true };
@@ -1428,10 +1431,10 @@ export class StudioService extends EventEmitter {
     const { store } = this.deps;
     const out = UUID.test(outputId) ? store.getOutput(outputId) : null;
     const job = out ? store.getJob(out.jobId) : null;
-    if (!out || !job) throw new StudioError("Không thấy kết quả này trong thư viện", "not_found");
+    if (!out || !job) throw new StudioError("素材库中找不到此输出", "not_found");
     const profileId = job.profileId;
-    if (!job.flow || !profileId || !store.get(profileId)) throw new StudioError("Không còn biết kết quả này nằm ở hồ sơ/dự án Flow nào", "not_found");
-    if (this.queue.view().active[profileId]) throw new StudioError("Hồ sơ đang chạy việc — mở trong Flow sau khi việc xong", "busy");
+    if (!job.flow || !profileId || !store.get(profileId)) throw new StudioError("无法确认此输出所属的 Flow 配置文件或项目", "not_found");
+    if (this.queue.view().active[profileId]) throw new StudioError("此配置文件正在执行任务 — 请等任务完成后再在 Flow 中打开", "busy");
     const url = flowItemUrl(job.flow, out.index);
     const rt = this.runtimes.get(profileId);
     if (rt?.state === "running" && rt.session && !rt.plain) await this.openUrl(profileId, url, { newTab: true });
@@ -1443,7 +1446,7 @@ export class StudioService extends EventEmitter {
   /** Marks a library item as a favourite (kept in the local store, so it survives restarts). */
   async setOutputFavorite(outputId: string, favorite: boolean): Promise<void> {
     const out = this.deps.store.getOutput(outputId);
-    if (!out || out.deletedAt !== null) throw new StudioError("Không thấy kết quả này trong thư viện", "not_found");
+    if (!out || out.deletedAt !== null) throw new StudioError("素材库中找不到此输出", "not_found");
     this.deps.store.setOutputFavorite(outputId, favorite);
     this.publish();
   }
@@ -1501,11 +1504,11 @@ export class StudioService extends EventEmitter {
     const out: AssetView[] = [];
     for (const file of files.slice(0, 20)) {
       const st = await fs.stat(file).catch(() => null);
-      if (!st?.isFile()) throw new StudioError(`Không đọc được ảnh ${path.basename(file)}`, "invalid");
-      if (st.size > IMAGE_UPLOAD_MAX_BYTES) throw new StudioError(`Ảnh ${path.basename(file)} lớn hơn 20 MB`, "invalid");
+      if (!st?.isFile()) throw new StudioError(`无法读取图片 ${path.basename(file)}`, "invalid");
+      if (st.size > IMAGE_UPLOAD_MAX_BYTES) throw new StudioError(`图片 ${path.basename(file)} 超过 20 MB`, "invalid");
       const data = await fs.readFile(file);
       const kind = sniffMedia(new Uint8Array(data.subarray(0, 32)));
-      if (!kind || kind.kind !== "image") throw new StudioError(`${path.basename(file)} không phải ảnh JPG/PNG/WebP`, "invalid");
+      if (!kind || kind.kind !== "image") throw new StudioError(`${path.basename(file)} 不是 JPG/PNG/WebP 图片`, "invalid");
       const token = createHash("sha256").update(data).digest("hex").slice(0, 32);
       const dest = path.join(dir, `${token}.${kind.ext}`);
       if (!fsSync.existsSync(dest)) await fs.writeFile(dest, data);
@@ -1518,20 +1521,20 @@ export class StudioService extends EventEmitter {
 
   /** Stores image bytes as an asset (token = content hash): picked files, library images, captured frames. */
   private async stageBytes(name: string, data: Uint8Array, source: AssetSource): Promise<AssetView> {
-    if (data.length > IMAGE_UPLOAD_MAX_BYTES) throw new StudioError(`Ảnh ${name} lớn hơn 20 MB`, "invalid");
+    if (data.length > IMAGE_UPLOAD_MAX_BYTES) throw new StudioError(`图片 ${name} 超过 20 MB`, "invalid");
     const kind = sniffMedia(data.subarray(0, 32));
-    if (!kind || kind.kind !== "image") throw new StudioError(`${name} không phải ảnh JPG/PNG/WebP`, "invalid");
+    if (!kind || kind.kind !== "image") throw new StudioError(`${name} 不是 JPG/PNG/WebP 图片`, "invalid");
     const dir = path.join(this.deps.dataDir, "assets");
     await fs.mkdir(dir, { recursive: true });
     const token = createHash("sha256").update(data).digest("hex").slice(0, 32);
     const dest = path.join(dir, `${token}.${kind.ext}`);
     if (!fsSync.existsSync(dest)) await fs.writeFile(dest, data);
-    const clean = path.basename(name).replace(/[\u0000-\u001f]/g, "").slice(0, 120) || `anh.${kind.ext}`;
+    const clean = path.basename(name).replace(/[\u0000-\u001f]/g, "").slice(0, 120) || `image.${kind.ext}`;
     this.deps.store.upsertAsset({ token, name: clean, file: dest, bytes: data.length, createdAt: this.now(), kind: "image", mime: kind.mime, source });
     return { token, name: clean, bytes: data.length, url: `fsmedia://asset/${token}` };
   }
 
-  /** The last frame of a video, captured by the renderer for "Dùng làm khung đầu" (AC-STU-09). */
+  /** The last frame of a video, captured by the renderer for "用作首帧" (AC-STU-09). */
   async stageImageData(name: string, data: Uint8Array): Promise<AssetView> {
     return this.stageBytes(name, data, "frame");
   }
@@ -1539,21 +1542,21 @@ export class StudioService extends EventEmitter {
   /** A library image used as a start frame or ingredient: the same bytes become an input asset. */
   async outputAsAsset(outputId: string): Promise<AssetView> {
     const out = UUID.test(outputId) ? this.deps.store.getOutput(outputId) : null;
-    if (!out || out.deletedAt !== null) throw new StudioError("Không thấy kết quả này trong thư viện", "not_found");
-    if (out.kind !== "image") throw new StudioError("Chỉ ảnh mới dùng trực tiếp được; với video app lấy khung cuối", "invalid");
+    if (!out || out.deletedAt !== null) throw new StudioError("素材库中找不到此输出", "not_found");
+    if (out.kind !== "image") throw new StudioError("仅图片可直接用作参考；视频将由应用提取最后一帧", "invalid");
     const data = await fs.readFile(out.file).catch(() => null);
-    if (!data) throw new StudioError("Tệp không còn trên máy — tải lại từ Flow trước", "not_found");
+    if (!data) throw new StudioError("文件已不在本机 — 请先从 Flow 重新下载", "not_found");
     return this.stageBytes(path.basename(out.file), new Uint8Array(data), "output");
   }
 
-  /** A video picked for "Sửa video": checked (format, ≤ 1 GB), its length read from the header, then staged. */
+  /** A video picked for "编辑视频": checked (format, ≤ 1 GB), its length read from the header, then staged. */
   async stageVideo(file: string, opts: { name?: string; source?: AssetSource } = {}): Promise<VideoAssetView> {
     const name = path.basename(opts.name ?? file).replace(/[\u0000-\u001f]/g, "").slice(0, 120);
     const ext = path.extname(opts.name ?? file).slice(1).toLowerCase();
-    if (!(EDIT_VIDEO_EXTS as readonly string[]).includes(ext)) throw new StudioError(`Flow chỉ nhận video MP4/MOV/AVI/WMV (tệp này là .${ext || "?"})`, "invalid");
+    if (!(EDIT_VIDEO_EXTS as readonly string[]).includes(ext)) throw new StudioError(`Flow 仅接受 MP4/MOV/AVI/WMV 格式的视频（当前文件为 .${ext || "?"}）`, "invalid");
     const st = await fs.stat(file).catch(() => null);
-    if (!st?.isFile()) throw new StudioError(`Không đọc được ${name}`, "invalid");
-    if (st.size > EDIT_VIDEO_MAX_BYTES) throw new StudioError("Video tối đa 1 GB", "invalid");
+    if (!st?.isFile()) throw new StudioError(`无法读取 ${name}`, "invalid");
+    if (st.size > EDIT_VIDEO_MAX_BYTES) throw new StudioError("视频大小不能超过 1 GB", "invalid");
     const durationMs = await probeVideoDuration(file).catch(() => null);
     const hash = createHash("sha256");
     await new Promise<void>((resolve, reject) => {
@@ -1571,7 +1574,7 @@ export class StudioService extends EventEmitter {
 
   async confirmAssetRights(token: string): Promise<void> {
     const a = this.deps.store.getAsset(token);
-    if (!a || a.kind !== "video") throw new StudioError("Chọn lại video", "not_found");
+    if (!a || a.kind !== "video") throw new StudioError("重新选择视频", "not_found");
     this.deps.store.confirmAssetRights(token, this.now());
     this.log("info", "video rights confirmed", { asset: token.slice(0, 8) });
   }
@@ -1592,18 +1595,18 @@ export class StudioService extends EventEmitter {
     return { ...v, rightsConfirmed: true };
   }
 
-  /** "Tải lại từ Flow" for a library item whose file is gone from disk (AC-LIB-02): download only, 0 credit. */
+  /** "从 Flow 重新下载" for a library item whose file is gone from disk (AC-LIB-02): download only, 0 credit. */
   async redownloadOutput(outputId: string): Promise<JobView> {
     const { store } = this.deps;
     const out = UUID.test(outputId) ? store.getOutput(outputId) : null;
     const job = out ? store.getJob(out.jobId) : null;
-    if (!out || !job) throw new StudioError("Không thấy kết quả này trong thư viện", "not_found");
-    if (fsSync.existsSync(out.file) && out.deletedAt === null) throw new StudioError("Tệp vẫn còn trên máy", "invalid");
-    if (!job.flow?.outputs.some((o) => o.mediaId === out.mediaId) || !job.profileId || !store.get(job.profileId)) throw new StudioError("App không còn biết mục này nằm ở đâu trong Flow", "not_found");
+    if (!out || !job) throw new StudioError("素材库中找不到此输出", "not_found");
+    if (fsSync.existsSync(out.file) && out.deletedAt === null) throw new StudioError("文件仍在本机", "invalid");
+    if (!job.flow?.outputs.some((o) => o.mediaId === out.mediaId) || !job.profileId || !store.get(job.profileId)) throw new StudioError("应用已无法确定此项目在 Flow 中的位置", "not_found");
     store.markOutputDeleted(out.id, this.now());
     this.queue.redownload(job.id);
     this.log("info", "output redownload queued", { output: out.id, job: job.id, profile: job.profileId });
-    return this.jobViews().find((v) => v.id === job.id)!;
+    return this.jobView(job.id)!;
   }
 
   // ───────────────────────── characters ─────────────────────────
@@ -1611,14 +1614,14 @@ export class StudioService extends EventEmitter {
   async saveCharacter(input: CharacterInput, id?: string): Promise<CharacterView> {
     const { store } = this.deps;
     const cur = id ? store.getCharacter(id) : null;
-    if (id && (!cur || cur.deletedAt !== null)) throw new StudioError("Không tìm thấy nhân vật", "not_found");
+    if (id && (!cur || cur.deletedAt !== null)) throw new StudioError("找不到该角色", "not_found");
     const v = validateCharacter(input, store.listCharacters(), id);
-    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "Thông tin chưa hợp lệ", "invalid", v.errors as Record<string, string>);
+    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "信息无效", "invalid", v.errors as Record<string, string>);
     const portrait = store.getAsset(v.value.portrait!);
-    if (!portrait || (portrait.kind ?? "image") !== "image") throw new StudioError("Chọn lại ảnh chân dung", "invalid", { portrait: "Chọn lại ảnh chân dung" });
+    if (!portrait || (portrait.kind ?? "image") !== "image") throw new StudioError("请重新选择肖像图片", "invalid", { portrait: "请重新选择肖像图片" });
     if (v.value.body) {
       const body = store.getAsset(v.value.body);
-      if (!body || (body.kind ?? "image") !== "image") throw new StudioError("Chọn lại ảnh toàn thân", "invalid", { body: "Chọn lại ảnh toàn thân" });
+      if (!body || (body.kind ?? "image") !== "image") throw new StudioError("请重新选择全身图片", "invalid", { body: "请重新选择全身图片" });
     }
     const t = this.now();
     const rec = { id: cur?.id ?? `c-${randomUUID()}`, name: v.value.name, personality: v.value.personality, portrait: v.value.portrait!, body: v.value.body, voice: v.value.voice, contentHash: characterHash(v.value), createdAt: cur?.createdAt ?? t, updatedAt: t };
@@ -1630,20 +1633,20 @@ export class StudioService extends EventEmitter {
 
   async deleteCharacter(id: string): Promise<void> {
     const c = this.deps.store.getCharacter(id);
-    if (!c || c.deletedAt !== null) throw new StudioError("Không tìm thấy nhân vật", "not_found");
+    if (!c || c.deletedAt !== null) throw new StudioError("找不到该角色", "not_found");
     this.deps.store.deleteCharacter(id, this.now());
     this.log("info", "character deleted", { character: id });
     this.publish();
   }
 
-  /** "Đồng bộ lên hồ sơ" (AC-CHR-08): one 0-credit build job per profile, under the usual concurrency limit. */
+  /** "同步到配置文件" (AC-CHR-08): one 0-credit build job per profile, under the usual concurrency limit. */
   /**
-   * "Nghe thử" a preset voice (AC-VOI-04): played from this machine once fetched; the first time, Flow's public
+   * "试听" a preset voice (AC-VOI-04): played from this machine once fetched; the first time, Flow's public
    * sample is fetched through a profile's network (0 credit, Flow is not opened) and kept for every later preview.
    */
   async previewVoice(voiceId: string): Promise<VoicePreview> {
     const v = voiceById(voiceId);
-    if (!v) throw new StudioError("Không có bản nghe thử cho giọng này", "invalid");
+    if (!v) throw new StudioError("此音色暂无试听样本", "invalid");
     const key = voicePreviewKey(v.id);
     const have = this.deps.store.getVoicePreview(key);
     if (have && fsSync.existsSync(have)) return { voiceId: v.id, url: `fsmedia://voice/${v.id}`, cached: true };
@@ -1657,7 +1660,7 @@ export class StudioService extends EventEmitter {
   private async fetchVoice(voiceId: string, key: string): Promise<VoicePreview> {
     const { store } = this.deps;
     const route = voicePreviewRoute(store.list().map((r) => ({ id: r.id, hasProxy: !!store.secret(r.id), forwarderUp: !!this.runtimes.get(r.id)?.forwarder })));
-    if (!route.length) throw new StudioError("Thêm ít nhất một hồ sơ để nghe thử — bản nghe thử được tải qua mạng của hồ sơ", "no_profile");
+    if (!route.length) throw new StudioError("请先至少添加一个配置文件才能试听音色 — 试听样本将通过配置文件网络下载", "no_profile");
     const dir = path.join(this.deps.dataDir, "voices");
     const fetcher = this.deps.fetchVoiceSample ?? fetchVoiceSample;
     let last: unknown = null;
@@ -1685,22 +1688,21 @@ export class StudioService extends EventEmitter {
         await temp?.close().catch(() => {});
       }
     }
-    throw new StudioError(`Chưa tải được bản nghe thử: ${errMsg(last)}`, "network");
+    throw new StudioError(`无法下载试听样本：${errMsg(last)}`, "network");
   }
 
-  async syncCharacters(characterIds: string[], profileIds: string[]): Promise<JobView[]> {
+  async syncCharacters(characterIds: string[], profileIds: string[], meta?: { owner: string; origin?: JobOrigin }): Promise<JobView[]> {
     const { store } = this.deps;
     for (const c of characterIds) {
       const rec = store.getCharacter(c);
-      if (!rec || rec.deletedAt !== null) throw new StudioError("Không tìm thấy nhân vật", "not_found");
+      if (!rec || rec.deletedAt !== null) throw new StudioError("找不到该角色", "not_found");
     }
-    for (const p of profileIds) if (!store.get(p)) throw new StudioError("Có hồ sơ đã chọn không còn tồn tại", "not_found");
+    for (const p of profileIds) if (!store.get(p)) throw new StudioError("所选配置文件中存在已被删除的项", "not_found");
     const plan = planSync(characterIds, profileIds);
     if (!plan.ok) throw new StudioError(plan.error, "invalid");
-    const ids = this.queue.add(plan.jobs.map((j) => ({ ...j, estimate: 0, origin: "sync" as const })));
+    const ids = this.queue.add(plan.jobs.map((j) => ({ ...j, estimate: 0, owner: meta?.owner ?? "ui", origin: meta?.origin ?? ("sync" as const) })));
     this.log("info", "character sync queued", { characters: characterIds.length, profiles: profileIds.length });
-    const want = new Set(ids);
-    return this.jobViews().filter((j) => want.has(j.id));
+    return this.jobViewsFor(ids.map((id) => store.getJob(id)!).filter(Boolean));
   }
 
   /** File behind an fsmedia:// URL; null when unknown. Only files the app saved or staged are reachable. */
@@ -1716,7 +1718,7 @@ export class StudioService extends EventEmitter {
 
   outputFile(id: string): string {
     const f = this.mediaFile("output", id);
-    if (!f || !fsSync.existsSync(f)) throw new StudioError("Tệp kết quả không còn trong thư viện", "not_found");
+    if (!f || !fsSync.existsSync(f)) throw new StudioError("素材库中已找不到结果文件", "not_found");
     return f;
   }
 
@@ -1724,16 +1726,16 @@ export class StudioService extends EventEmitter {
   originalFile(id: string): string {
     const o = UUID.test(id) ? this.deps.store.getOutput(id) : null;
     const f = o && o.deletedAt === null ? o.originalFile : null;
-    if (!f || !fsSync.existsSync(f)) throw new StudioError("Không còn bản gốc của video này trên máy", "not_found");
+    if (!f || !fsSync.existsSync(f)) throw new StudioError("本机已找不到此视频的原文件", "not_found");
     return f;
   }
 
-  /** "Xoá logo" on one saved video, whatever the setting (original kept). */
+  /** "去除水印" on one saved video, whatever the setting (original kept). */
   cleanOutputLogo(id: string): void {
     const o = UUID.test(id) ? this.deps.store.getOutput(id) : null;
-    if (!o || o.deletedAt !== null) throw new StudioError("Không thấy kết quả này trong thư viện", "not_found");
-    if (o.originalFile) throw new StudioError("Kết quả này đã được xoá logo", "invalid");
-    if (!this.logo.available) throw new StudioError("Bản app này chưa có bộ xoá logo", "unavailable");
+    if (!o || o.deletedAt !== null) throw new StudioError("素材库中找不到此输出", "not_found");
+    if (o.originalFile) throw new StudioError("此结果已去除水印", "invalid");
+    if (!this.logo.available) throw new StudioError("此应用版本未内置去水印引擎", "unavailable");
     this.logo.enqueue(id, { enabled: true, force: true });
   }
 
@@ -1764,6 +1766,28 @@ export class StudioService extends EventEmitter {
     };
   }
 
+  /** Sanitized per-profile readiness summary for GET /v1/profiles and flow_list_profiles (AC-API-13). */
+  apiProfiles() {
+    const now = this.now();
+    const q = this.queue.view();
+    return this.deps.store.list().map((p) => {
+      const r = this.queueReadiness(p.id);
+      const hold = q.holds[p.id] ?? null;
+      const credits = usableCredits(p.flow, now);
+      return {
+        id: p.id,
+        sessionState: p.session.state,
+        chromeState: this.runtimes.get(p.id)?.state ?? ("stopped" as ChromeState),
+        ready: !hold && (r.ok || r.canStart),
+        busy: !!q.active[p.id],
+        held: hold !== null,
+        holdReason: hold,
+        credits,
+        creditsAt: credits !== null ? p.flow.creditsAt : null,
+      };
+    });
+  }
+
   /** API keys' daily credit caps for the scheduler (what their jobs took today plus what is running). */
   private ownerCaps(): Record<string, OwnerCap> {
     const out: Record<string, OwnerCap> = {};
@@ -1779,21 +1803,21 @@ export class StudioService extends EventEmitter {
 
   private queueReadiness(id: string): Readiness {
     const rec = this.deps.store.get(id);
-    if (!rec) return { ok: false, reason: "Hồ sơ không còn", canStart: false };
+    if (!rec) return { ok: false, reason: "配置文件已不存在", canStart: false };
     const rt = this.runtimes.get(id);
     const state = rt?.state ?? "stopped";
-    if (rec.session.state === "signed_out") return { ok: false, reason: "Chưa đăng nhập Google", canStart: false };
-    if (state === "running" && rt?.plain) return { ok: false, reason: "Đang mở Chrome thường để đăng nhập — bấm Xong để app dùng hồ sơ", canStart: false };
+    if (rec.session.state === "signed_out") return { ok: false, reason: "未登录 Google", canStart: false };
+    if (state === "running" && rt?.plain) return { ok: false, reason: "正在使用普通 Chrome 登录 — 完成后请点击“完成”以供应用使用", canStart: false };
     if (state === "running" && rt?.session) return { ok: true };
-    if (state === "starting" || state === "stopping") return { ok: false, reason: "Chrome đang mở/đóng", canStart: false };
-    if (!this.chrome().found) return { ok: false, reason: "Chưa tìm thấy Google Chrome", canStart: false };
-    return { ok: false, reason: "Chrome của hồ sơ đang tắt", canStart: true };
+    if (state === "starting" || state === "stopping") return { ok: false, reason: "Chrome 正在打开/关闭", canStart: false };
+    if (!this.chrome().found) return { ok: false, reason: "未找到 Google Chrome", canStart: false };
+    return { ok: false, reason: "配置文件的 Chrome 未运行", canStart: true };
   }
 
   private async startForQueue(id: string): Promise<void> {
     await this.startChrome(id, { mode: "control", url: FLOW_HOME, queue: true });
     const rt = this.runtimes.get(id);
-    if (!rt || rt.state !== "running" || !rt.session) throw new StudioError(rt?.error ?? "Chrome chưa mở được", "chrome");
+    if (!rt || rt.state !== "running" || !rt.session) throw new StudioError(rt?.error ?? "无法打开 Chrome", "chrome");
   }
 
   private async workTab(id: string): Promise<TabControl> {

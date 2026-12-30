@@ -68,8 +68,8 @@ describe("plain Chrome for signing in by hand", () => {
   });
 
   it("names the window after the profile, without characters that could break the command line", () => {
-    const a = buildChromeArgs({ userDataDir: dir, proxyServer: null, startUrl: "https://example.com/", windowName: 'Mây Sớm "01" --x=\n<b>' });
-    expect(a).toContain("--window-name=Mây Sớm 01 --x b");
+    const a = buildChromeArgs({ userDataDir: dir, proxyServer: null, startUrl: "https://example.com/", windowName: '晨云 "01" --x=\n<b>' });
+    expect(a).toContain("--window-name=晨云 01 --x b");
     expect(safeWindowName("   ")).toBeNull();
     expect(safeWindowName("a".repeat(80))?.length).toBe(60);
   });

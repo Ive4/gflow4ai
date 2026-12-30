@@ -36,23 +36,26 @@ export class ApiProblem extends Error {
   }
 }
 
-export const notFound = (what = "Không tìm thấy") => new ApiProblem(404, "not_found", "Không tìm thấy", what);
-export const invalid = (detail: string, errors?: Record<string, string>) => new ApiProblem(422, "invalid", "Dữ liệu chưa hợp lệ", detail, errors);
+export const notFound = (what = "未找到") => new ApiProblem(404, "not_found", "未找到", what);
+export const invalid = (detail: string, errors?: Record<string, string>) => new ApiProblem(422, "invalid", "数据无效", detail, errors);
 
 const STUDIO_STATUS: Record<string, [number, string]> = {
-  invalid: [422, "Dữ liệu chưa hợp lệ"],
-  not_found: [404, "Không tìm thấy"],
-  busy: [409, "Đang bận"],
+  invalid: [422, "数据无效"],
+  not_found: [404, "未找到"],
+  busy: [409, "正忙"],
+  unavailable: [503, "服务不可用"],
+  uncertain: [409, "提交状态未确认"],
+  confirm_paid: [409, "需要确认再次扣费"],
 };
 
 /** Anything thrown by an operation → a problem; unexpected errors never leak their message (it may hold paths). */
 export function toProblem(e: unknown): ApiProblem {
   if (e instanceof ApiProblem) return e;
   if (e instanceof StudioError) {
-    const [status, title] = STUDIO_STATUS[e.code] ?? [409, "Không thực hiện được"];
+    const [status, title] = STUDIO_STATUS[e.code] ?? [409, "无法执行"];
     return new ApiProblem(status, e.code, title, redact(e.message), e.fields ? Object.fromEntries(Object.entries(e.fields).map(([k, v]) => [k, redact(v)])) : undefined);
   }
-  return new ApiProblem(500, "internal", "Lỗi trong Flow Studio", "Có lỗi không mong muốn — xem nhật ký trong thư mục dữ liệu của app.");
+  return new ApiProblem(500, "internal", "Flow Studio 内部错误", "发生意外错误 — 请查看应用数据目录中的日志。");
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -61,5 +64,5 @@ const POSIX_PATH = /(?<![\w.])\/(?:home|Users|tmp|var|root|mnt|private)\/[^\s"'<
 
 /** Notes and errors shown to API callers never carry an email or an absolute file path (AC-API-13). */
 export function redact(text: string): string {
-  return text.replace(EMAIL, "(email)").replace(WIN_PATH, "(tệp)").replace(POSIX_PATH, "(tệp)");
+  return text.replace(EMAIL, "(email)").replace(WIN_PATH, "(文件)").replace(POSIX_PATH, "(文件)");
 }

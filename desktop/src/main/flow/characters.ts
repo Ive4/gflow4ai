@@ -53,7 +53,7 @@ const picker = (a: Act) => a.probe<PickerState>({ kind: "picker" });
  */
 async function replaceText(a: Act, field: Ctl, text: string, commit: "Enter" | "Tab") {
   await a.click(field, 250);
-  await a.wait(async () => ((await a.probe<FocusState>({ kind: "focus" })).editable ? true : null), a.uiMs, "đưa con trỏ vào ô nhập");
+  await a.wait(async () => ((await a.probe<FocusState>({ kind: "focus" })).editable ? true : null), a.uiMs, "将光标移入输入框");
   await a.tab.key("a", MOD.ctrl);
   await a.tab.key("Backspace");
   let f = await a.probe<FocusState>({ kind: "focus" });
@@ -62,7 +62,7 @@ async function replaceText(a: Act, field: Ctl, text: string, commit: "Enter" | "
     for (let i = [...f.value].length; i > 0; i--) await a.tab.key("Backspace");
     f = await a.probe<FocusState>({ kind: "focus" });
   }
-  if (!f.editable || f.value) throw a.fail("Không xoá được chữ cũ trong ô nhập của Flow", "transient", "ui_changed");
+  if (!f.editable || f.value) throw a.fail("无法清除 Flow 输入框中的原有文字", "transient", "ui_changed");
   if (text) await a.tab.insertText(text);
   await a.tab.key(commit);
   await a.tab.sleep(400, a.signal);
@@ -74,7 +74,7 @@ async function replaceText(a: Act, field: Ctl, text: string, commit: "Enter" | "
  * collides with another file. `finishCharacter` then names it and sets personality and voice.
  */
 export async function createCharacter(a: Act, storeProjectUrl: string, c: CharacterBuild, uploadDir: string): Promise<string> {
-  if (!fs.existsSync(c.portraitFile)) throw a.fail(`Ảnh chân dung của ${c.name} không còn trên máy — chọn lại ảnh trong Nhân vật`, "content", "portrait_missing");
+  if (!fs.existsSync(c.portraitFile)) throw a.fail(`${c.name} 的肖像图片已不在本机 — 请在“角色”中重新选择图片`, "content", "portrait_missing");
   await a.tab.navigate(characterUrl(storeProjectUrl));
   const start = await a
     .wait(
@@ -86,12 +86,12 @@ export async function createCharacter(a: Act, storeProjectUrl: string, c: Charac
         return ch.upload && !ch.upload.disabled ? ch : null;
       },
       a.pageMs,
-      "trang Nhân vật mới",
+      "新建角色页面",
     )
     .catch((e: unknown) => {
-      throw e instanceof Error && /Hết thời gian/.test(e.message) ? a.fail("Giao diện Flow khác dự kiến: không thấy nút Tải lên của Nhân vật mới", "transient", "ui_changed") : e;
+      throw e instanceof Error && /等待超时/.test(e.message) ? a.fail("Flow 界面与预期不符：未找到新建角色的上传按钮", "transient", "ui_changed") : e;
     });
-  if (start === "gone") throw a.fail("Dự án kho của hồ sơ không còn trong Flow", "transient", "store_missing");
+  if (start === "gone") throw a.fail("此配置文件的资源库项目已不在 Flow 中", "transient", "store_missing");
 
   fs.mkdirSync(uploadDir, { recursive: true });
   const ext = path.extname(c.portraitFile).slice(1).toLowerCase() || "jpg";
@@ -109,7 +109,7 @@ export async function createCharacter(a: Act, storeProjectUrl: string, c: Charac
         return ch.name && !ch.busy ? { ref: m[1]!, ch } : null;
       },
       a.uploadMs,
-      "tải chân dung lên Flow",
+      "上传肖像到 Flow",
     );
     a.log("info", "flow character created", { ref: made.ref });
     return made.ref;
@@ -123,18 +123,18 @@ export async function finishCharacter(a: Act, storeProjectUrl: string, ref: stri
   const url = characterUrl(storeProjectUrl, ref);
   const now = await a.page();
   if (!now.url.startsWith(url)) await a.tab.navigate(url);
-  await settled(a, ref, "mở nhân vật", true);
+  await settled(a, ref, "打开角色", true);
   await applyCharacter(a, c);
   await verifyCharacter(a, url, c);
 }
 
-/** Gives an app-built Flow character a new name (used to retire an outdated build: "<name> · cũ"). */
+/** Gives an app-built Flow character a new name (used to retire an outdated build: "<name> · 旧"). */
 export async function renameCharacter(a: Act, storeProjectUrl: string, ref: string, name: string): Promise<void> {
   await a.tab.navigate(characterUrl(storeProjectUrl, ref));
-  const ch = await settled(a, ref, "mở nhân vật cũ", false);
+  const ch = await settled(a, ref, "打开旧角色", false);
   if (ch.name!.value === name) return;
   await replaceText(a, ch.editName ?? ch.name!, name, "Enter");
-  await a.wait(async () => ((await character(a)).name?.value === name ? true : null), a.uiMs, "đổi tên nhân vật cũ");
+  await a.wait(async () => ((await character(a)).name?.value === name ? true : null), a.uiMs, "重命名旧角色");
 }
 
 /**
@@ -147,7 +147,7 @@ async function settled(a: Act, ref: string, what: string, missingIsTransient: bo
   return a.wait(async () => {
     const s = await a.page();
     a.assertAccount(s);
-    if (missingIsTransient && !/\/character\//.test(s.url) && (s.home || s.newProject)) throw a.fail("Nhân vật dựng dở không còn trong Flow", "transient", "character_missing");
+    if (missingIsTransient && !/\/character\//.test(s.url) && (s.home || s.newProject)) throw a.fail("未创建完成的角色已不在 Flow 中", "transient", "character_missing");
     const x = await character(a);
     if (x.characterId !== ref || !x.name || x.busy) return null;
     const same = last !== null && x.name.value === last;
@@ -161,16 +161,16 @@ async function applyCharacter(a: Act, c: CharacterBuild) {
   const name = normalizeName(c.name);
   let ch = await character(a);
   for (let tries = 0; ch.name && ch.name.value !== name; tries++) {
-    if (tries === 2) throw a.fail("Flow không giữ tên nhân vật", "transient", "ui_changed");
+    if (tries === 2) throw a.fail("Flow 未保存角色名称", "transient", "ui_changed");
     await replaceText(a, ch.editName ?? ch.name, name, "Enter");
-    await a.wait(async () => ((await character(a)).name?.value === name ? true : null), a.uiMs, "đặt tên nhân vật").catch(() => null);
+    await a.wait(async () => ((await character(a)).name?.value === name ? true : null), a.uiMs, "设置角色名称").catch(() => null);
     ch = await character(a);
   }
   const personality = c.personality.trim();
   ch = await character(a);
   if (ch.personality && ch.personality.value.trim() !== personality) {
     await replaceText(a, ch.personality, personality, "Tab");
-    await a.wait(async () => ((await character(a)).personality?.value.trim() === personality ? true : null), a.uiMs, "ghi tính cách");
+    await a.wait(async () => ((await character(a)).personality?.value.trim() === personality ? true : null), a.uiMs, "保存角色性格");
   }
   await applyVoice(a, c.voice);
 }
@@ -185,14 +185,14 @@ async function applyVoice(a: Act, v: VoiceChoice) {
     ch = await a.wait(async () => {
       const x = await character(a);
       return x.voiceEmpty ? x : null;
-    }, a.uiMs, "bỏ giọng cũ");
+    }, a.uiMs, "移除旧音色");
   }
-  if (!ch.voiceEmpty) throw a.fail("Giao diện Flow khác dự kiến: không thấy nút Chọn giọng nói", "transient", "ui_changed");
+  if (!ch.voiceEmpty) throw a.fail("Flow 界面与预期不符：未找到选择音色按钮", "transient", "ui_changed");
   await a.click(ch.voiceEmpty, 700);
   let d = await a.wait(async () => {
     const x = await voiceDialog(a);
     return x.open ? x : null;
-  }, a.uiMs, "hộp chọn giọng");
+  }, a.uiMs, "音色选择弹窗");
   if (d.search) {
     await a.click(d.search, 200);
     await a.tab.insertText(base);
@@ -200,9 +200,9 @@ async function applyVoice(a: Act, v: VoiceChoice) {
   }
   const want = base.toLowerCase();
   const item = await a
-    .wait(async () => (await voiceDialog(a)).items.find((i) => i.title.toLowerCase() === want) ?? null, a.uiMs, `giọng ${base}`)
+    .wait(async () => (await voiceDialog(a)).items.find((i) => i.title.toLowerCase() === want) ?? null, a.uiMs, `音色 ${base}`)
     .catch(() => {
-      throw a.fail(`Flow không còn giọng ${base} cho tài khoản này`, "content", "voice_missing");
+      throw a.fail(`此账号在 Flow 中不再提供音色 ${base}`, "content", "voice_missing");
     });
   await a.click(item, 500);
   // Flow may take a preset at once (the dialog closes) or wait for "Add to character".
@@ -213,7 +213,7 @@ async function applyVoice(a: Act, v: VoiceChoice) {
       return x.add && !x.add.disabled && (v.kind !== "custom" || (x.sample && x.performance)) ? x : null;
     },
     a.uiMs,
-    "chọn giọng",
+    "选择音色",
   );
   if (after !== "closed") {
     d = after;
@@ -223,9 +223,9 @@ async function applyVoice(a: Act, v: VoiceChoice) {
       if (v.description.trim()) await replaceText(a, d.performance!, v.description.trim(), "Tab");
       d = await voiceDialog(a);
     }
-    if (!d.add || d.add.disabled) throw a.fail("Nút Thêm vào nhân vật đang khoá", "transient", "ui_changed");
+    if (!d.add || d.add.disabled) throw a.fail("“添加到角色”按钮处于禁用状态", "transient", "ui_changed");
     await a.click(d.add, 800);
-  } else if (v.kind === "custom") throw a.fail("Flow đóng hộp giọng trước khi tuỳ chỉnh được", "transient", "ui_changed");
+  } else if (v.kind === "custom") throw a.fail("Flow 在完成自定义前关闭了音色弹窗", "transient", "ui_changed");
   await a.wait(
     async () => {
       if ((await voiceDialog(a)).open) return null;
@@ -233,7 +233,7 @@ async function applyVoice(a: Act, v: VoiceChoice) {
       return x.voice && (v.kind === "custom" || voiceShown(x.voice, base)) ? true : null;
     },
     a.uiMs * 2,
-    "gắn giọng cho nhân vật",
+    "为角色绑定音色",
   );
 }
 
@@ -242,20 +242,20 @@ async function verifyCharacter(a: Act, url: string, c: CharacterBuild) {
   const ref = CHARACTER_IN_URL.exec(url)?.[1] ?? "";
   await a.tab.sleep(1200, a.signal);
   await a.tab.navigate(url);
-  const ch = await settled(a, ref, "mở lại nhân vật", false);
+  const ch = await settled(a, ref, "重新打开角色", false);
   const bad: string[] = [];
-  if (ch.name!.value !== normalizeName(c.name)) bad.push("tên");
-  if (ch.personality && ch.personality.value.trim() !== c.personality.trim()) bad.push("tính cách");
-  if (c.voice.kind === "preset" && !voiceShown(ch.voice, c.voice.preset)) bad.push("giọng");
-  if (c.voice.kind === "custom" && !ch.voice) bad.push("giọng");
+  if (ch.name!.value !== normalizeName(c.name)) bad.push("名称");
+  if (ch.personality && ch.personality.value.trim() !== c.personality.trim()) bad.push("性格");
+  if (c.voice.kind === "preset" && !voiceShown(ch.voice, c.voice.preset)) bad.push("音色");
+  if (c.voice.kind === "custom" && !ch.voice) bad.push("音色");
   if (!bad.length) return;
   // One more pass: Flow sometimes drops a save made right before navigating.
   await applyCharacter(a, c);
   await a.tab.sleep(1200, a.signal);
   await a.tab.navigate(url);
-  const again = await settled(a, ref, "mở lại nhân vật", false);
+  const again = await settled(a, ref, "重新打开角色", false);
   const ok = again.name!.value === normalizeName(c.name) && (!again.personality || again.personality.value.trim() === c.personality.trim()) && (c.voice.kind === "auto" || !!again.voice);
-  if (!ok) throw a.fail(`Flow chưa lưu ${bad.join(", ")} của nhân vật ${c.name}`, "transient", "character_unsaved");
+  if (!ok) throw a.fail(`Flow 未保存角色 ${c.name} 的${bad.join("、")}`, "transient", "character_unsaved");
 }
 
 function pickerMiss(a: Act, p: PickerState) {
@@ -273,9 +273,9 @@ export async function insertMention(a: Act, storeTitle: string, name: string, re
     .wait(async () => {
       const x = await picker(a);
       return x.open ? x : null;
-    }, a.uiMs, "bộ chọn khi gõ @")
+    }, a.uiMs, "输入 @ 后的选择器")
     .catch(() => {
-      throw a.fail("Giao diện Flow khác dự kiến: gõ @ không mở bộ chọn", "transient", "ui_changed");
+      throw a.fail("Flow 界面与预期不符：输入 @ 未打开选择器", "transient", "ui_changed");
     });
   // Live logs 06/11/2026: misses happened with the picker still on the work project, so the store project is
   // re-checked before every search instead of trusting the first reading.
@@ -284,22 +284,22 @@ export async function insertMention(a: Act, storeTitle: string, name: string, re
       const later = await a.wait(async () => {
         const x = await picker(a);
         return x.open && x.project ? x : null;
-      }, a.uiMs, "dự án trong bộ chọn").catch(() => null);
+      }, a.uiMs, "选择器中的项目").catch(() => null);
       if (!later) return cur;
       cur = later;
     }
     if (cur.project!.value === storeTitle) return cur;
     await a.click(cur.project!, 500);
-    const opt = await a.wait(() => a.probe<{ x: number; y: number } | null>({ kind: "projectOption", title: storeTitle }), a.uiMs, "dự án kho trong bộ chọn").catch(() => null);
+    const opt = await a.wait(() => a.probe<{ x: number; y: number } | null>({ kind: "projectOption", title: storeTitle }), a.uiMs, "选择器中的资源库项目").catch(() => null);
     if (!opt) {
       await a.tab.key("Escape");
-      throw a.fail("Không thấy dự án kho trong bộ chọn của Flow", "transient", "store_missing");
+      throw a.fail("在 Flow 选择器中找不到资源库项目", "transient", "store_missing");
     }
     await a.click(opt, 700);
     return a.wait(async () => {
       const x = await picker(a);
       return x.open && x.project?.value === storeTitle ? x : null;
-    }, a.uiMs, "chọn dự án kho");
+    }, a.uiMs, "选择资源库项目");
   };
   p = await onStore(p);
   const want = normalizeName(name);
@@ -315,7 +315,7 @@ export async function insertMention(a: Act, storeTitle: string, name: string, re
       .wait(async () => {
         const list = (await picker(a)).options.filter((o: PickerOption) => normalizeName(o.title) === want);
         return list.length ? list : null;
-      }, ms, `nhân vật ${name}`)
+      }, ms, `角色 ${name}`)
       .catch(() => null);
   await search(p.search);
   let options = await find(a.uiMs * 2);
@@ -332,16 +332,16 @@ export async function insertMention(a: Act, storeTitle: string, name: string, re
   }
   if (!options) {
     await a.tab.key("Escape");
-    throw a.fail(`Không thấy nhân vật ${name} trong dự án kho của Flow`, "transient", "character_missing");
+    throw a.fail(`在 Flow 的资源库项目中找不到角色 ${name}`, "transient", "character_missing");
   }
   await a.click(options[0]!, 700);
   const c = await a.wait(async () => {
     const s = await a.page();
     const comp: ComposerState | null = s.composer;
     return comp && !s.picker && comp.mentions.length > before ? comp : null;
-  }, a.uiMs * 2, `gắn nhân vật ${name}`);
+  }, a.uiMs * 2, `添加角色 ${name}`);
   const got = c.mentions[c.mentions.length - 1]!;
   if (got.id !== ref) {
-    throw a.fail(options.length > 1 ? `Dự án kho có nhiều nhân vật tên ${name} — Flow chọn nhầm bản` : `Flow gắn nhân vật ${name} khác với bản app đã dựng`, "transient", "character_mismatch");
+    throw a.fail(options.length > 1 ? `资源库项目中存在多个名为 ${name} 的角色 — Flow 选错了版本` : `Flow 关联的角色 ${name} 与应用创建的版本不一致`, "transient", "character_mismatch");
   }
 }

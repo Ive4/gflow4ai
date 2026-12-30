@@ -49,13 +49,13 @@ export function maskRawProxy(raw: string): string {
 }
 
 function nameFactory(prefix: string, existing: string[]) {
-  const base = normalizeName(prefix) || "Tài khoản";
-  const taken = new Set(existing.map((n) => normalizeName(n).toLocaleLowerCase("vi")));
+  const base = normalizeName(prefix) || "账号";
+  const taken = new Set(existing.map((n) => normalizeName(n).toLocaleLowerCase("zh-CN")));
   let n = 1;
   return () => {
     for (;;) {
       const candidate = `${base} ${n++}`;
-      const key = candidate.toLocaleLowerCase("vi");
+      const key = candidate.toLocaleLowerCase("zh-CN");
       if (!taken.has(key) && [...candidate].length <= PROFILE_NAME_MAX) {
         taken.add(key);
         return candidate;
@@ -83,7 +83,7 @@ export function planBulkProfiles(input: BulkPlanInput): BulkPlan {
 
   if (input.count !== undefined) {
     const n = Math.max(0, Math.floor(input.count));
-    for (let i = 0; i < Math.min(n, BULK_MAX); i++) rows.push({ line: null, name: nextName(), avatar: nextAvatar(), raw: null, display: "Không proxy · IP máy", error: null });
+    for (let i = 0; i < Math.min(n, BULK_MAX); i++) rows.push({ line: null, name: nextName(), avatar: nextAvatar(), raw: null, display: "无代理 · 本机 IP", error: null });
     truncated = Math.max(0, n - BULK_MAX);
   } else {
     const lines = parseProxyList(input.proxies ?? "");
@@ -100,7 +100,7 @@ export function planBulkProfiles(input: BulkPlanInput): BulkPlan {
       const v = l.result.value;
       const key = `${v.scheme}://${v.username ?? ""}@${v.host}:${v.port}`;
       if (seen.has(key)) {
-        rows.push({ line: l.line, name: "", avatar: 0, raw: null, display: maskProxy(v), error: "Trùng proxy với dòng phía trên" });
+        rows.push({ line: l.line, name: "", avatar: 0, raw: null, display: maskProxy(v), error: "与上方某行代理重复" });
         continue;
       }
       seen.add(key);

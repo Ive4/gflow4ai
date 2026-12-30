@@ -3,20 +3,20 @@ import fs from "node:fs";
 import { ALL_FORMATS, EncodedAudioPacketSource, EncodedPacketSink, EncodedVideoPacketSource, FilePathSource, FilePathTarget, Input, Mp4OutputFormat, Output } from "mediabunny";
 
 export async function concatenateVideos(files: readonly string[], destination: string, signal?: AbortSignal): Promise<void> {
-  if (files.length < 2 || files.includes(destination)) throw new Error("Cần hai video riêng để ghép");
+  if (files.length < 2 || files.includes(destination)) throw new Error("需要两个独立的视频才能拼接");
   const inputs = files.map((file) => new Input({ source: new FilePathSource(file), formats: ALL_FORMATS }));
   let output: Output | undefined;
   try {
     const tracks = await Promise.all(inputs.map(async (input) => ({ video: await input.getPrimaryVideoTrack(), audio: await input.getPrimaryAudioTrack() })));
     const first = tracks[0];
-    if (!first?.video?.codec) throw new Error("Không đọc được video gốc");
+    if (!first?.video?.codec) throw new Error("无法读取原视频");
     const config = await first.video.getDecoderConfig();
     const audioConfig = await first.audio?.getDecoderConfig();
-    if (!config) throw new Error("Không đọc được định dạng video gốc");
+    if (!config) throw new Error("无法读取原视频格式");
     for (const track of tracks) {
       const v = await track.video?.getDecoderConfig();
       const a = await track.audio?.getDecoderConfig();
-      if (!v || track.video?.codec !== first.video.codec || v.codedWidth !== config.codedWidth || v.codedHeight !== config.codedHeight || !!track.audio !== !!first.audio || track.audio?.codec !== first.audio?.codec || a?.sampleRate !== audioConfig?.sampleRate || a?.numberOfChannels !== audioConfig?.numberOfChannels) throw new Error("Hai đoạn khác định dạng — chưa ghép để tránh giảm chất lượng");
+      if (!v || track.video?.codec !== first.video.codec || v.codedWidth !== config.codedWidth || v.codedHeight !== config.codedHeight || !!track.audio !== !!first.audio || track.audio?.codec !== first.audio?.codec || a?.sampleRate !== audioConfig?.sampleRate || a?.numberOfChannels !== audioConfig?.numberOfChannels) throw new Error("两段视频格式不一致 — 未进行拼接以免降低画质");
     }
     output = new Output({ format: new Mp4OutputFormat(), target: new FilePathTarget(destination) });
     const video = new EncodedVideoPacketSource(first.video.codec);
@@ -26,7 +26,7 @@ export async function concatenateVideos(files: readonly string[], destination: s
     await output.start();
     let offset = 0;
     for (const track of tracks) {
-      if (!track.video) throw new Error("Thiếu hình video");
+      if (!track.video) throw new Error("缺少视频画面轨道");
       let end = 0;
       const vc = await track.video.getDecoderConfig();
       const ac = await track.audio?.getDecoderConfig();
@@ -43,7 +43,7 @@ export async function concatenateVideos(files: readonly string[], destination: s
         end = Math.max(end, packet.timestamp - start + packet.duration);
         await audio.add(packet.clone({ timestamp: packet.timestamp - start + offset }), ac ? { decoderConfig: ac } : undefined);
       }
-      if (!(end > 0)) throw new Error("Đoạn video rỗng");
+      if (!(end > 0)) throw new Error("视频片段为空");
       offset += end;
     }
     video.close(); audio?.close();

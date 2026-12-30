@@ -6,7 +6,7 @@ This project follows the [Contributor Covenant, version 2.1](https://www.contrib
 
 We want GFlow4AI to be a project where anyone can ask a question, report a bug or propose a change without being made to feel unwelcome — whatever their experience, language, background or identity.
 
-**Expected:** be kind and patient; assume good intent; give and accept feedback about the work, not the person; write so that non-native speakers of English or Vietnamese can follow.
+**Expected:** be kind and patient; assume good intent; give and accept feedback about the work, not the person; write so that non-native speakers of English or Chinese can follow.
 
 **Not acceptable:** harassment, insults or personal attacks; sexualised language or imagery; publishing someone's private information (including account details, cookies or keys found in a log or screenshot); sustained disruption of discussions.
 

@@ -154,21 +154,21 @@ export class ChromeSession extends EventEmitter {
     const exitP = new Promise<ChromeExit>((resolve) => {
       proc.once("exit", (code, signal) => {
         this.exited = { code, signal, requested: this.stopRequested };
-        this.cdp?.dispose(new CdpError("Chrome đã thoát"));
+        this.cdp?.dispose(new CdpError("Chrome 已退出"));
         resolve(this.exited);
         for (const w of this.exitWaiters.splice(0)) w(this.exited);
         this.emit("exit", this.exited);
       });
     });
     const spawnError = new Promise<never>((_, reject) => {
-      proc.once("error", (e) => reject(new Error(`Không chạy được Chrome: ${e.message}`)));
+      proc.once("error", (e) => reject(new Error(`无法启动 Chrome：${e.message}`)));
     });
 
     const write = proc.stdio[3] as Writable | null | undefined;
     const read = proc.stdio[4] as Readable | null | undefined;
     if (!write || !read) {
       proc.kill();
-      throw new Error("Chrome không mở kênh điều khiển");
+      throw new Error("Chrome 未打开控制通道");
     }
     const cdp = new CdpPipe(write, read);
     this.cdp = cdp;
@@ -189,7 +189,7 @@ export class ChromeSession extends EventEmitter {
       ready,
       spawnError,
       exitP.then((e) => {
-        throw new Error(`Chrome thoát ngay khi mở (mã ${e.code ?? e.signal ?? "?"}) — có thể hồ sơ đang được một Chrome khác dùng`);
+        throw new Error(`Chrome 启动后立即退出（代码 ${e.code ?? e.signal ?? "?"}）— 该配置文件可能正在被另一个 Chrome 使用`);
       }),
     ]).catch((e) => {
       if (!this.exited) proc.kill();
@@ -214,7 +214,7 @@ export class ChromeSession extends EventEmitter {
       else this.emulatedTabs.add(id);
     }
     const failed = [...this.emulationErrors.values()][0];
-    if (failed) throw new EmulationError(`Chrome không nhận múi giờ của hồ sơ (${failed}) — em chưa mở để không lộ giờ thật`);
+    if (failed) throw new EmulationError(`Chrome 未接受配置文件的时区（${failed}）— 未打开 Chrome 以避免暴露真实时区`);
     for (const id of this.order) {
       const t = this.tabs.get(id);
       if (!t || !/^https?:/.test(t.url)) continue;
@@ -317,7 +317,7 @@ export class ChromeSession extends EventEmitter {
    */
   async workTab(match: (url: string) => boolean, url: string): Promise<TabChannel> {
     const cdp = this.cdp;
-    if (!cdp || this.exited) throw new Error("Chrome chưa sẵn sàng");
+    if (!cdp || this.exited) throw new Error("Chrome 尚未就绪");
     let id = this.order.find((t) => match(this.tabs.get(t)?.url ?? ""));
     if (!id) {
       const r = await cdp.send<{ targetId: string }>("Target.createTarget", { url });
@@ -416,8 +416,8 @@ export class ChromeSession extends EventEmitter {
    */
   async input(ev: LiveInput): Promise<void> {
     const cdp = this.cdp;
-    if (!cdp) throw new Error("Chrome chưa sẵn sàng");
-    if (!this.tabs.has(ev.tabId)) throw new Error("Tab này đã đóng — chọn lại tab");
+    if (!cdp) throw new Error("Chrome 尚未就绪");
+    if (!this.tabs.has(ev.tabId)) throw new Error("此标签页已关闭 — 请重新选择标签页");
     const sessionId = await this.attach(ev.tabId);
     const send = (method: string, params: Record<string, unknown>) => cdp.send(method, params, sessionId, 5000);
     if (ev.kind === "text") {
@@ -438,7 +438,7 @@ export class ChromeSession extends EventEmitter {
     if (!vp) {
       const m = await cdp.send<{ cssVisualViewport?: { clientWidth: number; clientHeight: number } }>("Page.getLayoutMetrics", {}, sessionId, 5000);
       const v = m.cssVisualViewport;
-      if (!v || v.clientWidth < 1 || v.clientHeight < 1) throw new Error("Chưa đọc được kích thước trang");
+      if (!v || v.clientWidth < 1 || v.clientHeight < 1) throw new Error("无法读取页面尺寸");
       vp = { width: v.clientWidth, height: v.clientHeight };
       this.viewports.set(ev.tabId, vp);
     }
@@ -507,7 +507,7 @@ export class ChromeSession extends EventEmitter {
   }
 
   async activateTab(tabId: string): Promise<void> {
-    if (!this.tabs.has(tabId)) throw new Error("Tab không còn mở");
+    if (!this.tabs.has(tabId)) throw new Error("标签页已关闭");
     await this.cdp?.send("Target.activateTarget", { targetId: tabId });
     this.activeId = tabId;
     this.emit("tabs");
@@ -519,7 +519,7 @@ export class ChromeSession extends EventEmitter {
   }
 
   async openUrl(url: string, newTab: boolean): Promise<void> {
-    if (!this.cdp) throw new Error("Chrome chưa sẵn sàng");
+    if (!this.cdp) throw new Error("Chrome 尚未就绪");
     const current = this.activeId ?? this.order[0];
     if (newTab || !current) {
       const { targetId } = await this.cdp.send<{ targetId: string }>("Target.createTarget", { url });
@@ -538,7 +538,7 @@ export class ChromeSession extends EventEmitter {
    */
   async probeInBackgroundTab(url: string, expression: string, timeoutMs = 20_000): Promise<unknown> {
     const cdp = this.cdp;
-    if (!cdp) throw new Error("Chrome chưa sẵn sàng");
+    if (!cdp) throw new Error("Chrome 尚未就绪");
     const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", { url, background: true });
     try {
       const deadline = Date.now() + timeoutMs;
@@ -561,7 +561,7 @@ export class ChromeSession extends EventEmitter {
    * stale), so the other known tabs are tried before giving up.
    */
   private async windowOf(): Promise<{ targetId: string; windowId: number; bounds: { left?: number; top?: number; width?: number; height?: number; windowState?: string } } | null> {
-    if (!this.cdp) throw new Error("Chrome chưa sẵn sàng");
+    if (!this.cdp) throw new Error("Chrome 尚未就绪");
     const ids = [...new Set([this.activeId, ...this.order].filter((x): x is string => !!x))];
     let last: unknown = null;
     for (const targetId of ids) {
@@ -694,7 +694,7 @@ export class ChromeSession extends EventEmitter {
 
   private attach(targetId: string): Promise<string> {
     const cdp = this.cdp;
-    if (!cdp) return Promise.reject(new Error("Chrome chưa sẵn sàng"));
+    if (!cdp) return Promise.reject(new Error("Chrome 尚未就绪"));
     let p = this.sessions.get(targetId);
     if (!p) {
       p = cdp.send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true }).then((r) => r.sessionId);
@@ -729,7 +729,7 @@ export class ChromeSession extends EventEmitter {
 }
 
 export function titleFromUrl(url: string): string {
-  if (url.startsWith("chrome://newtab")) return "Tab mới";
+  if (url.startsWith("chrome://newtab")) return "新标签页";
   try {
     return new URL(url).host || url;
   } catch {

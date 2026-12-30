@@ -6,22 +6,22 @@ import { useNav, type ScreenId, type SettingsTabId } from "../nav";
 import { useStudioLocale, useStudioText } from "../ui/Locale";
 import { Button, cx } from "../ui/primitives";
 
-const SCREEN_LABEL: Record<string, { vi: string; en: string }> = {
-  studio: { vi: "Studio", en: "Studio" },
-  queue: { vi: "Hàng chờ", en: "Queue" },
-  library: { vi: "Thư viện", en: "Library" },
-  characters: { vi: "Nhân vật", en: "Characters" },
-  profiles: { vi: "Hồ sơ", en: "Profiles" },
-  screens: { vi: "Màn hình", en: "Browsers" },
-  settings: { vi: "Cài đặt", en: "Settings" },
-  "settings:general": { vi: "Cài đặt › Chung", en: "Settings › General" },
-  "settings:chrome": { vi: "Cài đặt › Chrome", en: "Settings › Chrome" },
-  "settings:auto": { vi: "Cài đặt › Tạo tự động", en: "Settings › Automation" },
-  "settings:api": { vi: "Cài đặt › API & agent", en: "Settings › API & agent" },
-  "settings:about": { vi: "Cài đặt › Giới thiệu", en: "Settings › About" },
+const SCREEN_LABEL: Record<string, { zh: string; en: string }> = {
+  studio: { zh: "工作室", en: "Studio" },
+  queue: { zh: "队列", en: "Queue" },
+  library: { zh: "素材库", en: "Library" },
+  characters: { zh: "角色", en: "Characters" },
+  profiles: { zh: "配置文件", en: "Profiles" },
+  screens: { zh: "浏览器", en: "Browsers" },
+  settings: { zh: "设置", en: "Settings" },
+  "settings:general": { zh: "设置 › 通用", en: "Settings › General" },
+  "settings:chrome": { zh: "设置 › Chrome", en: "Settings › Chrome" },
+  "settings:auto": { zh: "设置 › 自动生成", en: "Settings › Automation" },
+  "settings:api": { zh: "设置 › API 与 Agent", en: "Settings › API & agent" },
+  "settings:about": { zh: "设置 › 关于", en: "Settings › About" },
 };
 
-/** Hướng dẫn: the same guide as the website /docs, offline and inside the app. */
+/** 使用指南: the same guide as the website /docs, offline and inside the app. */
 export function GuideScreen({ initial }: { initial?: string | undefined }) {
   const locale = useStudioLocale();
   const nav = useNav();
@@ -52,10 +52,10 @@ export function GuideScreen({ initial }: { initial?: string | undefined }) {
 
   return (
     <div ref={top} className="studio-guide mx-auto flex w-full max-w-[1400px] gap-8 px-8 pb-12 pt-10 max-[1100px]:px-5">
-      <aside className="glass sticky top-6 hidden max-h-[calc(100vh-48px)] w-[270px] shrink-0 overflow-auto rounded-panel p-4 min-[900px]:block" aria-label={t("Mục lục hướng dẫn", "Guide contents")}>
+      <aside className="glass sticky top-6 hidden max-h-[calc(100vh-48px)] w-[270px] shrink-0 overflow-auto rounded-panel p-4 min-[900px]:block" aria-label={t("指南目录", "Guide contents")}>
         <button type="button" onClick={() => open(null)} className={cx("mb-3 flex w-full items-center gap-2 rounded-field px-3 py-2 text-left text-sm font-semibold", !slug ? "bg-brand-soft text-brand-ink" : "text-ink hover:bg-canvas-deep")}>
           <BookOpen className="size-4" aria-hidden />
-          {t("Tất cả hướng dẫn", "All guides")}
+          {t("全部指南", "All guides")}
         </button>
         {CHAPTERS.map((ch) => (
           <div key={ch.id} className="mb-3">
@@ -79,22 +79,22 @@ export function GuideScreen({ initial }: { initial?: string | undefined }) {
             {a ? (
               <button type="button" onClick={() => open(null)} className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink">
                 <ArrowLeft className="size-4" aria-hidden />
-                {t("Hướng dẫn", "Guide")} · {pick(chapterOf(a.chapter)!.title, locale)}
+                {t("指南", "Guide")} · {pick(chapterOf(a.chapter)!.title, locale)}
               </button>
             ) : null}
-            <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{a ? pick(a.title, locale) : t("Hướng dẫn sử dụng", "User guide")}</h1>
-            {!a && <p className="mt-1 text-sm text-ink-2">{t("Từng bước cho mọi màn hình trong app. Dùng được cả khi không có mạng.", "Step by step for every screen in the app. Works offline.")}</p>}
+            <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{a ? pick(a.title, locale) : t("使用指南", "User guide")}</h1>
+            {!a && <p className="mt-1 text-sm text-ink-2">{t("应用每个页面的分步说明，离线也可随时查阅。", "Step by step for every screen in the app. Works offline.")}</p>}
           </div>
           <label className="glass flex h-11 w-[340px] max-w-full items-center gap-2 rounded-field px-3 text-ink-3">
             <Search className="size-4" aria-hidden />
-            <span className="guide-sr">{t("Tìm trong hướng dẫn", "Search the guide")}</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Tìm: proxy, credit, 403…", "Search: proxy, credit, 403…")} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
+            <span className="guide-sr">{t("搜索指南", "Search the guide")}</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("搜索：代理、积分、403…", "Search: proxy, credit, 403…")} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
           </label>
         </header>
 
         {q.trim() ? (
           <div className="grid max-w-[820px] gap-2">
-            <p className="text-sm text-ink-2">{results.length ? t(`Tìm thấy ${results.length} bài`, `${results.length} guides found`) : t("Chưa có bài phù hợp. Thử từ ngắn hơn.", "No guide matches. Try a shorter word.")}</p>
+            <p className="text-sm text-ink-2">{results.length ? t(`找到 ${results.length} 篇指南`, `${results.length} guides found`) : t("未找到相关指南，请尝试更短的关键词。", "No guide matches. Try a shorter word.")}</p>
             {results.map((x) => (
               <button key={x.slug} type="button" onClick={() => open(x.slug)} className="glass rounded-tile p-4 text-left hover:shadow-float">
                 <span className="block text-[11px] font-bold uppercase text-brand-ink">{pick(chapterOf(x.chapter)!.title, locale)}</span>
@@ -116,22 +116,22 @@ export function GuideScreen({ initial }: { initial?: string | undefined }) {
                       const [screen, tab] = a.appScreen!.split(":") as [ScreenId, SettingsTabId | undefined];
                       nav.go(screen, tab);
                     }}>
-                      {t("Mở màn", "Open")} {pick(SCREEN_LABEL[a.appScreen] ?? { vi: a.appScreen, en: a.appScreen }, locale)}
+                      {t("打开", "Open")} {pick(SCREEN_LABEL[a.appScreen] ?? { zh: a.appScreen, en: a.appScreen }, locale)}
                     </Button>
                   </div>
                 ) : null
               }
             />
-            <nav className="mt-10 grid grid-cols-2 gap-3 max-[700px]:grid-cols-1" aria-label={t("Bài trước và bài sau", "Previous and next guide")}>
+            <nav className="mt-10 grid grid-cols-2 gap-3 max-[700px]:grid-cols-1" aria-label={t("上一篇与下一篇", "Previous and next guide")}>
               {prev ? (
                 <button type="button" onClick={() => open(prev.slug)} className="flex items-center gap-3 rounded-tile border border-line-strong p-4 text-left hover:border-brand">
                   <ArrowLeft className="size-4 shrink-0 text-ink-3" aria-hidden />
-                  <span><span className="block text-[11px] text-ink-3">{t("Bài trước", "Previous")}</span><span className="text-sm font-semibold text-ink">{pick(prev.title, locale)}</span></span>
+                  <span><span className="block text-[11px] text-ink-3">{t("上一篇", "Previous")}</span><span className="text-sm font-semibold text-ink">{pick(prev.title, locale)}</span></span>
                 </button>
               ) : <span />}
               {next ? (
                 <button type="button" onClick={() => open(next.slug)} className="flex items-center justify-end gap-3 rounded-tile border border-line-strong p-4 text-right hover:border-brand">
-                  <span><span className="block text-[11px] text-ink-3">{t("Bài sau", "Next")}</span><span className="text-sm font-semibold text-ink">{pick(next.title, locale)}</span></span>
+                  <span><span className="block text-[11px] text-ink-3">{t("下一篇", "Next")}</span><span className="text-sm font-semibold text-ink">{pick(next.title, locale)}</span></span>
                   <ArrowRight className="size-4 shrink-0 text-ink-3" aria-hidden />
                 </button>
               ) : <span />}
@@ -159,7 +159,7 @@ export function GuideScreen({ initial }: { initial?: string | undefined }) {
               ))}
             </div>
             <section className="mt-10">
-              <h2 className="mb-3 text-xl font-semibold text-ink">{t("Bảng thuật ngữ", "Glossary")}</h2>
+              <h2 className="mb-3 text-xl font-semibold text-ink">{t("术语表", "Glossary")}</h2>
               <dl className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
                 {GLOSSARY.map((g) => (
                   <div key={g.id} className="glass rounded-tile p-4">

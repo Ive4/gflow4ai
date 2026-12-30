@@ -244,10 +244,10 @@ export const isFailedStatus = (s: number | null) => s !== null && s !== STATUS.d
 
 /** Plain-language reason for Flow errors (kept short; the code is logged). */
 export function describeFlowError(code: string): string {
-  if (/UNUSUAL_ACTIVITY/.test(code)) return "Google báo hoạt động bất thường — em dừng hồ sơ này, anh mở Flow kiểm tra rồi bấm Cho chạy tiếp";
-  if (/QUOTA|CREDIT|INSUFFICIENT/.test(code)) return "Tài khoản không đủ credit hoặc hết hạn mức";
-  if (/SAFETY|POLICY|BLOCK|RAI|HARM/.test(code)) return "Flow từ chối nội dung câu lệnh/ảnh (chính sách an toàn)";
-  return `Flow báo lỗi (${code})`;
+  if (/UNUSUAL_ACTIVITY/.test(code)) return "Google 检测到异常活动 — 已暂停此配置文件，请打开 Flow 检查后点击“继续运行”";
+  if (/QUOTA|CREDIT|INSUFFICIENT/.test(code)) return "账号积分不足或已达额度上限";
+  if (/SAFETY|POLICY|BLOCK|RAI|HARM/.test(code)) return "Flow 拒绝了提示词或图片内容（安全政策限制）";
+  return `Flow 报错（${code}）`;
 }
 
 /**

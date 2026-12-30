@@ -21,7 +21,7 @@ const W = 1440;
 const H = 900;
 
 export function guideShotImage(id: string, locale: Locale): GuideShotImage | null {
-  const urls = GUIDE_SHOT_URLS[`${id}-${locale}`];
+  const urls = GUIDE_SHOT_URLS[`${id}-${locale}`] ?? GUIDE_SHOT_URLS[`${id}-en`];
   const spec = shotSpec(id);
   if (!urls || !spec) return null;
   return { src: urls.w960, srcSet: `${urls.w960} 960w, ${urls.w1600} 1600w`, alt: pick(spec.alt, locale), width: W, height: H };
@@ -29,7 +29,7 @@ export function guideShotImage(id: string, locale: Locale): GuideShotImage | nul
 
 /** Absolute URL of a shot (social previews and structured data need absolute links). */
 export function guideShotAbsolute(id: string, locale: Locale): string | undefined {
-  const urls = GUIDE_SHOT_URLS[`${id}-${locale}`];
+  const urls = GUIDE_SHOT_URLS[`${id}-${locale}`] ?? GUIDE_SHOT_URLS[`${id}-en`];
   return urls ? ORIGIN + urls.w1600 : undefined;
 }
 

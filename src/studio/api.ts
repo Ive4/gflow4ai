@@ -70,7 +70,7 @@ export interface ChromeView {
   tabs: TabInfo[];
   /** The controlled window sits off every screen and is watched in the app; taking control brings it back. */
   parked: boolean;
-  /** Closed by the app while Flow makes a video ("chờ nhẹ"); the job is still being watched. Optional for older views. */
+  /** Closed by the app while Flow makes a video ("light wait"); the job is still being watched. Optional for older views. */
   resting?: boolean;
 }
 
@@ -224,8 +224,10 @@ export interface Environment {
   vault: { available: boolean };
   dataDir: string | null;
   libraryDir: string | null;
-  /** This build ships the logo-removal engine ("Xoá logo Gemini"). */
+  /** This build ships the logo-removal engine ("Remove Gemini logo"). */
   logoEngine?: boolean | undefined;
+  /** Path to the bundled `mcp-stdio.mjs` bridge script (desktop only; null in demo). */
+  mcpStdioPath?: string | null | undefined;
 }
 
 export interface JobOutput {
@@ -248,7 +250,7 @@ export interface JobOutput {
   followUps?: FollowUps | undefined;
   /** Flow still has the item (the app knows its project/item), so it can be opened or downloaded again. */
   inFlow?: boolean | undefined;
-  /** Visible logo removal ("Xoá logo Gemini"); absent when the setting was off. */
+  /** Visible logo removal ("Remove Gemini logo"); absent when the setting was off. */
   logo?: { state: LogoState; note: string | null; hasOriginal: boolean } | undefined;
 }
 
@@ -321,10 +323,10 @@ export interface AssetView {
   url: string;
 }
 
-/** A video from this machine staged for "Sửa video" (format, size and length checked by `checkEditVideo`). */
+/** A video from this machine staged for "Edit video" (format, size and length checked by `checkEditVideo`). */
 export interface VideoAssetView extends AssetView {
   durationMs: number | null;
-  /** "Tôi có quyền dùng video này" was confirmed for this file. */
+  /** "I have the right to use this video" was confirmed for this file. */
   rightsConfirmed: boolean;
 }
 
@@ -339,7 +341,7 @@ export interface CharacterView {
   contentHash: string;
   createdAt: number;
   updatedAt: number;
-  /** Profile id → state of the build in that profile's Flow. Missing = "Chưa dựng". */
+  /** Profile id → state of the build in that profile's Flow. Missing = "Not built". */
   bindings: Record<string, BindingState>;
   /** Profile id → why the last build failed. */
   bindingErrors?: Record<string, string> | undefined;
@@ -415,7 +417,7 @@ export interface StudioApi {
   sendInput?(id: string, input: LiveInput): Promise<void>;
   openUrl(id: string, url: string, opts?: { newTab?: boolean }): Promise<void>;
   /**
-   * "Kiểm danh tính": a fresh proxy check plus a throw-away background tab in the profile's controlled Chrome that
+   * "Identity check": a fresh proxy check plus a throw-away background tab in the profile's controlled Chrome that
    * reads the IP websites see, the page's clock and languages, and WebRTC candidates; compared with the profile.
    */
   checkIdentity(id: string): Promise<IdentityReport>;
@@ -476,13 +478,13 @@ export interface StudioApi {
   pickImages(opts?: { multiple?: boolean }): Promise<AssetView[]>;
   /** URL to show a staged image (works for tokens referenced by jobs). */
   assetUrl(token: string): string;
-  /** Stages image bytes made in the app (the last frame of a video for "Dùng làm khung đầu"). */
+  /** Stages image bytes made in the app (the last frame of a video for "Use as first frame"). */
   stageImageData(name: string, data: Uint8Array): Promise<AssetView>;
   /** Stages a library image as an input (same bytes, so it is the same asset). */
   outputAsAsset(outputId: string): Promise<AssetView>;
   /** Opens the system picker for one video to edit; null when cancelled. */
   pickEditVideo(): Promise<VideoAssetView | null>;
-  /** Records "Tôi có quyền dùng video này" for a staged video. */
+  /** Records "I have the right to use this video" for a staged video. */
   confirmAssetRights(token: string): Promise<void>;
   /** A library file was removed from disk: fetch it again from Flow (no new generation, no credits). */
   redownloadOutput(outputId: string): Promise<JobView>;
@@ -526,7 +528,7 @@ export interface StudioApi {
   agentGuide(): Promise<string>;
   /** Desktop: reads the website update manifest; null when offline or malformed (never installs anything). */
   checkUpdate?(): Promise<import("./domain/update").UpdateInfo | null>;
-  /** Desktop: "Lưu thành…" dialog for the guide; resolves to the saved path, null when cancelled. */
+  /** Desktop: "Save as…" dialog for the guide; resolves to the saved path, null when cancelled. */
   saveAgentGuide?(): Promise<string | null>;
 }
 
@@ -551,7 +553,7 @@ export class StudioError extends Error {
 /** Flow's home. The old labs.google/fx/tools/flow address only redirects here. */
 export const FLOW_URL = "https://flow.google.com/";
 /**
- * Google sign-in that comes back to Flow: the same link Flow's own "Đăng nhập" button uses (checked 03/11/2026).
+ * Google sign-in that comes back to Flow: the same link Flow's own "Sign in" button uses (checked 03/11/2026).
  * A `continue` to the old labs.google address now fails with Google's "400 Bad Request" page.
  */
 export const GOOGLE_SIGNIN_URL =

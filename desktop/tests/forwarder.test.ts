@@ -90,7 +90,7 @@ describe("loopback forwarder", () => {
     const dead = await fwd({ scheme: "http", host: "127.0.0.1", port: 9 });
     const r2 = await checkThroughForwarder(dead.port, { timeoutMs: 5000 });
     expect(r2.ok).toBe(false);
-    expect(r2.error).toMatch(/từ chối kết nối|Không nối được/);
+    expect(r2.error).toMatch(/拒绝连接|无法连接到代理/);
   });
 
   it("reads IP / country / time zone from inside the proxy tunnel, never from this machine's own connection", async () => {

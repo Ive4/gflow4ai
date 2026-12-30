@@ -40,7 +40,7 @@ export function useFrame(profileId: string | null): Frame | null {
   return frame;
 }
 
-/** A clock that ticks for relative times ("12 giây trước"). */
+/** A clock that ticks for relative times ("12 秒前"). */
 export function useNow(intervalMs = 5000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -88,7 +88,7 @@ export function useToasts(): Toast[] {
 export function errorMessage(e: unknown): string {
   if (e instanceof StudioError) return e.message;
   if (e instanceof Error && e.message) return e.message;
-  return "Có lỗi không rõ — thử lại sau";
+  return "发生未知错误 — 请稍后重试";
 }
 
 /** Runs an API action with a busy flag and an error toast. */
@@ -102,11 +102,11 @@ export function useAction() {
       if (okMessage) toast({ tone: "ok", title: okMessage });
       return r;
     } catch (e) {
-      toast({ tone: "bad", title: t("Chưa làm được", "Couldn't do that"), body: errorMessage(e) }, 6000);
+      toast({ tone: "bad", title: t("操作失败", "Couldn't do that"), body: t(errorMessage(e)) }, 6000);
       return undefined;
     } finally {
       setBusy((b) => (b === key ? null : b));
     }
-  }, []);
+  }, [t]);
   return { busy, run };
 }

@@ -86,7 +86,7 @@ describe("TabControl.typeText", () => {
     const tab = new TabControl(ch, { sleep: noSleep });
     const ac = new AbortController();
     ac.abort();
-    await expect(tab.typeText("hello", ac.signal)).rejects.toThrow("Đã huỷ");
+    await expect(tab.typeText("hello", ac.signal)).rejects.toThrow("已取消");
   });
 
   it("uses behavior profile for typing speed", async () => {

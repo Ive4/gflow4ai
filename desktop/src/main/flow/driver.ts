@@ -100,7 +100,7 @@ export class FlowError extends Error {
   }
 }
 
-const uiChanged = (what: string) => new FlowError(`Giao diện Flow khác dự kiến: ${what}`, "transient", "ui_changed");
+const uiChanged = (what: string) => new FlowError(`Flow 界面与预期不符：${what}`, "transient", "ui_changed");
 
 export interface DriverJob {
   id: string;
@@ -190,7 +190,7 @@ export interface DriverContext {
   agreeImageRights?(): boolean;
   /** Overall waits (tests shorten them). */
   timeouts?: Partial<typeof TIMEOUTS>;
-  /** "Chờ nhẹ" (build 2.1): watches a freshly accepted job outside Flow's heavy page; absent = Flow's page only. */
+  /** "轻量等待" (build 2.1): watches a freshly accepted job outside Flow's heavy page; absent = Flow's page only. */
   light?: LightWatchLike | null;
 }
 
@@ -263,7 +263,7 @@ export class FlowDriver implements Act {
 
   check() {
     if (this.ctx.signal.aborted) throw new Aborted();
-    // "Chờ nhẹ" closed Chrome on purpose: the rest of the job (download) goes without a tab.
+    // "轻量等待" closed Chrome on purpose: the rest of the job (download) goes without a tab.
     if (this.tab.closed && this.ctx.light?.tracking !== "closed") throw new TabClosedError();
   }
 
@@ -357,7 +357,7 @@ export class FlowDriver implements Act {
       const job = this.ctx.job;
       const spec = job.spec;
       if (spec.mode === "video_upscale") return await this.upscale();
-      // "Đồng bộ lên hồ sơ": build the characters in this profile's store project; nothing is generated.
+      // "同步到配置文件": build the characters in this profile's store project; nothing is generated.
       if (spec.mode === "character_sync") {
         await this.prepareCharacters();
         return;
@@ -366,8 +366,8 @@ export class FlowDriver implements Act {
       let known = new Map<string, MediaState>();
       if (!refs) {
         // An extension queued before Flow 12/2026 asked for the old Veo extend, which Flow no longer has.
-        if (spec.mode === "video_extend" && spec.model !== "omni-1.2-flash") throw new FlowError("Flow đã đổi cách kéo dài video — tạo lại lệnh Kéo dài từ Thư viện; chưa trừ credit", "content", "extend_legacy");
-        if (spec.model === "omni-1.2-flash" && spec.mode === "video_extend" && !this.ctx.joinExtension) throw new FlowError("Không còn video gốc trên máy để ghép — tải lại bản gốc trước", "content", "source_file_missing");
+        if (spec.mode === "video_extend" && spec.model !== "omni-1.2-flash") throw new FlowError("Flow 已更改视频延长方式 — 请从素材库重新发起延长；未扣除积分", "content", "extend_legacy");
+        if (spec.model === "omni-1.2-flash" && spec.mode === "video_extend" && !this.ctx.joinExtension) throw new FlowError("本机已找不到用于拼接的原视频 — 请先重新下载原视频", "content", "source_file_missing");
         const chars = await this.prepareCharacters();
         let r: { refs: FlowRefs; known: Map<string, MediaState> };
         if (spec.mode === "video_extend") r = await this.extend();
@@ -383,7 +383,7 @@ export class FlowDriver implements Act {
       // An extend whose clip Flow already reported done (Chrome was closed for the wait) only needs the export.
       if (!(spec.mode === "video_extend" && job.flow && job.outputsDone)) await this.waitOutputs(refs.projectId, refs, known);
       if (spec.mode === "video_extend" && spec.model !== "omni-1.2-flash") {
-        // Chrome closed for "chờ nhẹ" while Flow made the clip: the scene is assembled only in Flow's page, so the
+        // Chrome closed for "轻量等待" while Flow made the clip: the scene is assembled only in Flow's page, so the
         // same job goes back there just to export it (no second press, no second wait).
         if (this.tab.closed && this.ctx.light?.tracking === "closed") throw new FlowError(RECOVERY_NOTE.export, "transient", "light_export");
         await this.downloadScene(refs);
@@ -402,7 +402,7 @@ export class FlowDriver implements Act {
     this.hooks.stage("project");
     if (plan.kind === "source") {
       const id = await this.openExisting(plan.projectId);
-      if (!id) throw new FlowError("Dự án của video gốc không còn trong Flow (có thể đã bị xoá)", "content", "source_missing");
+      if (!id) throw new FlowError("原视频所属项目已不在 Flow 中（可能已被删除）", "content", "source_missing");
       this.hooks.projectReady({ id, role: "work", created: false, title: null });
       return id;
     }
@@ -433,7 +433,7 @@ export class FlowDriver implements Act {
         return null;
       },
       this.t.open,
-      "mở trang Flow",
+      "打开 Flow 页面",
     );
     this.assertAccount(st);
     const m = PROJECT_IN_URL.exec(st.url);
@@ -454,9 +454,9 @@ export class FlowDriver implements Act {
         return isHome(s) && (s.newProject || s.projectsTab) ? s : null;
       },
       this.t.open,
-      "trang chủ Flow",
+      "Flow 首页",
     ).catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw uiChanged("không thấy nút Dự án mới");
+      if (e instanceof WaitTimeout) throw uiChanged("未找到“新建项目”按钮");
       throw e;
     });
     this.assertAccount(home);
@@ -466,16 +466,16 @@ export class FlowDriver implements Act {
       const b = await this.probe<Ctl | null>({ kind: "newProject" });
       return b && b.inView && !b.disabled ? b : null;
     };
-    await this.wait(findNew, this.t.ui * 2, "nút Dự án mới").catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw uiChanged("không thấy nút Dự án mới");
+    await this.wait(findNew, this.t.ui * 2, "“新建项目”按钮").catch((e: unknown) => {
+      if (e instanceof WaitTimeout) throw uiChanged("未找到“新建项目”按钮");
       throw e;
     });
     // The tile was scrolled into view: read its place again once the page has settled.
     await this.tab.sleep(400, this.ctx.signal);
     const tile = await findNew();
-    if (!tile) throw uiChanged("không thấy nút Dự án mới");
+    if (!tile) throw uiChanged("未找到“新建项目”按钮");
     await this.click(tile, 800);
-    // An account whose Flow remembers "Tác nhân" (agent) mode shows the composer without its settings button until
+    // An account whose Flow remembers Agent mode shows the composer without its settings button until
     // generate() turns the agent off (live 04/11/2026, casapartment) — the project is ready either way.
     const made = await this.wait(
       async () => {
@@ -483,7 +483,7 @@ export class FlowDriver implements Act {
         return PROJECT_IN_URL.test(s.url) && s.composer?.textbox && (s.composer.trigger || s.composer.agent) ? s : null;
       },
       this.t.page,
-      "tạo dự án Flow mới",
+      "创建新的 Flow 项目",
     ).catch(async (e: unknown) => {
       // Flow made the project but its page never got ready: keep it as this profile's work project so the retry
       // reuses it instead of leaving one more empty project in the account each time.
@@ -491,7 +491,7 @@ export class FlowDriver implements Act {
       const made = PROJECT_IN_URL.exec(url)?.[1];
       if (made && role === "work" && e instanceof WaitTimeout) {
         this.hooks.projectReady({ id: made, role, created: true, title: null });
-        throw uiChanged("dự án mới chưa hiện ô soạn câu lệnh");
+        throw uiChanged("新项目未显示提示词输入框");
       }
       throw e;
     });
@@ -502,7 +502,7 @@ export class FlowDriver implements Act {
       return false;
     });
     this.hooks.projectReady({ id, role, created: true, title: renamed ? title : null });
-    if (role === "store" && !renamed) throw new FlowError("Không đặt được tên dự án kho trong Flow", "transient", "store_rename");
+    if (role === "store" && !renamed) throw new FlowError("无法在 Flow 中命名资源库项目", "transient", "store_rename");
     return id;
   }
 
@@ -515,7 +515,7 @@ export class FlowDriver implements Act {
     await this.tab.key("a", MOD.ctrl);
     await this.tab.insertText(title);
     await this.tab.key("Enter");
-    await this.wait(async () => ((await this.page()).title?.value === title ? true : null), this.t.ui, "đổi tên dự án");
+    await this.wait(async () => ((await this.page()).title?.value === title ? true : null), this.t.ui, "重命名项目");
     return true;
   }
 
@@ -529,7 +529,7 @@ export class FlowDriver implements Act {
           if (e instanceof Aborted) throw e;
           return false;
         });
-        if (!ok) throw new FlowError("Không đặt được tên dự án kho trong Flow", "transient", "store_rename");
+        if (!ok) throw new FlowError("无法在 Flow 中命名资源库项目", "transient", "store_rename");
         return id;
       }
       this.log("warn", "store project gone from flow", { project: this.storeId });
@@ -555,16 +555,16 @@ export class FlowDriver implements Act {
       if (out.size) await this.ensureStore();
       return out;
     }
-    this.hooks.stage("assets", `Dựng nhân vật ${need.map((c) => c.name).join(", ")}`);
+    this.hooks.stage("assets", `正在创建角色 ${need.map((c) => c.name).join("、")}`);
     let store = await this.ensureStore();
     for (const c of need) {
-      this.hooks.stage("assets", `Dựng nhân vật ${c.name}`);
+      this.hooks.stage("assets", `正在创建角色 ${c.name}`);
       // Making a character from a portrait is free and Flow shows no price for it: the balance Flow reports is
       // the only signal, so a drop during the build stops the job before anything is generated (AC-CHR-09).
       const before = this.credits;
       try {
         if (c.staleRef) {
-          await renameCharacter(this, projectUrl(store), c.staleRef, `${c.name} · cũ`).catch((e: unknown) => {
+          await renameCharacter(this, projectUrl(store), c.staleRef, `${c.name} · 旧`).catch((e: unknown) => {
             if (e instanceof Aborted) throw e;
             this.log("warn", "could not rename outdated character", { error: e instanceof Error ? e.message : String(e) });
           });
@@ -593,7 +593,7 @@ export class FlowDriver implements Act {
           await finishCharacter(this, projectUrl(store), ref, c.build);
         }
         if (before !== null && this.credits !== null && this.credits < before) {
-          throw new FlowError(`Flow trừ ${before - this.credits} credit khi dựng nhân vật ${c.name} — em dừng, không tạo video`, "price", "character_price");
+          throw new FlowError(`创建角色 ${c.name} 时 Flow 扣除了 ${before - this.credits} 积分 — 已停止，未生成视频`, "price", "character_price");
         }
         this.hooks.characterBuilt(c.id, ref, store);
         out.set(c.id, ref);
@@ -613,7 +613,7 @@ export class FlowDriver implements Act {
     const lead: PromptSegment[] = [];
     for (const c of chars) if (!named.has(c.id)) lead.push({ kind: "character", id: c.id, name: c.name }, { kind: "text", text: " " });
     const all = [...lead, ...segs];
-    for (const x of all) if (x.kind === "character" && !refs.has(x.id)) throw new FlowError(`Nhân vật ${x.name} chưa dựng xong trong hồ sơ này`, "transient", "character_missing");
+    for (const x of all) if (x.kind === "character" && !refs.has(x.id)) throw new FlowError(`角色 ${x.name} 尚未在此配置文件中创建完成`, "transient", "character_missing");
     return all;
   }
 
@@ -628,14 +628,14 @@ export class FlowDriver implements Act {
    */
   private async upscale(): Promise<void> {
     const src = this.ctx.job.spec.source;
-    if (!src) throw new FlowError("Thiếu video gốc trong Flow", "content", "no_source");
+    if (!src) throw new FlowError("Flow 中缺少原视频", "content", "no_source");
     const to = this.ctx.job.spec.upscaleTo ?? "1080p";
     const want = upscaledMediaId(src.mediaId, to);
     if (this.ctx.job.saved.has(want)) return;
     if (this.ctx.job.flow) {
       const url = await this.urlFromEditView(src.projectId, want, src.itemId, "video");
       const result = await this.ctx.download(url, this.ctx.destBase(0), this.ctx.signal);
-      if (result.kind !== "video") throw new FlowError("Bản nâng tải về không phải video", "transient", "download_kind");
+      if (result.kind !== "video") throw new FlowError("下载的高清放大文件不是视频", "transient", "download_kind");
       this.hooks.output({ index: 0, mediaId: want, result });
       return;
     }
@@ -658,35 +658,35 @@ export class FlowDriver implements Act {
           return e.download && !e.download.disabled ? e.download : null;
         },
         this.t.page,
-        "mở video gốc trong Flow",
+        "在 Flow 中打开原视频",
       ).catch((e: unknown) => {
-        if (e instanceof WaitTimeout) throw new FlowError("Không mở được video gốc trong Flow (có thể đã bị xoá)", "content", "source_missing");
+        if (e instanceof WaitTimeout) throw new FlowError("无法在 Flow 中打开原视频（可能已被删除）", "content", "source_missing");
         throw e;
       });
-      if (btn === "gone") throw new FlowError("Video gốc không còn trong Flow (có thể đã bị xoá)", "content", "source_missing");
+      if (btn === "gone") throw new FlowError("原视频已不在 Flow 中（可能已被删除）", "content", "source_missing");
       // After an extend/edit Flow opens the newest version and its download menu upscales THAT one: open ours first.
       await this.ensureVersionOpen(src.mediaId);
-      this.hooks.stage("submitting", `Chọn bản ${to} trong Flow`);
+      this.hooks.stage("submitting", `正在 Flow 中选择 ${to} 版本`);
       const mark = this.feed.length;
       await this.click(btn, 700);
-      const item = await this.wait(async () => menuItemUpscale(await this.tab.evaluate<MenuItemState[]>(probeExpression({ kind: "menu" })), to), this.t.ui, `mục ${to}`).catch((e: unknown) => {
-        if (e instanceof WaitTimeout) throw new FlowError(`Flow không có mục ${to} cho video này`, "content", "upscale_missing");
+      const item = await this.wait(async () => menuItemUpscale(await this.tab.evaluate<MenuItemState[]>(probeExpression({ kind: "menu" })), to), this.t.ui, `${to} 选项`).catch((e: unknown) => {
+        if (e instanceof WaitTimeout) throw new FlowError(`Flow 未对此视频提供 ${to} 选项`, "content", "upscale_missing");
         throw e;
       });
-      if (item.disabled) throw new FlowError(`Flow không cho tăng video này lên ${to} (cần gói trả phí)`, "content", "upscale_disabled");
+      if (item.disabled) throw new FlowError(`Flow 不允许将此视频放大至 ${to}（需要付费方案）`, "content", "upscale_disabled");
       const shown = menuItemPrice(item);
       if (shown !== null && shown > 0 && this.ctx.job.spec.model !== "omni-1.2-flash") {
         await this.tab.key("Escape").catch(() => {});
-        throw new FlowError(`Flow tính credit cho bản nâng (${shown} credit) — em không bấm`, "price", "upscale_price");
+        throw new FlowError(`Flow 对高清放大版本收取积分（${shown} 积分）— 未点击`, "price", "upscale_price");
       }
       // Flow's menu states no price for the Omni 1.2 copy (read live 29/12/2026: "720p Upscaled", no number, no
       // tooltip): the measured price from the registry must fit the caps instead, like extend.
       const est = estimateCredits(this.ctx.job.spec);
-      const gate = this.ctx.job.spec.model === "omni-1.2-flash" ? this.ctx.checkPrice(shown, est, { price: est, label: `Bản ${to}` }) : { ok: true as const, price: 0 };
+      const gate = this.ctx.job.spec.model === "omni-1.2-flash" ? this.ctx.checkPrice(shown, est, { price: est, label: `${to} 版本` }) : { ok: true as const, price: 0 };
       if (!gate.ok) throw new FlowError(gate.message, "price", gate.code);
       this.hooks.pressing(gate.price);
       await this.click(item, 600);
-      this.hooks.stage("generating", `Flow đang tăng lên ${to}`);
+      this.hooks.stage("generating", `Flow 正在高清放大至 ${to}`);
       const refs: FlowRefs = { projectId: src.projectId, outputs: [{ mediaId: want, itemId: src.itemId }] };
       let known: MediaState | undefined;
       let reported = false;
@@ -711,9 +711,9 @@ export class FlowDriver implements Act {
           }
         }
         cursor = this.feed.length;
-        if (known && isFailedStatus(known.status)) throw new FlowError(`Flow không tăng được video này lên ${to}`, "generation", "status_failed");
+        if (known && isFailedStatus(known.status)) throw new FlowError(`Flow 无法将此视频放大至 ${to}`, "generation", "status_failed");
         if (url) break;
-        if (Date.now() > deadline) throw new FlowError(`Flow tăng ${to} quá lâu — em sẽ thử lại sau`, "transient", "upscale_timeout");
+        if (Date.now() > deadline) throw new FlowError(`Flow 高清放大至 ${to} 耗时过长 — 稍后将重试`, "transient", "upscale_timeout");
         const s = await this.page().catch(() => null);
         if (s) this.assertAccount(s);
         await this.tab.sleep(1000, this.ctx.signal);
@@ -729,7 +729,7 @@ export class FlowDriver implements Act {
       }
       if (result.kind !== "video") {
         fs.rmSync(result.file, { force: true });
-        throw new FlowError("Tệp tải về không phải video", "transient", "download_kind");
+        throw new FlowError("下载的文件不是视频", "transient", "download_kind");
       }
       this.hooks.output({ index: 0, mediaId: want, result });
     } finally {
@@ -739,22 +739,22 @@ export class FlowDriver implements Act {
   }
 
   assertAccount(s: PageState) {
-    if (s.challenge) throw new FlowError("Google hiện thử thách reCAPTCHA — anh mở Chrome của hồ sơ xử lý rồi bấm Cho chạy tiếp", "unusual", "challenge");
-    if (s.signIn && !s.account) throw new FlowError("Google yêu cầu đăng nhập lại", "signed_out");
+    if (s.challenge) throw new FlowError("Google 显示了 reCAPTCHA 验证 — 请打开此配置文件的 Chrome 完成验证后点击“继续运行”", "unusual", "challenge");
+    if (s.signIn && !s.account) throw new FlowError("Google 要求重新登录", "signed_out");
   }
 
   /** The composer; `settings` = the main composer (with its settings button), else any (edit/extend). */
   private async composer(settings = true): Promise<ComposerState> {
     const s = await this.page();
     this.assertAccount(s);
-    if (!s.composer?.textbox || !s.composer.generate || (settings && !s.composer.trigger)) throw uiChanged("không thấy ô soạn câu lệnh");
+    if (!s.composer?.textbox || !s.composer.generate || (settings && !s.composer.trigger)) throw uiChanged("未找到提示词输入框");
     return s.composer;
   }
 
   private async generate(pid: string, chars: Map<string, string>): Promise<{ refs: FlowRefs; known: Map<string, MediaState> }> {
     const spec = this.ctx.job.spec;
     const model = modelById(spec.model);
-    if (!model) throw new FlowError("Model không còn hỗ trợ", "content", "model");
+    if (!model) throw new FlowError("模型不再受支持", "content", "model");
     const segs = this.segments(spec, chars);
 
     // Close any open overlay, clear what the last job left in the composer, turn the agent off (in agent mode Flow
@@ -769,7 +769,7 @@ export class FlowDriver implements Act {
       this.log("info", "turning flow agent mode off", {});
       await this.click(c.agent);
       c = await this.composer(false);
-      if (c.agent) throw uiChanged("không tắt được chế độ Tác nhân");
+      if (c.agent) throw uiChanged("无法关闭 Agent 模式");
     }
     c = await this.composer();
 
@@ -780,7 +780,7 @@ export class FlowDriver implements Act {
     if (images.length) {
       this.hooks.stage("images");
       c = await this.composer();
-      if (c.chips.length) throw uiChanged("ô soạn còn ảnh của lần trước");
+      if (c.chips.length) throw uiChanged("输入框中残留了上次的图片");
       if (spec.mode === "video_frames") {
         await this.attachImage(spec.startImage!, "start");
         if (spec.endImage) await this.attachImage(spec.endImage, "end");
@@ -805,14 +805,14 @@ export class FlowDriver implements Act {
   private async checkIngredients(model: string) {
     const c = await this.composer(false);
     const bad = c.invalid.length + c.mentions.filter((m) => m.invalid).length;
-    if (bad) throw new FlowError(`Flow không nhận ${bad} thành phần với model ${model} — bớt ảnh/nhân vật hoặc đổi model`, "content", "ingredient_rejected");
+    if (bad) throw new FlowError(`模型 ${model} 不支持其中 ${bad} 个素材 — 请减少图片/角色或更换模型`, "content", "ingredient_rejected");
   }
 
   /** Presses generate and reads Flow's answer: the job's media ids (the moment credits are charged). */
   private async press(pid: string, price: number, settings: boolean): Promise<{ refs: FlowRefs; known: Map<string, MediaState>; frame: RpcFrame }> {
     this.hooks.stage("submitting");
     const c = await this.composer(settings);
-    if (!c.generate || c.generate.disabled) throw uiChanged("nút tạo đang khoá");
+    if (!c.generate || c.generate.disabled) throw uiChanged("生成按钮处于禁用状态");
     const feedMark = this.feed.length;
     const reqMark = this.requested.length;
     this.hooks.pressing(price);
@@ -820,7 +820,7 @@ export class FlowDriver implements Act {
 
     const submit = await this.awaitSubmit(feedMark, reqMark);
     const media = extractMedia(submit.data).filter((m) => m.itemId);
-    if (!media.length) throw new FlowError("Flow nhận lệnh nhưng không trả mã kết quả — kiểm tra trong Flow trước khi thử lại", "uncertain", "no_media");
+    if (!media.length) throw new FlowError("Flow 已接收指令但未返回结果 ID — 重试前请在 Flow 中确认", "uncertain", "no_media");
     const refs: FlowRefs = { projectId: pid, outputs: media.map((m) => ({ mediaId: m.mediaId, itemId: m.itemId })) };
     if (this.ctx.job.spec.mode === "video_extend") {
       const url = (await this.page().catch(() => null))?.url ?? "";
@@ -839,36 +839,36 @@ export class FlowDriver implements Act {
   private async extend(): Promise<{ refs: FlowRefs; known: Map<string, MediaState> }> {
     const spec = this.ctx.job.spec;
     const src = spec.source;
-    if (!src) throw new FlowError("Thiếu video gốc trong Flow", "content", "no_source");
-    this.hooks.stage("project", "Mở video gốc trong Flow");
+    if (!src) throw new FlowError("Flow 中缺少原视频", "content", "no_source");
+    this.hooks.stage("project", "正在 Flow 中打开原视频");
     await this.tab.navigate(src.sceneId ? sceneUrl(src.projectId, src.sceneId) : editUrl(src.projectId, src.itemId));
     const tl = await this.openTimeline();
     await this.assertSourceVersion(src.mediaId);
     const last = tl.clips.find((c) => c.last) ?? tl.clips[tl.clips.length - 1]!;
     if (!last.selected) await this.click(last, 500);
-    const add = await this.wait(async () => (await this.probe<TimelineState>({ kind: "timeline" })).add, this.t.ui, "nút thêm đoạn video").catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw uiChanged("không thấy nút thêm đoạn video");
+    const add = await this.wait(async () => (await this.probe<TimelineState>({ kind: "timeline" })).add, this.t.ui, "添加视频片段按钮").catch((e: unknown) => {
+      if (e instanceof WaitTimeout) throw uiChanged("未找到添加视频片段按钮");
       throw e;
     });
     await this.click(add, 700);
     const items = await this.wait(async () => {
       const v = await this.probe<MenuItemState[]>({ kind: "menu" });
       return v.length ? v : null;
-    }, this.t.ui, "menu thêm đoạn");
+    }, this.t.ui, "添加片段菜单");
     const item = menuItemExtend(items);
     if (!item || item.disabled) {
       await this.tab.key("Escape").catch(() => {});
-      throw new FlowError("Flow không cho kéo dài video này", "content", item ? "extend_disabled" : "extend_missing");
+      throw new FlowError("Flow 不允许延长此视频", "content", item ? "extend_disabled" : "extend_missing");
     }
     await this.click(item, 800);
     await this.wait(async () => {
       const s = await this.page();
       return s.composer?.textbox && s.composer.generate && s.composer.extend ? true : null;
-    }, this.t.ui * 2, "ô câu lệnh kéo dài");
+    }, this.t.ui * 2, "延长提示词输入框");
 
     {
       const c = await this.composer(false);
-      if (!c.trigger) throw uiChanged("không thấy độ dài kéo dài");
+      if (!c.trigger) throw uiChanged("未找到延长时长选项");
       await this.click(c.trigger, 400);
       await this.pickDuration(spec.durationSec ?? 4);
       await this.tab.key("Escape");
@@ -894,19 +894,19 @@ export class FlowDriver implements Act {
         return t.clips.length ? t : null;
       },
       this.t.page,
-      "mở video gốc trong Flow",
+      "在 Flow 中打开原视频",
     ).catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw new FlowError("Không mở được video gốc trong Flow (có thể đã bị xoá)", "content", "source_missing");
+      if (e instanceof WaitTimeout) throw new FlowError("无法在 Flow 中打开原视频（可能已被删除）", "content", "source_missing");
       throw e;
     });
-    if (r === "gone") throw new FlowError("Video gốc không còn trong Flow (có thể đã bị xoá)", "content", "source_missing");
+    if (r === "gone") throw new FlowError("原视频已不在 Flow 中（可能已被删除）", "content", "source_missing");
     return r;
   }
 
   /** Edit with a prompt in the item's edit view (Flow edits with Omni 1.1 Flash; its tooltip shows the price). */
   private async edit(pid: string, itemId: string): Promise<{ refs: FlowRefs; known: Map<string, MediaState> }> {
     const spec = this.ctx.job.spec;
-    this.hooks.stage("project", "Mở video trong Flow");
+    this.hooks.stage("project", "正在 Flow 中打开视频");
     const open = async () => {
       await this.tab.navigate(editUrl(pid, itemId));
       return this.wait(
@@ -917,7 +917,7 @@ export class FlowDriver implements Act {
           return s.composer?.textbox && s.composer.generate ? s : null;
         },
         this.t.page,
-        "mở video cần sửa",
+        "打开待编辑的视频",
       );
     };
     // A video uploaded a moment ago opens blank until Flow has processed it (seen live 03/11/2026; it opened
@@ -929,10 +929,10 @@ export class FlowDriver implements Act {
         return open();
       })
       .catch((e: unknown) => {
-        if (e instanceof WaitTimeout) throw new FlowError("Không mở được video cần sửa trong Flow (có thể đã bị xoá)", "content", "source_missing");
+        if (e instanceof WaitTimeout) throw new FlowError("无法在 Flow 中打开待编辑的视频（可能已被删除）", "content", "source_missing");
         throw e;
       });
-    if (st === "gone") throw new FlowError("Video cần sửa không còn trong Flow (có thể đã bị xoá)", "content", "source_missing");
+    if (st === "gone") throw new FlowError("待编辑的视频已不在 Flow 中（可能已被删除）", "content", "source_missing");
     if (spec.source) await this.assertSourceVersion(spec.source.mediaId);
     this.hooks.stage("prompt");
     await this.typePrompt([{ kind: "text", text: spec.prompt }], new Map(), false);
@@ -952,13 +952,13 @@ export class FlowDriver implements Act {
     const source = await this.wait(async () => {
       const v = await this.probe<SourceState>({ kind: "source" });
       return v.mediaIds.length && v.model ? v : null;
-    }, this.t.ui * 2, "phiên bản video Flow đang mở").catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw uiChanged("không xác minh được model sửa/nối Omni 1.2");
+    }, this.t.ui * 2, "Flow 当前打开的视频版本").catch((e: unknown) => {
+      if (e instanceof WaitTimeout) throw uiChanged("无法确认 Omni 1.2 编辑/延长模型");
       throw e;
     });
-    if (!source.model.includes("Omni 1.2 Flash")) throw uiChanged("không xác minh được model sửa/nối Omni 1.2");
+    if (!source.model.includes("Omni 1.2 Flash")) throw uiChanged("无法确认 Omni 1.2 编辑/延长模型");
     if (!source.mediaIds.includes(mediaId) && (await this.openSourceVersion(mediaId))) return;
-    if (!source.mediaIds.includes(mediaId)) throw new FlowError("Flow đang chọn phiên bản video khác — mở lịch sử trong Flow và chọn đúng bản gốc rồi thử lại; chưa trừ credit", "content", "source_version_changed");
+    if (!source.mediaIds.includes(mediaId)) throw new FlowError("Flow 当前选中了其他视频版本 — 请在 Flow 历史记录中选择正确的原视频后重试；未扣除积分", "content", "source_version_changed");
   }
 
   /** Upscale path (any model): when Flow names the open version and it is another one, pick ours from the history. */
@@ -966,13 +966,13 @@ export class FlowDriver implements Act {
     const open = await this.wait(async () => {
       const v = await this.probe<SourceState | null>({ kind: "source" });
       return v && v.mediaIds.length ? v : null;
-    }, this.t.ui, "phiên bản video Flow đang mở").catch((e: unknown) => {
+    }, this.t.ui, "Flow 当前打开的视频版本").catch((e: unknown) => {
       if (e instanceof WaitTimeout) return null;
       throw e;
     });
     if (!open || open.mediaIds.includes(mediaId)) return;
     if (await this.openSourceVersion(mediaId)) return;
-    throw new FlowError("Flow đang chọn phiên bản video khác — mở lịch sử trong Flow và chọn đúng bản gốc rồi thử lại; chưa trừ credit", "content", "source_version_changed");
+    throw new FlowError("Flow 当前选中了其他视频版本 — 请在 Flow 历史记录中选择正确的原视频后重试；未扣除积分", "content", "source_version_changed");
   }
 
   /**
@@ -993,7 +993,7 @@ export class FlowDriver implements Act {
       const tile = at?.tiles[i];
       if (!tile || !tile.inView) continue;
       await this.click(tile, 900);
-      const hit = await this.wait(async () => ((await this.probe<SourceState>({ kind: "source" })).mediaIds.includes(mediaId) ? true : null), this.t.ui, "phiên bản video cần dùng").catch((e: unknown) => {
+      const hit = await this.wait(async () => ((await this.probe<SourceState>({ kind: "source" })).mediaIds.includes(mediaId) ? true : null), this.t.ui, "目标视频版本").catch((e: unknown) => {
         if (e instanceof WaitTimeout) return false;
         throw e;
       });
@@ -1008,7 +1008,7 @@ export class FlowDriver implements Act {
   /** Edit a video from this machine: uploaded once into the work project, then edited there. */
   private async editUpload(pid: string): Promise<{ refs: FlowRefs; known: Map<string, MediaState> }> {
     const token = this.ctx.job.spec.editVideo;
-    if (!token) throw new FlowError("Chưa chọn video cần sửa", "content", "no_source");
+    if (!token) throw new FlowError("尚未选择要编辑的视频", "content", "no_source");
     let itemId = this.ctx.uploadRef(token, pid)?.itemId ?? null;
     if (itemId) {
       try {
@@ -1027,10 +1027,10 @@ export class FlowDriver implements Act {
   /** Uploads a video through the composer's picker; confirms Flow's rights dialog only for confirmed files. */
   private async uploadVideo(pid: string, token: string): Promise<string> {
     const asset = this.ctx.asset(token);
-    if (!asset || !fs.existsSync(asset.file)) throw new FlowError("Video cần sửa không còn trên máy — chọn lại rồi thêm việc mới", "content", "asset_missing");
-    if (asset.kind !== "video") throw new FlowError("Tệp đã chọn không phải video", "content", "asset_kind");
-    if (!asset.rightsConfirmed) throw new FlowError("Video chưa được xác nhận quyền sử dụng — chọn lại và tick xác nhận", "content", "rights");
-    this.hooks.stage("assets", "Tải video lên Flow");
+    if (!asset || !fs.existsSync(asset.file)) throw new FlowError("待编辑的视频已不在本机 — 请重新选择后再新建任务", "content", "asset_missing");
+    if (asset.kind !== "video") throw new FlowError("所选文件不是视频", "content", "asset_kind");
+    if (!asset.rightsConfirmed) throw new FlowError("尚未确认此视频的使用权 — 请重新选择并勾选确认", "content", "rights");
+    this.hooks.stage("assets", "正在上传视频到 Flow");
     const name = uploadName(token, asset.ext);
     const upload = path.join(this.ctx.uploadDir, name);
     if (!fs.existsSync(upload)) {
@@ -1043,18 +1043,18 @@ export class FlowDriver implements Act {
       // The composer is left in Frames mode (start/end slots, no "+"): Image mode has the "+" that opens the
       // asset picker. Nothing is generated; the next job sets its own mode.
       await this.click(c.trigger, 600);
-      await this.wait(async () => ((await this.settings()).radios.length ? true : null), this.t.ui, "bảng thiết lập");
-      await this.pickRadio((st) => radioByIcon(st, "image"), "loại ảnh");
+      await this.wait(async () => ((await this.settings()).radios.length ? true : null), this.t.ui, "设置面板");
+      await this.pickRadio((st) => radioByIcon(st, "image"), "图片类型");
       await this.tab.key("Escape");
-      await this.wait(async () => ((await this.settings()).radios.length ? null : true), this.t.ui, "đóng bảng thiết lập");
+      await this.wait(async () => ((await this.settings()).radios.length ? null : true), this.t.ui, "关闭设置面板");
       c = await this.composer();
     }
-    if (!c.add) throw uiChanged("không thấy nút thêm thành phần");
+    if (!c.add) throw uiChanged("未找到添加素材按钮");
     await this.click(c.add, 700);
     const p = await this.wait(async () => {
       const x = await this.picker();
       return x.open && x.upload ? x : null;
-    }, this.t.ui, "hộp chọn tệp của Flow");
+    }, this.t.ui, "Flow 文件选择框");
     let got: UploadedVideo | null = null;
     const off = this.tab.onResponse(isVideoUploadUrl, (r) => {
       got ??= parseUploadedVideo(r.body);
@@ -1069,15 +1069,15 @@ export class FlowDriver implements Act {
           return d.open && d.buttons.length >= 2 ? d : null;
         },
         this.t.ui * 2,
-        "hộp xác nhận quyền của Flow",
+        "Flow 使用权确认弹窗",
       );
       if (dlg !== "uploaded") {
         // Buttons: Cancel · Agree, don't show again · Agree. The plain Agree (last) keeps Flow asking next time.
         const agree = dlg.buttons[dlg.buttons.length - 1]!;
-        if (agree.disabled) throw uiChanged("nút đồng ý quyền đang khoá");
+        if (agree.disabled) throw uiChanged("使用权同意按钮处于禁用状态");
         await this.click(agree, 600);
       }
-      const up = await this.wait(async () => got, this.t.upload, "tải video lên Flow");
+      const up = await this.wait(async () => got, this.t.upload, "上传视频到 Flow");
       this.hooks.uploaded(token, pid, up.mediaId, up.itemId);
       await this.tab.key("Escape").catch(() => {});
       return up.itemId;
@@ -1090,8 +1090,8 @@ export class FlowDriver implements Act {
   private async downloadScene(refs: FlowRefs) {
     const out = refs.outputs[0];
     if (!out || this.ctx.job.saved.has(out.mediaId)) return;
-    if (!refs.sceneId) throw new FlowError("Thiếu mã cảnh trong Flow để tải bản kéo dài", "transient", "no_scene");
-    this.hooks.stage("downloading", "Flow đang ghép cả cảnh");
+    if (!refs.sceneId) throw new FlowError("Flow 中缺少场景 ID，无法下载延长版本", "transient", "no_scene");
+    this.hooks.stage("downloading", "Flow 正在合成完整场景");
     const url = sceneUrl(refs.projectId, refs.sceneId);
     const now = await this.page().catch(() => null);
     if (!now?.url.startsWith(url)) await this.tab.navigate(url);
@@ -1103,16 +1103,16 @@ export class FlowDriver implements Act {
         return e.downloadAny && !e.downloadAny.disabled ? e.downloadAny : null;
       },
       this.t.page,
-      "nút tải cảnh",
+      "下载场景按钮",
     ).catch((e: unknown) => {
-      if (e instanceof WaitTimeout) throw uiChanged("không thấy nút tải cảnh");
+      if (e instanceof WaitTimeout) throw uiChanged("未找到下载场景按钮");
       throw e;
     });
     let file: string;
     try {
       file = await this.tab.captureDownload(this.ctx.exportDir, () => this.click(btn, 300), this.t.export, this.ctx.signal);
     } catch (e) {
-      if (e instanceof WaitTimeout) throw new FlowError("Flow ghép cảnh quá lâu — em sẽ thử tải lại sau (không tạo lại)", "transient", "export_timeout");
+      if (e instanceof WaitTimeout) throw new FlowError("Flow 合成场景耗时过长 — 稍后将重新尝试下载（不会重新生成）", "transient", "export_timeout");
       throw e;
     }
     let result: DownloadResult;
@@ -1126,7 +1126,7 @@ export class FlowDriver implements Act {
     }
     if (result.kind !== "video") {
       fs.rmSync(result.file, { force: true });
-      throw new FlowError("Tệp Flow xuất ra không phải video", "transient", "download_kind");
+      throw new FlowError("Flow 导出的文件不是视频", "transient", "download_kind");
     }
     this.hooks.output({ index: 0, mediaId: out.mediaId, result });
   }
@@ -1147,77 +1147,77 @@ export class FlowDriver implements Act {
   private async applySettings(spec: JobSpec, menu: string): Promise<number | null> {
     const c = await this.composer();
     await this.click(c.trigger!, 600);
-    await this.wait(async () => ((await this.settings()).radios.length ? true : null), this.t.ui, "bảng thiết lập");
+    await this.wait(async () => ((await this.settings()).radios.length ? true : null), this.t.ui, "设置面板");
 
-    await this.pickRadio((s) => radioByIcon(s, kindOf(spec.mode) === "image" ? "image" : "videocam"), "loại ảnh/video");
-    if (kindOf(spec.mode) === "video") await this.pickRadio((s) => radioByIcon(s, spec.mode === "video_ingredients" ? "chrome_extension" : "crop_free"), "chế độ khung hình/thành phần");
+    await this.pickRadio((s) => radioByIcon(s, kindOf(spec.mode) === "image" ? "image" : "videocam"), "图片/视频类型");
+    if (kindOf(spec.mode) === "video") await this.pickRadio((s) => radioByIcon(s, spec.mode === "video_ingredients" ? "chrome_extension" : "crop_free"), "首尾帧/素材模式");
     // Video keeps aspect radios; images pick the ratio from a menu whose list depends on the model (12/2026).
     if (kindOf(spec.mode) === "video") await this.pickAspect(spec.aspect);
 
     let st = await this.settings();
-    if (!st.model) throw uiChanged("không thấy nút chọn model");
+    if (!st.model) throw uiChanged("未找到模型选择按钮");
     if (!st.model.text.includes(menu)) {
       await this.click(st.model, 500);
       const items = await this.wait(async () => {
         const v = await this.tab.evaluate<MenuItemState[]>(probeExpression({ kind: "menu" }));
         return v.length ? v : null;
-      }, this.t.ui, "danh sách model");
+      }, this.t.ui, "模型列表");
       const item = items.find((i) => i.label === menu) ?? items.find((i) => i.label.startsWith(menu));
       if (!item) {
         await this.tab.key("Escape");
-        throw new FlowError(`Tài khoản này không có model ${menu} trên Flow`, "content", "model_missing");
+        throw new FlowError(`此账号在 Flow 中不可用模型 ${menu}`, "content", "model_missing");
       }
       await this.click(item, 600);
-      await this.wait(async () => ((await this.settings()).model?.text.includes(menu) ? true : null), this.t.ui, `chọn model ${menu}`);
+      await this.wait(async () => ((await this.settings()).model?.text.includes(menu) ? true : null), this.t.ui, `选择模型 ${menu}`);
     }
     if (kindOf(spec.mode) === "image") await this.pickAspect(spec.aspect);
     if (kindOf(spec.mode) === "video" && isOmni(spec.model)) {
       const res = spec.resolution ?? "360p";
       const dur = spec.durationSec ?? durationDefault(spec.model);
-      await this.pickRadio((s) => radioByLabel(s, res), `độ phân giải ${res}`, res);
+      await this.pickRadio((s) => radioByLabel(s, res), `分辨率 ${res}`, res);
       if (modelById(spec.model)?.durationControl === "slider") await this.pickDuration(dur);
-      else await this.pickRadio((s) => radioByDuration(s, dur), `thời lượng ${dur} giây`, `${dur} giây`);
+      else await this.pickRadio((s) => radioByDuration(s, dur), `时长 ${dur} 秒`, `${dur} 秒`);
     }
-    await this.pickRadio((s) => radioByLabel(s, `x${spec.count}`), `số đầu ra x${spec.count}`, `x${spec.count}`);
+    await this.pickRadio((s) => radioByLabel(s, `x${spec.count}`), `输出数量 x${spec.count}`, `x${spec.count}`);
     st = await this.settings();
     const cost = st.cost;
     await this.tab.key("Escape");
-    await this.wait(async () => ((await this.settings()).radios.length ? null : true), this.t.ui, "đóng bảng thiết lập");
+    await this.wait(async () => ((await this.settings()).radios.length ? null : true), this.t.ui, "关闭设置面板");
     return cost;
   }
 
   /** Aspect ratio: radios (video, older image panel) or the image panel's ratio menu. */
   private async pickAspect(aspect: string) {
     const st = await this.settings();
-    if (radioByIcon(st, ASPECT_ICON[aspect] ?? "") || !st.aspect) return this.pickRadio((s) => radioByIcon(s, ASPECT_ICON[aspect] ?? ""), `tỉ lệ ${aspect}`);
+    if (radioByIcon(st, ASPECT_ICON[aspect] ?? "") || !st.aspect) return this.pickRadio((s) => radioByIcon(s, ASPECT_ICON[aspect] ?? ""), `比例 ${aspect}`);
     const shows = (s: SettingsState) => s.aspect?.text.split(" ")[0] === aspect;
     if (shows(st)) return;
     await this.click(st.aspect, 500);
     const items = await this.wait(async () => {
       const v = await this.probe<MenuItemState[]>({ kind: "menu" });
       return v.some((i) => /^\d+:\d+/.test(i.label)) ? v : null;
-    }, this.t.ui, "danh sách tỉ lệ");
+    }, this.t.ui, "比例列表");
     const item = menuItemAspect(items, aspect);
     if (!item || item.disabled) {
       await this.tab.key("Escape").catch(() => {});
-      throw new FlowError(`Flow không có tỉ lệ ${aspect} cho model này`, "content", "option_locked");
+      throw new FlowError(`Flow 未对此模型提供 ${aspect} 比例`, "content", "option_locked");
     }
     await this.click(item, 500);
-    await this.wait(async () => (shows(await this.settings()) ? true : null), this.t.ui, `chọn tỉ lệ ${aspect}`);
+    await this.wait(async () => (shows(await this.settings()) ? true : null), this.t.ui, `选择比例 ${aspect}`);
   }
 
   private async pickDuration(seconds: number) {
     let range = (await this.settings()).duration;
-    if (!range || range.seconds === null || range.step !== 1 || !Number.isInteger(range.value)) throw uiChanged("không đọc được thanh độ dài Omni 1.2");
+    if (!range || range.seconds === null || range.step !== 1 || !Number.isInteger(range.value)) throw uiChanged("无法读取 Omni 1.2 时长滑块");
     const offset = range.seconds - range.value;
     const target = seconds - offset;
-    if (range.disabled || target < range.min || target > range.max) throw new FlowError(`Tài khoản này không cho chọn ${seconds} giây`, "content", "option_locked");
+    if (range.disabled || target < range.min || target > range.max) throw new FlowError(`此账号不支持选择 ${seconds} 秒`, "content", "option_locked");
     await this.click(range, 150);
     range = (await this.settings()).duration;
-    if (!range || range.seconds === null) throw uiChanged("thanh độ dài biến mất");
+    if (!range || range.seconds === null) throw uiChanged("时长滑块已消失");
     const delta = seconds - range.seconds;
     for (let i = 0; i < Math.abs(delta); i++) await this.tab.key(delta > 0 ? "ArrowRight" : "ArrowLeft");
-    await this.wait(async () => { const s = await this.settings(); return s.duration?.seconds === seconds && s.duration.value === target ? true : null; }, this.t.ui, `xác minh ${seconds} giây`);
+    await this.wait(async () => { const s = await this.settings(); return s.duration?.seconds === seconds && s.duration.value === target ? true : null; }, this.t.ui, `确认 ${seconds} 秒`);
     await this.tab.sleep(350, this.ctx.signal);
   }
 
@@ -1231,19 +1231,19 @@ export class FlowDriver implements Act {
     if (!r) {
       if (option) {
         await this.tab.key("Escape").catch(() => {});
-        throw new FlowError(`Flow không có tuỳ chọn ${option}`, "transient", "option_missing");
+        throw new FlowError(`Flow 不提供选项 ${option}`, "transient", "option_missing");
       }
-      throw uiChanged(`không thấy lựa chọn ${what}`);
+      throw uiChanged(`未找到选项 ${what}`);
     }
     if (r.checked) return;
-    if (r.disabled) throw new FlowError(`Flow không cho chọn ${what} với thiết lập này`, "content", "option_locked");
+    if (r.disabled) throw new FlowError(`当前设置下 Flow 不允许选择 ${what}`, "content", "option_locked");
     await this.click(r, 350);
-    await this.wait(async () => (find(await this.settings())?.checked ? true : null), this.t.ui, `chọn ${what}`);
+    await this.wait(async () => (find(await this.settings())?.checked ? true : null), this.t.ui, `选择 ${what}`);
   }
 
   private async attachImage(token: string, role: "start" | "end" | "ref") {
     const asset = this.ctx.asset(token);
-    if (!asset || !fs.existsSync(asset.file)) throw new FlowError("Ảnh đầu vào không còn trên máy — chọn lại ảnh rồi thêm việc mới", "content", "asset_missing");
+    if (!asset || !fs.existsSync(asset.file)) throw new FlowError("输入图片已不在本机 — 请重新选择图片后再新建任务", "content", "asset_missing");
     const name = uploadName(token, asset.ext);
     const upload = path.join(this.ctx.uploadDir, name);
     if (!fs.existsSync(upload)) {
@@ -1257,9 +1257,9 @@ export class FlowDriver implements Act {
       return !s.picker && (s.composer?.chips.length ?? 0) > before;
     };
     const slot = role === "ref" ? c.add : role === "start" ? c.empty[0] : c.empty[c.empty.length - 1];
-    if (!slot) throw uiChanged(role === "ref" ? "không thấy nút thêm thành phần" : "không thấy ô khung hình");
+    if (!slot) throw uiChanged(role === "ref" ? "未找到添加素材按钮" : "未找到首尾帧槽位");
     await this.click(slot, 700);
-    await this.wait(async () => ((await this.picker()).open ? true : null), this.t.ui, "hộp chọn ảnh");
+    await this.wait(async () => ((await this.picker()).open ? true : null), this.t.ui, "图片选择框");
 
     let opt = await this.findOption(name);
     let searched = false;
@@ -1280,7 +1280,7 @@ export class FlowDriver implements Act {
         await this.tab.sleep(600, this.ctx.signal);
       }
       const p = await this.picker();
-      if (!p.upload) throw uiChanged("không thấy nút tải ảnh lên");
+      if (!p.upload) throw uiChanged("未找到上传图片按钮");
       this.ctx.log("info", "uploading image to flow", { job: this.ctx.job.id, name });
       await this.tab.withFileChooser([upload], () => this.click(p.upload!, 200));
       let agreed = 0;
@@ -1305,19 +1305,19 @@ export class FlowDriver implements Act {
         }
         if (!o.thumb && !o.selected) await this.click(o, 400); // the picture shows only for the selected row
         return o && o.thumb && (/^https:\/\/flow-content\.google\/image\//.test(o.thumb) || isAsbUrl(o.thumb)) ? o : null;
-      }, this.t.upload, "tải ảnh lên Flow");
+      }, this.t.upload, "上传图片到 Flow");
       if (attached || found === true) return;
       opt = found;
     }
     opt = (await this.findOption(name)) ?? opt;
     if (!opt.selected) {
       await this.click(opt, 400);
-      await this.wait(async () => ((await this.findOption(name))?.selected || (await isAttached()) ? true : null), this.t.ui, "chọn ảnh").catch(() => true);
+      await this.wait(async () => ((await this.findOption(name))?.selected || (await isAttached()) ? true : null), this.t.ui, "选择图片").catch(() => true);
     }
     // 12/2026: in the ingredients picker a click on a row adds it to the prompt and closes the picker.
     if (await isAttached()) return;
     const p = await this.picker();
-    if (!p.add || p.add.disabled) throw uiChanged("nút Thêm vào câu lệnh đang khoá");
+    if (!p.add || p.add.disabled) throw uiChanged("“添加到提示词”按钮处于禁用状态");
     await this.click(p.add, 700);
     await this.wait(
       async () => {
@@ -1325,7 +1325,7 @@ export class FlowDriver implements Act {
         return !s.picker && (s.composer?.chips.length ?? 0) > before ? true : null;
       },
       this.t.ui * 2,
-      "gắn ảnh vào câu lệnh",
+      "将图片添加到提示词",
     );
   }
 
@@ -1355,7 +1355,7 @@ export class FlowDriver implements Act {
     await this.wait(async () => {
       c = await this.composer(settings);
       return norm(c.text).replace(/@/g, "").startsWith(want) ? true : null;
-    }, this.t.ui, "nhập câu lệnh");
+    }, this.t.ui, "输入提示词");
   }
 
   private async tooltipCost(btn: Ctl): Promise<number | null> {
@@ -1390,7 +1390,7 @@ export class FlowDriver implements Act {
       }
       if (!sent && snack && Date.now() > deadline - this.t.submit + 4000) {
         // Flow refused before sending anything (nothing charged): safe to try again later.
-        throw new FlowError(`Flow chưa nhận lệnh: ${snack}`, /credit|tín dụng|quota|hạn mức/i.test(snack) ? "quota" : "transient", "not_sent");
+        throw new FlowError(`Flow 未接收指令：${snack}`, /credit|quota|积分|额度/i.test(snack) ? "quota" : "transient", "not_sent");
       }
       if (Date.now() > deadline) {
         this.log("warn", "no answer to generate", {
@@ -1398,18 +1398,18 @@ export class FlowDriver implements Act {
           seen: this.feed.slice(feedMark).flatMap((e) => e.frames.map((f) => f.rpc)),
           net: { ...this.tab.net },
         });
-        if (!sent) throw new FlowError("Bấm tạo nhưng Flow không gửi lệnh", "transient", "not_sent");
-        throw new FlowError("Đã bấm tạo nhưng Flow không trả lời — kiểm tra trong Flow trước khi thử lại (có thể đã trừ credit)", "uncertain", "no_answer");
+        if (!sent) throw new FlowError("已点击生成但 Flow 未发出请求", "transient", "not_sent");
+        throw new FlowError("已点击生成但 Flow 无响应 — 重试前请在 Flow 中确认（可能已扣除积分）", "uncertain", "no_answer");
       }
       await this.tab.sleep(500, this.ctx.signal);
     }
   }
 
   private submitError(code: number): FlowError {
-    if (code === 8) return new FlowError("Flow báo hết hạn mức/credit", "quota", `rpc_${code}`);
-    if (code === 7 || code === 16) return new FlowError("Flow từ chối quyền — có thể phiên Google đã hết", "signed_out", `rpc_${code}`);
-    if (code === 3 || code === 9) return new FlowError("Flow không nhận nội dung này (câu lệnh hoặc ảnh)", "content", `rpc_${code}`);
-    return new FlowError(`Flow báo lỗi khi nhận lệnh (mã ${code})`, "transient", `rpc_${code}`);
+    if (code === 8) return new FlowError("Flow 提示额度/积分已用完", "quota", `rpc_${code}`);
+    if (code === 7 || code === 16) return new FlowError("Flow 拒绝访问 — Google 登录会话可能已过期", "signed_out", `rpc_${code}`);
+    if (code === 3 || code === 9) return new FlowError("Flow 拒绝此内容（提示词或图片）", "content", `rpc_${code}`);
+    return new FlowError(`Flow 接收指令时报错（代码 ${code}）`, "transient", `rpc_${code}`);
   }
 
   private flowError(code: string): FlowError {
@@ -1448,7 +1448,7 @@ export class FlowDriver implements Act {
       cursor = this.feed.length;
       // A take Flow reports as failed is over; the job fails only when Flow made none (AC-DHT-21).
       const open = ids.filter((id) => !isFailedStatus(known.get(id)?.status ?? null));
-      if (!open.length) throw new FlowError("Flow báo tạo không thành công (có thể nội dung bị chặn)", "generation", "status_failed");
+      if (!open.length) throw new FlowError("Flow 报告生成失败（内容可能被拦截）", "generation", "status_failed");
       if (open.every((id) => isMediaReady(known.get(id), kind))) return;
       // A take Flow dropped is never mentioned again (Veo ×2, seen live 04/11/2026): when every other take is done
       // and that one has been silent for a while, the download step asks Flow's project whether it still exists.
@@ -1456,7 +1456,7 @@ export class FlowDriver implements Act {
       if (ready.length && open.every((id) => ready.includes(id) || Date.now() - heard.get(id)! > this.t.silent)) return;
       // Resumed jobs: statuses may never be re-polled by the page once done; the download step reads them.
       if (resumed && Date.now() - lastNews > 45_000) return;
-      if (Date.now() > limit) throw new FlowError("Flow tạo quá lâu — em sẽ thử lấy kết quả lại sau", "transient", "generate_timeout");
+      if (Date.now() > limit) throw new FlowError("Flow 生成耗时过长 — 稍后将重新获取结果", "transient", "generate_timeout");
       if (Date.now() - lastNews > this.t.nudge) {
         // The page stopped polling (sleep, reload…): reopening the project makes it ask again.
         this.ctx.log("info", "no flow status for a while, reopening project", { job: this.ctx.job.id });
@@ -1485,10 +1485,10 @@ export class FlowDriver implements Act {
         const seen = (await this.tab.evaluate<Record<string, string>>(probeExpression({ kind: "images" })).catch(() => ({}) as Record<string, string>))[out.mediaId] ?? null;
         url = seen && isAsbUrl(seen) ? asbFull(seen, "image") : seen;
       }
-      // Chrome closed for "chờ nhẹ" and no signed link: Flow's page takes the same job back (never a second press).
+      // Chrome closed for "轻量等待" and no signed link: Flow's page takes the same job back (never a second press).
       if ((!url || isAsbUrl(url)) && this.tab.closed) throw new FlowError(RECOVERY_NOTE.download, "transient", "light_recover");
       if (!url) {
-        if (!out.itemId) throw new FlowError("Thiếu mã kết quả để mở trong Flow", "transient", "no_item");
+        if (!out.itemId) throw new FlowError("缺少结果 ID，无法在 Flow 中打开", "transient", "no_item");
         movedAway = true;
         try {
           url = await this.urlFromEditView(pid, out.mediaId, out.itemId, kind);
@@ -1509,7 +1509,7 @@ export class FlowDriver implements Act {
         const light = this.ctx.light;
         if (!light || light.tracking === "browser") throw new FlowError(msg, "transient", "download");
         // Watched outside Flow's page: a refused link is looked up once more, then Flow's page takes over the job.
-        const fresh = /\((401|403)\)/.test(msg) ? await light.refreshUrl(out.mediaId, kind, this.ctx.signal).catch(() => null) : null;
+        const fresh = /[（(](401|403)[）)]/.test(msg) ? await light.refreshUrl(out.mediaId, kind, this.ctx.signal).catch(() => null) : null;
         try {
           if (!fresh || fresh === url) throw e;
           this.ctx.log("info", "light wait: signed link refreshed once", { job: this.ctx.job.id });
@@ -1522,17 +1522,17 @@ export class FlowDriver implements Act {
       }
       if (result.kind !== kindOf(this.ctx.job.spec.mode)) {
         fs.rmSync(result.file, { force: true });
-        throw new FlowError("Tệp tải về không đúng loại (ảnh/video)", "transient", "download_kind");
+        throw new FlowError("下载的文件类型不匹配（图片/视频）", "transient", "download_kind");
       }
       if (this.ctx.job.spec.model === "omni-1.2-flash" && this.ctx.job.spec.mode === "video_extend") {
-        if (!this.ctx.joinExtension) throw new FlowError("Không còn video gốc trên máy để ghép", "content", "source_file_missing");
+        if (!this.ctx.joinExtension) throw new FlowError("本机已找不到用于拼接的原视频", "content", "source_file_missing");
         try { result = await this.ctx.joinExtension(result, this.ctx.destBase(index), this.ctx.signal); }
         catch (e) { throw new FlowError(e instanceof Error ? e.message : String(e), "transient", "join_extension"); }
       }
       this.hooks.output({ index, mediaId: out.mediaId, result });
     }
     if (lost.length) {
-      if (lost.length === refs.outputs.length) throw new FlowError("Flow báo không tạo được bản nào của việc này", "generation", "status_failed");
+      if (lost.length === refs.outputs.length) throw new FlowError("Flow 报告此任务未生成任何结果", "generation", "status_failed");
       this.hooks.lost?.(lost, refs.outputs.length);
     }
     if (movedAway) await this.tab.navigate(projectUrl(pid)).catch(() => {});
@@ -1564,7 +1564,7 @@ export class FlowDriver implements Act {
           return others.some((id) => listed.has(id)) || null;
         },
         this.t.url,
-        "danh sách kết quả của dự án",
+        "项目结果列表",
       );
     } catch (e) {
       if (e instanceof WaitTimeout) return false;
@@ -1595,7 +1595,7 @@ export class FlowDriver implements Act {
               const hit = signedUrls(f.data).get(mediaId)?.[kind];
               if (hit) return hit;
               const m = extractMedia(f.data).find((x) => x.mediaId === mediaId);
-              if (m && isFailedStatus(m.status)) throw new FlowError("Flow báo tạo không thành công", "generation", "status_failed");
+              if (m && isFailedStatus(m.status)) throw new FlowError("Flow 报告生成失败", "generation", "status_failed");
             }
           }
           const s = await this.page().catch(() => null);
@@ -1603,7 +1603,7 @@ export class FlowDriver implements Act {
           return null;
         },
         this.t.url,
-        "đường dẫn tải kết quả",
+        "结果下载链接",
       );
     try {
       await this.tab.navigate(`${projectUrl(pid)}/edit/${itemId}`);
@@ -1620,7 +1620,7 @@ export class FlowDriver implements Act {
         return await look();
       }
     } catch (e) {
-      if (e instanceof WaitTimeout) throw new FlowError("Chưa lấy được đường dẫn tải từ Flow (có thể chưa tạo xong)", "transient", "no_url");
+      if (e instanceof WaitTimeout) throw new FlowError("暂未从 Flow 获取到下载链接（可能尚未生成完成）", "transient", "no_url");
       throw e;
     } finally {
       offReq();
@@ -1635,7 +1635,7 @@ const safeText = (s: string) => s.replace(/@/g, "＠");
 /** Maps anything thrown while driving to a FlowError the queue understands. */
 export function toFlowError(e: unknown): FlowError | Aborted {
   if (e instanceof FlowError || e instanceof Aborted) return e;
-  if (e instanceof TabClosedError) return new FlowError("Tab Flow hoặc Chrome đã đóng giữa chừng", "transient", "tab_closed");
+  if (e instanceof TabClosedError) return new FlowError("Flow 标签页或 Chrome 中途关闭", "transient", "tab_closed");
   if (e instanceof WaitTimeout) return new FlowError(e.message, "transient", "timeout");
   return new FlowError(e instanceof Error ? e.message : String(e), "transient", "error");
 }

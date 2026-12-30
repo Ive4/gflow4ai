@@ -3,55 +3,55 @@ import { bindingState, characterHash, isWav, parseMentions, promptSegments, sear
 
 const T1 = "a".repeat(32);
 const T2 = "b".repeat(32);
-const draft = (over: Partial<CharacterDraft> = {}): CharacterDraft => ({ name: "Bà Tư", personality: "Hiền, hay cười", portrait: T1, body: null, voice: { kind: "preset", preset: "Sulafat" }, ...over });
+const draft = (over: Partial<CharacterDraft> = {}): CharacterDraft => ({ name: "林阿姨", personality: "和蔼，爱笑", portrait: T1, body: null, voice: { kind: "preset", preset: "Sulafat" }, ...over });
 
 describe("AC-CHR-01: saving a character", () => {
-  const others = [{ id: "c1", name: "Bà Tư", deletedAt: null }];
-  it("empty name / 41 chars / duplicate 'bà tư' / no portrait are refused on the right field", () => {
-    expect(validateCharacter(draft({ name: "  " }), [])).toEqual({ ok: false, errors: { name: "Nhập tên nhân vật" } });
-    expect(validateCharacter(draft({ name: "x".repeat(41) }), [])).toEqual({ ok: false, errors: { name: "Tên tối đa 40 ký tự" } });
-    expect(validateCharacter(draft({ name: "bà tư" }), others)).toEqual({ ok: false, errors: { name: "Đã có nhân vật “bà tư”" } });
-    expect(validateCharacter(draft({ portrait: null }), [])).toEqual({ ok: false, errors: { portrait: "Chọn ảnh chân dung" } });
+  const others = [{ id: "c1", name: "林阿姨", deletedAt: null }];
+  it("empty name / 41 chars / duplicate name / no portrait are refused on the right field", () => {
+    expect(validateCharacter(draft({ name: "  " }), [])).toEqual({ ok: false, errors: { name: "请输入角色名称" } });
+    expect(validateCharacter(draft({ name: "x".repeat(41) }), [])).toEqual({ ok: false, errors: { name: "名称最多 40 个字符" } });
+    expect(validateCharacter(draft({ name: "林阿姨" }), others)).toEqual({ ok: false, errors: { name: "已存在角色“林阿姨”" } });
+    expect(validateCharacter(draft({ portrait: null }), [])).toEqual({ ok: false, errors: { portrait: "请选择肖像图" } });
   });
   it("40 chars is fine; the same character may keep its name; deleted names are free again", () => {
     expect(validateCharacter(draft({ name: "x".repeat(40) }), []).ok).toBe(true);
     expect(validateCharacter(draft(), others, "c1").ok).toBe(true);
-    expect(validateCharacter(draft(), [{ id: "c1", name: "Bà Tư", deletedAt: 5 }]).ok).toBe(true);
+    expect(validateCharacter(draft(), [{ id: "c1", name: "林阿姨", deletedAt: 5 }]).ok).toBe(true);
   });
   it("personality up to 500 characters", () => {
-    expect(validateCharacter(draft({ personality: "a".repeat(501) }), [])).toEqual({ ok: false, errors: { personality: "Tính cách tối đa 500 ký tự" } });
+    expect(validateCharacter(draft({ personality: "a".repeat(501) }), [])).toEqual({ ok: false, errors: { personality: "性格描述最多 500 个字符" } });
   });
 });
 
 describe("AC-VOI-01: the 30 Flow voices", () => {
-  it("lists exactly the 30 names of the live picker with Vietnamese descriptions", () => {
+  it("lists exactly the 30 names of the live picker with Simplified Chinese descriptions", () => {
     expect(VOICES.map((v) => v.id)).toEqual([
       "Achernar", "Achird", "Algenib", "Algieba", "Alnilam", "Aoede", "Autonoe", "Callirrhoe", "Charon", "Despina",
       "Enceladus", "Erinome", "Fenrir", "Gacrux", "Iapetus", "Kore", "Laomedeia", "Leda", "Orus", "Puck",
       "Pulcherrima", "Rasalgethi", "Sadachbia", "Sadaltager", "Schedar", "Sulafat", "Umbriel", "Vindemiatrix", "Zephyr", "Zubenelgenubi",
     ]);
-    expect(VOICES.find((v) => v.id === "Sulafat")).toMatchObject({ en: "Female, warm, mid pitch", vi: "Nữ, ấm áp, trung" });
-    expect(VOICES.every((v) => v.vi && !v.vi.includes("undefined"))).toBe(true);
+    expect(VOICES.find((v) => v.id === "Sulafat")).toMatchObject({ en: "Female, warm, mid pitch", zh: "女，温暖，中音" });
+    expect(VOICES.every((v) => v.zh && !v.zh.includes("undefined"))).toBe(true);
   });
-  it("search matches name or description, without accents", () => {
-    expect(searchVoices("am ap").map((v) => v.id)).toEqual(["Sulafat"]);
+  it("search matches name or description in Chinese or English", () => {
+    expect(searchVoices("温暖").map((v) => v.id)).toEqual(["Sulafat"]);
     expect(searchVoices("kore").map((v) => v.id)).toEqual(["Kore"]);
-    expect(searchVoices("nữ trầm")).toEqual([]);
-    expect(searchVoices("nam tram").map((v) => v.id)).toEqual(["Algenib", "Algieba", "Alnilam", "Charon", "Enceladus", "Iapetus", "Orus", "Sadachbia", "Schedar", "Umbriel", "Zubenelgenubi"]);
+    expect(searchVoices("女 低")).toEqual([]);
+    expect(searchVoices("男 低").map((v) => v.id)).toEqual(["Algenib", "Algieba", "Alnilam", "Charon", "Enceladus", "Iapetus", "Orus", "Sadachbia", "Schedar", "Umbriel", "Zubenelgenubi"]);
     expect(searchVoices("")).toHaveLength(30);
   });
 });
 
 describe("AC-VOI-02: custom voice sample line", () => {
-  const custom = (sample: string) => validateCharacter(draft({ voice: { kind: "custom", base: "Sulafat", description: "giọng miền Tây", sample } }), []);
+  const custom = (sample: string) => validateCharacter(draft({ voice: { kind: "custom", base: "Sulafat", description: "南方口音，亲切自然", sample } }), []);
   it("0 or 121 characters are refused; 1–120 are fine", () => {
-    expect(custom("")).toEqual({ ok: false, errors: { voiceSample: "Nhập câu thoại mẫu" } });
-    expect(custom("a".repeat(121))).toEqual({ ok: false, errors: { voiceSample: "Câu thoại mẫu tối đa 120 ký tự" } });
+    expect(custom("")).toEqual({ ok: false, errors: { voiceSample: "请输入示例台词" } });
+    expect(custom("a".repeat(121))).toEqual({ ok: false, errors: { voiceSample: "示例台词最多 120 个字符" } });
     expect(custom("a").ok).toBe(true);
     expect(custom("a".repeat(120)).ok).toBe(true);
   });
   it("an unknown preset is refused", () => {
-    expect(validateCharacter(draft({ voice: { kind: "preset", preset: "Nova" } }), [])).toEqual({ ok: false, errors: { voice: "Chọn một giọng có sẵn" } });
+    expect(validateCharacter(draft({ voice: { kind: "preset", preset: "Nova" } }), [])).toEqual({ ok: false, errors: { voice: "请选择一个预设音色" } });
   });
 });
 
@@ -59,7 +59,7 @@ describe("builds in Flow follow the character's content", () => {
   it("any change of name/personality/images/voice changes the hash → build is stale", () => {
     const h = characterHash(draft());
     expect(characterHash(draft())).toBe(h);
-    for (const over of [{ name: "Bà Năm" }, { personality: "Nghiêm" }, { body: T2 }, { voice: { kind: "preset" as const, preset: "Kore" } }]) expect(characterHash(draft(over))).not.toBe(h);
+    for (const over of [{ name: "王阿姨" }, { personality: "严肃" }, { body: T2 }, { voice: { kind: "preset" as const, preset: "Kore" } }]) expect(characterHash(draft(over))).not.toBe(h);
     expect(bindingState({ state: "ready", contentHash: h }, h)).toBe("ready");
     expect(bindingState({ state: "ready", contentHash: "old" }, h)).toBe("stale");
     expect(bindingState(null, h)).toBe("missing");
@@ -69,43 +69,40 @@ describe("builds in Flow follow the character's content", () => {
 
 describe("@mentions in the prompt", () => {
   const chars = [
-    { id: "c1", name: "Bà Tư" },
-    { id: "c2", name: "Bà Tư Hai" },
-    { id: "c3", name: "Minh" },
+    { id: "c1", name: "林阿姨" },
+    { id: "c2", name: "林阿姨家" },
+    { id: "c3", name: "Alex" },
   ];
   it("attaches the character and sends the name without @, longest name first", () => {
-    expect(parseMentions("@Bà Tư Hai bưng phở cho @minh.", chars)).toEqual({ text: "Bà Tư Hai bưng phở cho minh.", ids: ["c2", "c3"] });
-    expect(parseMentions("@bà tư cười", chars)).toEqual({ text: "bà tư cười", ids: ["c1"] });
+    expect(parseMentions("@林阿姨家 给 @alex 端面。", chars)).toEqual({ text: "林阿姨家 给 alex 端面。", ids: ["c2", "c3"] });
+    expect(parseMentions("@林阿姨 微笑着", chars)).toEqual({ text: "林阿姨 微笑着", ids: ["c1"] });
   });
   it("leaves e-mails, unknown names and partial words alone", () => {
-    expect(parseMentions("mail a@Minh.vn và @Lan, @Minhh", chars)).toEqual({ text: "mail a@Minh.vn và @Lan, @Minhh", ids: [] });
+    expect(parseMentions("mail a@Alex.cn 和 @小兰, @Alexx", chars)).toEqual({ text: "mail a@Alex.cn 和 @小兰, @Alexx", ids: [] });
   });
   it("splits the prompt into text and Flow mentions in place (the driver types them in this order)", () => {
-    expect(promptSegments("@Bà Tư Hai bưng phở cho @minh.", chars)).toEqual([
-      { kind: "character", id: "c2", name: "Bà Tư Hai" },
-      { kind: "text", text: " bưng phở cho " },
-      { kind: "character", id: "c3", name: "Minh" },
-      { kind: "text", text: "." },
+    expect(promptSegments("@林阿姨家 给 @alex 端面。", chars)).toEqual([
+      { kind: "character", id: "c2", name: "林阿姨家" },
+      { kind: "text", text: " 给 " },
+      { kind: "character", id: "c3", name: "Alex" },
+      { kind: "text", text: " 端面。" },
     ]);
-    expect(promptSegments("mail a@Minh.vn", chars)).toEqual([{ kind: "text", text: "mail a@Minh.vn" }]);
+    expect(promptSegments("mail a@Alex.cn", chars)).toEqual([{ kind: "text", text: "mail a@Alex.cn" }]);
   });
 });
 
-describe("AC-LIB-01: searching prompts in Vietnamese", () => {
-  const phoBowl = "@Bà Tư bưng tô phở nóng";
-  const rainyStreet = "Thuyền giấy trôi trên phố mưa";
-  it("a query with accents matches only those accents", () => {
-    expect(textMatches(phoBowl, "phở")).toBe(true);
-    expect(textMatches(rainyStreet, "phở")).toBe(false);
+describe("AC-LIB-01: searching prompts in Chinese and English", () => {
+  const noodleBowl = "@林阿姨 端着热腾腾的拉面";
+  const rainyStreet = "纸船顺着雨夜江南古镇漂流";
+  it("matches Chinese substrings accurately", () => {
+    expect(textMatches(noodleBowl, "拉面")).toBe(true);
+    expect(textMatches(rainyStreet, "拉面")).toBe(false);
+    expect(textMatches(rainyStreet, "江南古镇")).toBe(true);
   });
-  it("a query without accents matches any accents", () => {
-    expect(textMatches(phoBowl, "pho")).toBe(true);
-    expect(textMatches(rainyStreet, "pho")).toBe(true);
-    expect(textMatches("Đèn lồng Hội An", "den long")).toBe(true);
-  });
-  it("is case-insensitive and treats an empty query as no filter", () => {
-    expect(textMatches(phoBowl, "BÀ TƯ")).toBe(true);
-    expect(textMatches(phoBowl, "  ")).toBe(true);
+  it("supports accent-insensitive Latin matching and case-insensitivity", () => {
+    expect(textMatches("Caf\u00e9 Latte in Paris", "cafe")).toBe(true);
+    expect(textMatches("Caf\u00e9 Latte in Paris", "LATTE")).toBe(true);
+    expect(textMatches(noodleBowl, "  ")).toBe(true);
   });
 });
 

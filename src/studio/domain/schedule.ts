@@ -105,14 +105,14 @@ export function planSchedule(jobs: readonly QueueJob[], profiles: readonly Queue
 
   for (const j of jobs) {
     if (j.notBefore !== null && j.notBefore > now) {
-      plan.waiting[j.id] = `Thử lại lúc ${clock(j.notBefore)}`;
+      plan.waiting[j.id] = `将于 ${clock(j.notBefore)} 重试`;
       continue;
     }
     const cap = j.owner ? opts.ownerCaps?.[j.owner] : undefined;
     if (cap && cap.cap > 0) {
       const spent = cap.spent + (ownerSpent.get(j.owner!) ?? 0);
       if (spent + j.estimate > cap.cap) {
-        plan.waiting[j.id] = `Khoá API “${cap.name}” đã dùng ${spent}/${cap.cap} credit hôm nay — việc này cần ${j.estimate}`;
+        plan.waiting[j.id] = `API 密钥“${cap.name}”今日已用 ${spent}/${cap.cap} 积分 — 此任务需要 ${j.estimate} 积分`;
         continue;
       }
     }
@@ -121,7 +121,7 @@ export function planSchedule(jobs: readonly QueueJob[], profiles: readonly Queue
     const candidates = ids.map((id) => byId.get(id)).filter((p): p is QueueProfile => !!p);
     if (!candidates.length) {
       // A pinned job loses its profile id when that profile is deleted (the store clears it): still say which one went.
-      plan.fail.push({ jobId: j.id, error: j.pinned ? (j.pinReason === "source" ? "Hồ sơ gốc đã bị xoá" : "Hồ sơ của việc này đã bị xoá") : "Không còn hồ sơ nào trong nhóm đã chọn" });
+      plan.fail.push({ jobId: j.id, error: j.pinned ? (j.pinReason === "source" ? "原配置文件已被删除" : "此任务的配置文件已被删除") : "所选分组中已无可用配置文件" });
       continue;
     }
     const why = (p: QueueProfile): Why | null => {
@@ -138,7 +138,7 @@ export function planSchedule(jobs: readonly QueueJob[], profiles: readonly Queue
       continue;
     }
     if (slots <= 0) {
-      plan.waiting[j.id] = `Đã đủ ${opts.maxConcurrent} hồ sơ chạy cùng lúc`;
+      plan.waiting[j.id] = `已达到 ${opts.maxConcurrent} 个配置文件同时运行的上限`;
       continue;
     }
     const chosen = rankForJob(eligible, j.characters ?? [])[0]!;
@@ -153,22 +153,22 @@ export function planSchedule(jobs: readonly QueueJob[], profiles: readonly Queue
 function pinnedReason(j: QueueJob, p: QueueProfile, w: Why, dailyCap: number): string {
   switch (w) {
     case "busy":
-      return j.pinReason === "source" ? `Chờ hồ sơ ${p.name} (video gốc ở đó)` : `Chờ hồ sơ ${p.name}`;
+      return j.pinReason === "source" ? `等待配置文件 ${p.name}（原视频位于此处）` : `等待配置文件 ${p.name}`;
     case "blocked":
-      return `Hồ sơ ${p.name}: ${p.blocked}`;
+      return `配置文件 ${p.name}：${p.blocked}`;
     case "daily":
-      return `Hồ sơ ${p.name} đã dùng ${p.spentToday}/${dailyCap} credit hôm nay — việc này cần ${j.estimate}`;
+      return `配置文件 ${p.name} 今日已用 ${p.spentToday}/${dailyCap} 积分 — 此任务需要 ${j.estimate} 积分`;
     case "credits":
-      return `Hồ sơ ${p.name} còn ${p.credits} credit, việc này cần ${j.estimate}`;
+      return `配置文件 ${p.name} 剩余 ${p.credits} 积分，此任务需要 ${j.estimate} 积分`;
   }
 }
 
 function poolReason(j: QueueJob, reasons: readonly (readonly [QueueProfile, Why | null])[], dailyCap: number): string {
   const kinds = new Set(reasons.map(([, w]) => w));
-  if (kinds.size === 1 && kinds.has("credits")) return `Không hồ sơ nào đủ credit (cần ${j.estimate})`;
-  if (kinds.size === 1 && kinds.has("daily")) return `Mọi hồ sơ đã chạm trần ${dailyCap} credit/ngày — việc này cần ${j.estimate}`;
-  if (![...kinds].some((k) => k === "busy" || k === "blocked")) return `Không hồ sơ nào đủ credit hoặc còn trần ngày (cần ${j.estimate})`;
-  if (kinds.has("busy")) return "Chờ hồ sơ rảnh";
+  if (kinds.size === 1 && kinds.has("credits")) return `没有配置文件有足够积分（需要 ${j.estimate} 积分）`;
+  if (kinds.size === 1 && kinds.has("daily")) return `所有配置文件均已达到每日 ${dailyCap} 积分上限 — 此任务需要 ${j.estimate} 积分`;
+  if (![...kinds].some((k) => k === "busy" || k === "blocked")) return `没有配置文件有足够积分或剩余每日额度（需要 ${j.estimate} 积分）`;
+  if (kinds.has("busy")) return "等待空闲配置文件";
   const first = reasons.find(([, w]) => w === "blocked")![0];
-  return reasons.length === 1 ? `Hồ sơ ${first.name}: ${first.blocked}` : `Chưa có hồ sơ nào sẵn sàng (${first.name}: ${first.blocked})`;
+  return reasons.length === 1 ? `配置文件 ${first.name}：${first.blocked}` : `暂无可用配置文件（${first.name}：${first.blocked}）`;
 }

@@ -26,8 +26,8 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
   const live = all.filter((p) => p.chrome.state === "running").length;
 
   const list = useMemo(() => {
-    const needle = q.trim().toLocaleLowerCase("vi");
-    return all.filter((p) => matches(p, filter) && (!needle || p.name.toLocaleLowerCase("vi").includes(needle) || p.note.toLocaleLowerCase("vi").includes(needle)));
+    const needle = q.trim().toLocaleLowerCase();
+    return all.filter((p) => matches(p, filter) && (!needle || p.name.toLocaleLowerCase().includes(needle) || p.note.toLocaleLowerCase().includes(needle)));
   }, [all, filter, q]);
 
   const startAll = () =>
@@ -35,7 +35,7 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
       const room = Math.max(0, snap.settings.maxRunning - all.filter((p) => p.chrome.state === "running" || p.chrome.state === "starting").length);
       const targets = all.filter((p) => canStart(p.chrome.state) && p.chrome.state !== "error").slice(0, room);
       if (!targets.length) {
-        toast({ tone: "info", title: room ? t("Không còn hồ sơ nào đang tắt", "No closed profiles left to open") : t(`Đã đạt giới hạn ${snap.settings.maxRunning} Chrome cùng lúc`, `Reached the limit of ${snap.settings.maxRunning} Chrome at once`) });
+        toast({ tone: "info", title: room ? t("没有已关闭的配置文件可启动", "No closed profiles left to open") : t(`已达到同时运行 ${snap.settings.maxRunning} 个 Chrome 的上限`, `Reached the limit of ${snap.settings.maxRunning} Chrome at once`) });
         return;
       }
       // Sequential with a small gap: launching many Chrome at once spikes CPU/RAM on a 4-vCPU machine.
@@ -44,18 +44,18 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
       const opened = targets.length - failed;
       toast(
         failed
-          ? { tone: opened ? "info" : "bad", title: t(`Đã mở ${opened}/${targets.length} Chrome · ${failed} chưa mở được`, `Opened ${opened} of ${targets.length} Chrome · ${failed} failed`), body: t("Xem thẻ có trạng thái lỗi để biết lý do.", "See the cards marked with an error for the reason.") }
-          : { tone: "ok", title: t(`Đã mở ${opened} Chrome`, `Opened ${opened} Chrome`) },
+          ? { tone: opened ? "info" : "bad", title: t(`已打开 ${opened}/${targets.length} 个 Chrome · ${failed} 个启动失败`, `Opened ${opened} of ${targets.length} Chrome · ${failed} failed`), body: t("查看标记错误的卡片以了解原因。", "See the cards marked with an error for the reason.") }
+          : { tone: "ok", title: t(`已打开 ${opened} 个 Chrome`, `Opened ${opened} Chrome`) },
         failed ? 8000 : undefined,
       );
     });
-  const stopAll = () => run("bulk", async () => Promise.all(all.filter((p) => p.chrome.state === "running").map((p) => api.stopChrome(p.id))), t("Đã đóng mọi Chrome", "Closed every Chrome"));
+  const stopAll = () => run("bulk", async () => Promise.all(all.filter((p) => p.chrome.state === "running").map((p) => api.stopChrome(p.id))), t("已关闭所有 Chrome", "Closed every Chrome"));
   const checkAll = () =>
     run("bulk", async () => {
       const withProxy = all.filter((p) => p.proxy);
       const results = await Promise.all(withProxy.map((p) => api.checkProxy({ profileId: p.id }).catch(() => null)));
       const bad = results.filter((r) => !r?.ok).length;
-      toast({ tone: bad ? "bad" : "ok", title: bad ? t(`${bad}/${withProxy.length} proxy đang lỗi`, `${bad} of ${withProxy.length} proxies failing`) : t(`${withProxy.length} proxy đều ổn`, `All ${withProxy.length} proxies OK`) });
+      toast({ tone: bad ? "bad" : "ok", title: bad ? t(`${bad}/${withProxy.length} 个代理异常`, `${bad} of ${withProxy.length} proxies failing`) : t(`全部 ${withProxy.length} 个代理均正常`, `All ${withProxy.length} proxies OK`) });
     });
 
   const counts: Record<Filter, number> = { all: all.length, live: all.filter((p) => matches(p, "live")).length, signin: all.filter((p) => matches(p, "signin")).length, problem: all.filter((p) => matches(p, "problem")).length };
@@ -64,28 +64,28 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
     <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-6 px-8 pb-12 pt-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{t("Hồ sơ", "Profiles")}</h1>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{t("配置文件", "Profiles")}</h1>
           <p className="mt-1 text-sm text-ink-2">
-            {all.length} {t("hồ sơ ·", "profiles ·")} {live} {t("đang mở Chrome · mỗi hồ sơ một proxy riêng", "with Chrome open · each profile has its own proxy")}
+            {t(`${all.length} 个配置文件 · ${live} 个 Chrome 运行中 · 每个配置文件独立代理`, `${all.length} profiles · ${live} with Chrome open · each profile has its own proxy`)}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Menu
-            label={t("Thao tác hàng loạt", "Bulk actions")}
+            label={t("批量操作", "Bulk actions")}
             trigger={(triggerProps) => (
               <Button variant="secondary" loading={busy === "bulk"} icon={<ChevronDown className="size-4" />} {...triggerProps}>
-                {t("Hàng loạt", "Bulk")}
+                {t("批量操作", "Bulk")}
               </Button>
             )}
             items={[
-              { label: t("Thêm nhiều hồ sơ từ danh sách proxy", "Add many profiles from a proxy list"), icon: <ListPlus className="size-4" />, onSelect: onBulkAdd },
-              { label: t(`Mở các hồ sơ đang tắt (tối đa ${snap.settings.maxRunning})`, `Open closed profiles (up to ${snap.settings.maxRunning})`), icon: <Play className="size-4" />, onSelect: () => void startAll() },
-              { label: t("Đóng mọi Chrome", "Close every Chrome"), icon: <Power className="size-4" />, onSelect: () => void stopAll(), disabled: live === 0 },
-              { label: t("Kiểm mọi proxy", "Check every proxy"), icon: <ShieldCheck className="size-4" />, onSelect: () => void checkAll() },
+              { label: t("从代理列表批量添加配置文件", "Add many profiles from a proxy list"), icon: <ListPlus className="size-4" />, onSelect: onBulkAdd },
+              { label: t(`打开已关闭的配置文件（最多 ${snap.settings.maxRunning} 个）`, `Open closed profiles (up to ${snap.settings.maxRunning})`), icon: <Play className="size-4" />, onSelect: () => void startAll() },
+              { label: t("关闭所有 Chrome", "Close every Chrome"), icon: <Power className="size-4" />, onSelect: () => void stopAll(), disabled: live === 0 },
+              { label: t("检查所有代理", "Check every proxy"), icon: <ShieldCheck className="size-4" />, onSelect: () => void checkAll() },
             ]}
           />
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={onAdd} aria-keyshortcuts="Control+N" title="Ctrl+N">
-            {t("Thêm hồ sơ", "Add profile")}
+            {t("添加配置文件", "Add profile")}
           </Button>
         </div>
       </header>
@@ -93,20 +93,20 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
       {all.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label={t("Lọc hồ sơ", "Filter profiles")}
+            label={t("筛选配置文件", "Filter profiles")}
             value={filter}
             onChange={setFilter}
             options={[
-              { value: "all", label: t("Tất cả", "All"), count: counts.all },
-              { value: "live", label: t("Đang mở", "Open"), count: counts.live },
-              { value: "signin", label: t("Cần đăng nhập", "Needs sign-in"), count: counts.signin },
-              { value: "problem", label: t("Có lỗi", "Has errors"), count: counts.problem },
+              { value: "all", label: t("全部", "All"), count: counts.all },
+              { value: "live", label: t("已打开", "Open"), count: counts.live },
+              { value: "signin", label: t("需要登录", "Needs sign-in"), count: counts.signin },
+              { value: "problem", label: t("有错误", "Has errors"), count: counts.problem },
             ]}
           />
           <label className="relative w-full max-w-[300px]">
-            <span className="sr-only">{t("Tìm hồ sơ", "Search profiles")}</span>
+            <span className="sr-only">{t("搜索配置文件", "Search profiles")}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-            <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Tìm theo tên hoặc ghi chú", "Search by name or note")} className="h-10 rounded-full pl-10" />
+            <TextInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("按名称或备注搜索", "Search by name or note")} className="h-10 rounded-full pl-10" />
           </label>
         </div>
       )}
@@ -115,10 +115,10 @@ export function ProfilesScreen({ snap, onAdd, onBulkAdd, onEdit, onDelete, onVie
         <EmptyProfiles onAdd={onAdd} onBulkAdd={onBulkAdd} />
       ) : list.length === 0 ? (
         <div className="glass-card rounded-panel px-6 py-14 text-center">
-          <p className="text-base font-medium text-ink">{t("Không có hồ sơ khớp", "No matching profiles")}</p>
-          <p className="mt-1 text-sm text-ink-2">{t("Thử bộ lọc khác hoặc xoá ô tìm kiếm.", "Try a different filter or clear the search box.")}</p>
+          <p className="text-base font-medium text-ink">{t("没有匹配的配置文件", "No matching profiles")}</p>
+          <p className="mt-1 text-sm text-ink-2">{t("试试其他筛选条件或清空搜索框。", "Try a different filter or clear the search box.")}</p>
           <Button className="mt-4" size="sm" variant="secondary" onClick={() => (setFilter("all"), setQ(""))}>
-            {t("Xem tất cả", "Show all")}
+            {t("显示全部", "Show all")}
           </Button>
         </div>
       ) : (
@@ -143,16 +143,16 @@ function EmptyProfiles({ onAdd, onBulkAdd }: { onAdd: () => void; onBulkAdd: () 
           </span>
         ))}
       </div>
-      <h2 className="mt-6 text-xl font-semibold tracking-tight text-ink">{t("Thêm hồ sơ Google đầu tiên", "Add your first Google profile")}</h2>
+      <h2 className="mt-6 text-xl font-semibold tracking-tight text-ink">{t("添加你的第一个 Google 配置文件", "Add your first Google profile")}</h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-2">
-        {t("Mỗi hồ sơ là một Chrome riêng với proxy riêng. Anh tự đăng nhập Google lần đầu trong cửa sổ đó — app không lưu mật khẩu Google.", "Each profile is its own Chrome with its own proxy. You sign in to Google yourself the first time, in that window — the app never stores your Google password.")}
+        {t("每个配置文件都是独立的 Chrome 实例与独立代理。首次使用时由你在该窗口中亲自登录 Google — 应用绝不保存你的 Google 密码。", "Each profile is its own Chrome with its own proxy. You sign in to Google yourself the first time, in that window — the app never stores your Google password.")}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={onAdd}>
-          {t("Thêm hồ sơ", "Add profile")}
+          {t("添加配置文件", "Add profile")}
         </Button>
         <Button variant="secondary" icon={<ListPlus className="size-4" />} onClick={onBulkAdd}>
-          {t("Thêm nhiều từ danh sách proxy", "Add many from a proxy list")}
+          {t("从代理列表批量添加", "Add many from a proxy list")}
         </Button>
       </div>
     </div>

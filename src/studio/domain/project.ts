@@ -4,7 +4,7 @@
  * number of app-made items. The app only ever touches projects recorded in its own `flow_projects` table.
  */
 
-export const STORE_PROJECT_TITLE = "Flow Studio · Kho";
+export const STORE_PROJECT_TITLE = "Flow Studio · 资源库";
 
 /**
  * The title the store project carries in Flow: the base name plus the start of its Flow id. Flow's "@" picker

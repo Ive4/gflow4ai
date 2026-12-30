@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: User guide
     url: https://gflow4ai.andrewbabo.com/docs
-    about: Step-by-step articles with screenshots, in English and Vietnamese.
+    about: Step-by-step articles with screenshots, in English and Simplified Chinese.
   - name: Troubleshooting
     url: https://gflow4ai.andrewbabo.com/docs/troubleshooting
     about: The most common problems and how to fix them without spending credits twice.

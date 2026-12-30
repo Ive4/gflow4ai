@@ -23,7 +23,6 @@ export const fmtDuration = (ms: number | null | undefined) => {
 
 /** The picture of an output: image, sample still, or the real video (plays on hover). */
 export function Media({ output: o, className, fit = "cover", onMissing }: { output: JobOutput; className?: string | undefined; fit?: "cover" | "contain"; onMissing?: (() => void) | undefined }) {
-  const t = useStudioText();
   const ref = useRef<HTMLVideoElement>(null);
   const cls = cx("size-full", fit === "cover" ? "object-cover" : "object-contain", className);
   if (o.kind === "image" || o.poster) return <img src={o.poster ?? o.url} alt="" loading="lazy" decoding="async" className={cls} onError={onMissing} />;
@@ -43,7 +42,7 @@ export function Media({ output: o, className, fit = "cover", onMissing }: { outp
   );
 }
 
-/** A tile's picture, or "Tệp không còn trên máy" when the file is gone (the lightbox offers "Tải lại từ Flow"). */
+/** A tile's picture, or "本机已无此文件" when the file is gone (the lightbox offers "从 Flow 重新下载"). */
 export function SafeMedia({ output, className }: { output: JobOutput; className?: string | undefined }) {
   const t = useStudioText();
   const [missingUrl, setMissingUrl] = useState<string | null>(null);
@@ -51,7 +50,7 @@ export function SafeMedia({ output, className }: { output: JobOutput; className?
     return (
       <span className="flex size-full min-h-32 flex-col items-center justify-center gap-1 px-3 text-center text-[12px] text-ink-2">
         {output.kind === "video" ? <Film className="size-5" aria-hidden /> : <ImageIcon className="size-5" aria-hidden />}
-        {t("Tệp không còn trên máy", "File no longer on your computer")}
+        {t("本机已无此文件", "File no longer on your computer")}
       </span>
     );
   return <Media output={output} className={className} onMissing={() => setMissingUrl(output.url)} />;
@@ -85,11 +84,11 @@ export function OutputTile({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className={cx("group relative w-full overflow-hidden rounded-tile bg-canvas-deep", aspectClass)}>
-        <button type="button" className="block size-full" onClick={onOpen} aria-label={t(`Xem lớn kết quả ${output.index + 1}: ${job.spec.prompt.slice(0, 60)}`, `View result ${output.index + 1}: ${job.spec.prompt.slice(0, 60)}`)}>
+        <button type="button" className="block size-full" onClick={onOpen} aria-label={t(`查看成品 ${output.index + 1}：${job.spec.prompt.slice(0, 60)}`, `View result ${output.index + 1}: ${job.spec.prompt.slice(0, 60)}`)}>
           {missing ? (
             <span className="flex size-full flex-col items-center justify-center gap-1 text-[12px] text-ink-2">
               {output.kind === "video" ? <Film className="size-5" aria-hidden /> : <ImageIcon className="size-5" aria-hidden />}
-              {t("Tệp không còn trên máy", "File no longer on your computer")}
+              {t("本机已无此文件", "File no longer on your computer")}
             </span>
           ) : (
             <Media output={output} className="transition-transform duration-300 group-hover:scale-[1.015]" onMissing={() => setMissingUrl(output.url)} />
@@ -105,19 +104,19 @@ export function OutputTile({
         {dur && <span className="tabular pointer-events-none absolute bottom-2 right-2 rounded-full bg-ink/60 px-2 py-0.5 text-[11px] font-semibold text-on-ink">{dur}</span>}
         {output.logo?.state === "pending" && (
           <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-ink/60 px-2 py-0.5 text-[11px] font-semibold text-on-ink" role="status">
-            {t("Đang xoá logo…", "Removing logo…")}
+            {t("正在去除水印…", "Removing logo…")}
           </span>
         )}
         {output.variant && output.variant !== "original" && (
           <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-ink/60 px-2 py-0.5 text-[11px] font-semibold text-on-ink">
-            {output.variant === "extended" ? t("Đã kéo dài", "Extended") : output.variant === "edited" ? t("Đã sửa", "Edited") : output.variant}
+            {output.variant === "extended" ? t("已延长", "Extended") : output.variant === "edited" ? t("已编辑", "Edited") : output.variant}
           </span>
         )}
         <button
           type="button"
           aria-pressed={!!output.favorite}
-          aria-label={output.favorite ? t("Bỏ yêu thích", "Remove from favorites") : t("Yêu thích", "Favorites")}
-          title={output.favorite ? t("Bỏ yêu thích", "Remove from favorites") : t("Yêu thích", "Favorites")}
+          aria-label={output.favorite ? t("取消收藏", "Remove from favorites") : t("收藏", "Favorites")}
+          title={output.favorite ? t("取消收藏", "Remove from favorites") : t("收藏", "Favorites")}
           onClick={() => onFavorite(!output.favorite)}
           className={cx(
             "absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/85 shadow-sm transition-opacity focus-visible:opacity-100",
@@ -142,10 +141,10 @@ export function OutputTile({
         ))}
         {rest.length > 0 && (
           <Menu
-            label={t("Thao tác khác", "More actions")}
+            label={t("更多操作", "More actions")}
             items={rest.map((a) => ({ label: t(a.label), icon: ACTION_ICON[a.id], onSelect: () => onAction(a.id) }))}
             trigger={(p) => (
-              <button type="button" {...p} aria-label={t("Thao tác khác", "More actions")} title={t("Thao tác khác", "More actions")} className="inline-flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5 hover:text-ink">
+              <button type="button" {...p} aria-label={t("更多操作", "More actions")} title={t("更多操作", "More actions")} className="inline-flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5 hover:text-ink">
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>
             )}

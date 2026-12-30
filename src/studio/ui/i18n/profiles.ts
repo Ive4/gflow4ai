@@ -2,138 +2,137 @@ import type { Pattern } from "./types";
 
 /**
  * Text produced by profile, proxy, network, identity, bulk-add and time-format rules (src/studio/domain) and by
- * shared UI helpers that throw errors. UI copy itself uses t(vi, en) and is not repeated here.
+ * shared UI helpers that throw errors. UI copy itself uses t(zh, en) and is not repeated here.
  */
 export const EXACT: Record<string, string> = {
-  "Ánh sao": "Starlight",
+  "星光": "Starlight",
   // domain/profile.ts — validation
-  "Đặt tên cho hồ sơ": "Give the profile a name",
-  "Tên có ký tự không hợp lệ": "The name has characters that aren't allowed",
-  "Đã có hồ sơ cùng tên": "A profile with this name already exists",
-  "Chọn một hình đại diện": "Choose an avatar",
+  "请输入配置文件名称": "Give the profile a name",
+  "名称包含不允许的字符": "The name has characters that aren't allowed",
+  "已存在同名配置文件": "A profile with this name already exists",
+  "请选择一个头像": "Choose an avatar",
   // domain/profile.ts — session and Chrome status
-  "Có vẻ đã đăng nhập": "Looks signed in",
-  "Cần đăng nhập Google": "Needs Google sign-in",
-  "Chưa rõ phiên": "Session unknown",
-  "Chrome thường đang mở": "Plain Chrome is open",
-  "Chrome đang mở": "Chrome is open",
-  "Đang mở Chrome": "Opening Chrome",
-  "Đang đóng": "Closing",
-  "Chrome lỗi": "Chrome error",
-  "Chrome đã tắt": "Chrome is closed",
-  "Lỗi": "Error",
-  "Proxy lỗi": "Proxy error",
-  "Đang mở…": "Opening…",
-  "Đang đăng nhập": "Signing in",
-  "Cần đăng nhập": "Needs sign-in",
-  "Đang mở": "Open",
-  "Chrome nghỉ · Flow đang làm": "Chrome resting · Flow working",
-  "Sẵn sàng": "Ready",
-  "Đã tắt": "Closed",
+  "可能已登录": "Looks signed in",
+  "需要登录 Google": "Needs Google sign-in",
+  "会话状态未知": "Session unknown",
+  "普通 Chrome 已打开": "Plain Chrome is open",
+  "Chrome 已打开": "Chrome is open",
+  "正在打开 Chrome": "Opening Chrome",
+  "正在关闭": "Closing",
+  "Chrome 出错": "Chrome error",
+  "Chrome 已关闭": "Chrome is closed",
+  "出错": "Error",
+  "代理出错": "Proxy error",
+  "正在打开…": "Opening…",
+  "正在登录": "Signing in",
+  "需要登录": "Needs sign-in",
+  "已打开": "Open",
+  "Chrome 休眠 · Flow 运行中": "Chrome resting · Flow working",
+  "就绪": "Ready",
+  "已关闭": "Closed",
   // domain/proxy.ts — parsing errors
-  "Chưa nhập proxy": "Enter a proxy",
-  "Proxy không được có khoảng trắng": "The proxy can't contain spaces",
-  "Thiếu địa chỉ proxy": "The proxy address is missing",
-  "Tên đăng nhập hoặc mật khẩu proxy bị mã hoá sai": "The proxy username or password is wrongly encoded",
-  "Thiếu tên đăng nhập proxy trước dấu @": "The proxy username before @ is missing",
-  "Cần dạng host:port, ví dụ 1.2.3.4:8080": "Use host:port, for example 1.2.3.4:8080",
-  "Cổng phải là số từ 1 đến 65535": "The port must be a number from 1 to 65535",
-  "Proxy có cả user@ và :user:pass — chỉ dùng một kiểu": "The proxy has both user@ and :user:pass — use only one form",
-  "Cần dạng host:port:user:pass": "Use host:port:user:pass",
+  "请输入代理": "Enter a proxy",
+  "代理不能包含空格": "The proxy can't contain spaces",
+  "缺少代理地址": "The proxy address is missing",
+  "代理用户名或密码编码有误": "The proxy username or password is wrongly encoded",
+  "@ 之前缺少代理用户名": "The proxy username before @ is missing",
+  "请使用 host:port 格式，例如 1.2.3.4:8080": "Use host:port, for example 1.2.3.4:8080",
+  "端口必须是 1 到 65535 之间的数字": "The port must be a number from 1 to 65535",
+  "代理同时包含 user@ 和 :user:pass — 请只使用其中一种格式": "The proxy has both user@ and :user:pass — use only one form",
+  "请使用 host:port:user:pass 格式": "Use host:port:user:pass",
   // domain/network.ts
-  "Chọn một múi giờ hợp lệ, ví dụ America/New_York": "Choose a valid time zone, for example America/New_York",
-  "Chọn một ngôn ngữ": "Choose a language",
-  "Chưa kiểm được proxy nên chưa biết múi giờ": "The proxy hasn't been checked yet, so the time zone is unknown",
-  "Chưa kiểm được proxy nên chưa biết ngôn ngữ": "The proxy hasn't been checked yet, so the language is unknown",
-  "không rõ nước": "unknown country",
-  "giờ máy": "this PC's time",
-  "Giờ của máy": "This PC's time",
-  "ngôn ngữ của Chrome": "Chrome's language",
+  "请选择有效的时区，例如 America/New_York": "Choose a valid time zone, for example America/New_York",
+  "请选择一种语言": "Choose a language",
+  "尚未检查代理，暂时无法确定时区": "The proxy hasn't been checked yet, so the time zone is unknown",
+  "尚未检查代理，暂时无法确定语言": "The proxy hasn't been checked yet, so the language is unknown",
+  "未知国家/地区": "unknown country",
+  "本机时间": "This PC's time",
+  "Chrome 默认语言": "Chrome's language",
   // domain/identity.ts
-  "Không rõ": "Unknown",
-  "Không đọc được": "Couldn't read",
-  "IP web thấy": "IP websites see",
-  "Hồ sơ không dùng proxy — đây là IP của máy.": "This profile uses no proxy — this is your PC's IP.",
-  "Trang kiểm IP không trả lời trong Chrome — thử lại sau.": "The IP check page didn't respond in Chrome — try again later.",
-  "Web thấy đúng IP của proxy.": "Websites see the proxy's IP.",
-  "IP khác lần kiểm proxy nhưng cùng nước — proxy xoay IP theo kết nối.": "A different IP than the proxy check, but the same country — the proxy rotates IPs per connection.",
-  "Web thấy IP khác IP proxy — Chrome có thể không đi qua proxy này.": "Websites see a different IP than the proxy — Chrome may not be going through this proxy.",
-  "Nước": "Country",
-  "Theo IP của máy.": "From this PC's IP.",
-  "Chưa đủ dữ liệu để so nước.": "Not enough data to compare countries.",
-  "Khớp nước lúc mở Chrome.": "Same country as when Chrome opened.",
-  "IP đã sang nước khác so với lúc mở Chrome — giờ/ngôn ngữ đang theo nước cũ. Đóng rồi mở lại Chrome.":
+  "未知": "Unknown",
+  "无法读取": "Couldn't read",
+  "网站看到的 IP": "IP websites see",
+  "此配置文件未使用代理 — 这是本机 IP。": "This profile uses no proxy — this is your PC's IP.",
+  "IP 检测页在 Chrome 中未响应 — 请稍后重试。": "The IP check page didn't respond in Chrome — try again later.",
+  "网站看到的正是代理 IP。": "Websites see the proxy's IP.",
+  "IP 与代理检查时不同，但属于同一国家/地区 — 代理会按连接轮换 IP。": "A different IP than the proxy check, but the same country — the proxy rotates IPs per connection.",
+  "网站看到的 IP 与代理 IP 不同 — Chrome 可能未走此代理。": "Websites see a different IP than the proxy — Chrome may not be going through this proxy.",
+  "国家/地区": "Country",
+  "根据本机 IP 判断。": "From this PC's IP.",
+  "数据不足，无法比对国家/地区。": "Not enough data to compare countries.",
+  "与打开 Chrome 时的国家/地区一致。": "Same country as when Chrome opened.",
+  "IP 所属国家/地区已与打开 Chrome 时不同 — 时间和语言仍沿用旧地区。请关闭后重新打开 Chrome。":
     "The IP moved to another country since Chrome opened — time and language still follow the old one. Close and reopen Chrome.",
-  "Múi giờ": "Time zone",
-  "Hồ sơ để giờ theo máy.": "The profile uses this PC's time.",
-  "Trang thấy đúng giờ của hồ sơ.": "Websites see the profile's time.",
-  "Trang thấy giờ khác giờ hồ sơ — đóng rồi mở lại Chrome.": "Websites see a different time than the profile — close and reopen Chrome.",
-  "Ngôn ngữ": "Language",
-  "Hồ sơ để ngôn ngữ theo Chrome.": "The profile keeps Chrome's language.",
-  "Trang thấy đúng ngôn ngữ của hồ sơ.": "Websites see the profile's language.",
-  "Ngôn ngữ trang khác hồ sơ — đóng rồi mở lại Chrome.": "The page language differs from the profile — close and reopen Chrome.",
-  "Không thử được": "Couldn't test",
-  "Trình duyệt không chạy được bài thử WebRTC.": "The browser couldn't run the WebRTC test.",
-  "Không lộ địa chỉ": "No address exposed",
-  "Không dùng proxy — WebRTC thấy mạng của máy.": "No proxy — WebRTC sees this PC's network.",
-  "WebRTC không để lộ IP ngoài proxy.": "WebRTC exposes no IP outside the proxy.",
-  "WebRTC để lộ địa chỉ ngoài proxy — đóng rồi mở lại Chrome để áp chính sách WebRTC.":
+  "时区": "Time zone",
+  "此配置文件使用本机时间。": "The profile uses this PC's time.",
+  "网站看到的正是此配置文件的时区。": "Websites see the profile's time.",
+  "网站看到的时区与配置文件不一致 — 请关闭后重新打开 Chrome。": "Websites see a different time than the profile — close and reopen Chrome.",
+  "语言": "Language",
+  "此配置文件沿用 Chrome 默认语言。": "The profile keeps Chrome's language.",
+  "网站看到的正是此配置文件的语言。": "Websites see the profile's language.",
+  "页面语言与配置文件不一致 — 请关闭后重新打开 Chrome。": "The page language differs from the profile — close and reopen Chrome.",
+  "无法测试": "Couldn't test",
+  "浏览器无法运行 WebRTC 测试。": "The browser couldn't run the WebRTC test.",
+  "未暴露地址": "No address exposed",
+  "未使用代理 — WebRTC 可看到本机网络。": "No proxy — WebRTC sees this PC's network.",
+  "WebRTC 未暴露代理之外的 IP。": "WebRTC exposes no IP outside the proxy.",
+  "WebRTC 暴露了代理之外的地址 — 请关闭后重新打开 Chrome 以应用 WebRTC 策略。":
     "WebRTC exposes an address outside the proxy — close and reopen Chrome to apply the WebRTC policy.",
-  "Web thấy đúng IP, nước, giờ và ngôn ngữ của hồ sơ.": "Websites see the profile's IP, country, time and language.",
-  "Hồ sơ không dùng proxy — web thấy mạng của máy.": "This profile uses no proxy — websites see this PC's network.",
+  "网站看到的 IP、国家/地区、时区和语言均与配置文件一致。": "Websites see the profile's IP, country, time and language.",
+  "此配置文件未使用代理 — 网站看到的是本机网络。": "This profile uses no proxy — websites see this PC's network.",
   // domain/bulk.ts
-  "Tài khoản": "Account",
-  "Không proxy · IP máy": "No proxy · this PC's IP",
-  "Trùng proxy với dòng phía trên": "Same proxy as a row above",
+  "账号": "Account",
+  "无代理 · 本机 IP": "No proxy · this PC's IP",
+  "与上方某行代理重复": "Same proxy as a row above",
   // domain/format.ts
-  "chưa có": "never",
-  "vừa xong": "just now",
+  "暂无": "never",
+  "刚刚": "just now",
   // context.tsx
-  "Có lỗi không rõ — thử lại sau": "Something went wrong — try again later",
-  "Chưa làm được": "Couldn't do that",
+  "发生未知错误 — 请稍后重试": "Something went wrong — try again later",
+  "操作失败": "Couldn't do that",
   // ui/captureFrame.ts
-  "Không lấy được ảnh khung hình": "Couldn't capture the frame",
-  "Máy không vẽ được khung hình": "This PC couldn't draw the frame",
-  "Video tải quá lâu — thử lại": "The video took too long to load — try again",
-  "Không mở được video để lấy khung cuối": "Couldn't open the video to take its last frame",
-  "Video không có hình": "The video has no picture",
-  "Không mở được ảnh": "Couldn't open the image",
+  "无法截取画面帧": "Couldn't capture the frame",
+  "此电脑无法绘制画面帧": "This PC couldn't draw the frame",
+  "视频加载超时 — 请重试": "The video took too long to load — try again",
+  "无法打开视频以获取最后一帧": "Couldn't open the video to take its last frame",
+  "视频没有画面": "The video has no picture",
+  "无法打开图片": "Couldn't open the image",
   // ui/copyText.ts
-  "Không sao chép được — chọn chữ rồi bấm Ctrl+C": "Couldn't copy — select the text and press Ctrl+C",
+  "无法复制 — 请选中文字后按 Ctrl+C": "Couldn't copy — select the text and press Ctrl+C",
   // ui/Avatar.tsx — avatar names
-  "Bảng clap": "Clapperboard",
-  "Máy quay": "Camera",
-  "Cuộn phim": "Film reel",
-  "Ngôi sao": "Star",
-  "Trăng": "Moon",
-  "Nút phát": "Play button",
-  "Vé xem phim": "Movie ticket",
-  "Mây": "Cloud",
+  "场记板": "Clapperboard",
+  "摄像机": "Camera",
+  "胶片卷": "Film reel",
+  "星星": "Star",
+  "月亮": "Moon",
+  "播放键": "Play button",
+  "电影票": "Movie ticket",
+  "云朵": "Cloud",
 };
 
-/** Vietnamese country and language names produced by Intl.DisplayNames(["vi"]) → English. */
+/** Simplified Chinese country and language names produced by Intl.DisplayNames(["zh-CN"]) → English. */
 let names: Map<string, string> | null = null;
 function displayNames(): Map<string, string> {
   if (names) return names;
   names = new Map();
   try {
-    const viR = new Intl.DisplayNames(["vi"], { type: "region" });
+    const zhR = new Intl.DisplayNames(["zh-CN"], { type: "region" });
     const enR = new Intl.DisplayNames(["en"], { type: "region" });
     const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     for (const a of A)
       for (const b of A) {
         const code = a + b;
-        const v = viR.of(code);
+        const z = zhR.of(code);
         const e = enR.of(code);
-        if (v && e && v !== code) names.set(v, e);
+        if (z && e && z !== code) names.set(z, e);
       }
-    const viL = new Intl.DisplayNames(["vi"], { type: "language" });
+    const zhL = new Intl.DisplayNames(["zh-CN"], { type: "language" });
     const enL = new Intl.DisplayNames(["en"], { type: "language" });
     const tags = ["en", "en-US", "en-GB", "en-AU", "en-CA", "en-IN", "vi", "vi-VN", "ja", "ja-JP", "ko", "ko-KR", "zh", "zh-TW", "zh-CN", "zh-HK", "th", "th-TH", "id", "id-ID", "ms", "ms-MY", "de", "de-DE", "fr", "fr-FR", "es", "es-ES", "es-MX", "pt", "pt-BR", "pt-PT", "it", "it-IT", "nl", "nl-NL", "ru", "ru-RU", "pl", "pl-PL", "tr", "tr-TR", "ar", "hi", "hi-IN", "fil", "fil-PH", "sv", "da", "nb", "fi", "cs", "uk", "he", "el", "hu", "ro"];
     for (const tag of tags) {
-      const v = viL.of(tag);
+      const z = zhL.of(tag);
       const e = enL.of(tag);
-      if (v && e && v !== tag) names.set(v, e);
+      if (z && e && z !== tag) names.set(z, e);
     }
   } catch {
     /* Intl without display names: leave names untranslated */
@@ -145,25 +144,25 @@ const name = (v: string) => displayNames().get(v) ?? v;
 const ago = (n: string, unit: string) => `${n} ${unit}${n === "1" ? "" : "s"} ago`;
 
 export const PATTERNS: Pattern[] = [
-  [/^Tên tối đa (\d+) ký tự$/, (n) => `Names can be at most ${n} characters`],
-  [/^Ghi chú tối đa (\d+) ký tự$/, (n) => `Notes can be at most ${n} characters`],
-  [/^Không hỗ trợ kiểu proxy "(.+)" — dùng http, https hoặc socks5$/, (s) => `Proxy type "${s}" isn't supported — use http, https or socks5`],
-  [/^Địa chỉ "(.+)" không hợp lệ$/, (h) => `The address "${h}" isn't valid`],
-  [/^Không xác định được múi giờ của IP proxy \((.+)\) — chọn múi giờ cố định trong Sửa hồ sơ$/, (w) => `Couldn't work out the proxy IP's time zone (${name(w)}) — choose a fixed time zone in Edit profile`],
-  [/^Giờ của máy \(([^)]+)\)$/, (off) => `This PC's time (${off})`],
-  [/^Giờ của máy( \([^)]+\))? · (.+)$/, (off, lang) => `This PC's time${off} · ${lang === "ngôn ngữ của Chrome" ? "Chrome's language" : name(lang)}`],
-  [/^Giờ (.+?)( \(UTC[^)]*\))? · (.+)$/, (city, off, lang) => `${city} time${off} · ${lang === "ngôn ngữ của Chrome" ? "Chrome's language" : name(lang)}`],
-  [/^Giờ (.+?)( \(UTC[^)]*\))?$/, (city, off) => `${city} time${off}`],
-  [/^Không kiểm được proxy(?:: (.+))?\.$/, (e) => (e ? `Couldn't check the proxy: ${e}.` : "Couldn't check the proxy.")],
-  [/^(\d+) địa chỉ$/, (n) => `${n} address${n === "1" ? "" : "es"}`],
-  [/^Lộ (\d+) địa chỉ: (.+)$/, (n, list) => `${n} address${n === "1" ? "" : "es"} exposed: ${list}`],
-  [/^(\d+) mục không khớp — xem từng dòng bên dưới\.$/, (n) => `${n} item${n === "1" ? "" : "s"} don't match — see each row below.`],
-  [/^Ổn, nhưng (\d+) mục cần xem lại\.$/, (n) => `OK, but ${n} item${n === "1" ? "" : "s"} need a second look.`],
-  [/^(\d+) giây trước$/, (n) => ago(n, "second")],
-  [/^(\d+) phút trước$/, (n) => ago(n, "minute")],
-  [/^(\d+) giờ trước$/, (n) => ago(n, "hour")],
-  [/^(\d+) ngày trước$/, (n) => ago(n, "day")],
+  [/^名称最多 (\d+) 个字符$/, (n) => `Names can be at most ${n} characters`],
+  [/^备注最多 (\d+) 个字符$/, (n) => `Notes can be at most ${n} characters`],
+  [/^不支持代理类型 "(.+)" — 请使用 http、https 或 socks5$/, (s) => `Proxy type "${s}" isn't supported — use http, https or socks5`],
+  [/^地址 "(.+)" 无效$/, (h) => `The address "${h}" isn't valid`],
+  [/^无法确定代理 IP 的时区（(.+)）— 请在编辑配置文件中选择固定时区$/, (w) => `Couldn't work out the proxy IP's time zone (${name(w)}) — choose a fixed time zone in Edit profile`],
+  [/^本机时间 \(([^)]+)\)$/, (off) => `This PC's time (${off})`],
+  [/^本机时间( \([^)]+\))? · (.+)$/, (off, lang) => `This PC's time${off} · ${lang === "Chrome 默认语言" ? "Chrome's language" : name(lang)}`],
+  [/^(.+?) 时间( \(UTC[^)]*\))? · (.+)$/, (city, off, lang) => `${city} time${off} · ${lang === "Chrome 默认语言" ? "Chrome's language" : name(lang)}`],
+  [/^(.+?) 时间( \(UTC[^)]*\))?$/, (city, off) => `${city} time${off}`],
+  [/^无法检查代理(?:：(.+))?。$/, (e) => (e ? `Couldn't check the proxy: ${e}.` : "Couldn't check the proxy.")],
+  [/^(\d+) 个地址$/, (n) => `${n} address${n === "1" ? "" : "es"}`],
+  [/^暴露了 (\d+) 个地址：(.+)$/, (n, list) => `${n} address${n === "1" ? "" : "es"} exposed: ${list}`],
+  [/^有 (\d+) 项不匹配 — 请查看下方明细。$/, (n) => `${n} item${n === "1" ? "" : "s"} don't match — see each row below.`],
+  [/^基本正常，但有 (\d+) 项需留意。$/, (n) => `OK, but ${n} item${n === "1" ? "" : "s"} need a second look.`],
+  [/^(\d+) 秒前$/, (n) => ago(n, "second")],
+  [/^(\d+) 分钟前$/, (n) => ago(n, "minute")],
+  [/^(\d+) 小时前$/, (n) => ago(n, "hour")],
+  [/^(\d+) 天前$/, (n) => ago(n, "day")],
 ];
 
-/** Last resort after every exact entry and pattern: Vietnamese country/language names from Intl. */
-export const FALLBACK = (vi: string): string => name(vi);
+/** Last resort after every exact entry and pattern: Simplified Chinese country/language names from Intl. */
+export const FALLBACK = (zh: string): string => name(zh);

@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in GFlow4AI does not work as expected (English or Vietnamese).
+description: Something in GFlow4AI does not work as expected (English or Chinese).
 labels: [bug]
 body:
   - type: markdown

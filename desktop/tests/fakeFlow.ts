@@ -76,7 +76,7 @@ export interface FakeOptions {
   pagePolls?: boolean;
   /** HTTP status the page's own fetch (light wait) gets; 200 = answers like Flow. */
   browserReadCode?: number;
-  /** The account's Flow remembers "Tác nhân" (agent) mode: the composer hides its settings button until it is off. */
+  /** The account's Flow remembers Agent mode: the composer hides its settings button until it is off. */
   agentMode?: boolean;
   /**
    * What Flow does with each take of the next generations, by index: "fail" reports a failed status, "drop" removes
@@ -86,7 +86,7 @@ export interface FakeOptions {
   takes?: ("ok" | "fail" | "drop" | "stall")[];
   /** Opening a project page answers with Flow's listing of what the project holds. */
   listing?: boolean;
-  /** Flow asks "Quyền sử dụng hình ảnh này" (Huỷ · Tôi đồng ý) when an image is uploaded (live 04/11/2026, one account). */
+  /** Flow asks image-usage rights (Cancel · I agree) when an image is uploaded (live 04/11/2026, one account). */
   imageRights?: boolean;
   /** Wording of that question (Flow shows it in the account's language). */
   imageRightsText?: string;
@@ -107,7 +107,7 @@ export class FakeFlow implements TabChannel {
   private bodies = new Map<string, string>();
   private focus: Focus = null;
   private overlay: Overlay = null;
-  /** "Tác nhân" chip pressed (see FakeOptions.agentMode). */
+  /** Agent chip pressed (see FakeOptions.agentMode). */
   agentOn = false;
   private prompt = "";
   private mentions: { id: string; name: string }[] = [];
@@ -159,7 +159,7 @@ export class FakeFlow implements TabChannel {
       takes: [],
       listing: false,
       imageRights: false,
-      imageRightsText: "Quyền sử dụng hình ảnh này Hãy đảm bảo rằng bạn có các quyền cần thiết",
+      imageRightsText: "使用此图片的权限：请确保你拥有使用此图片所需的必要权限",
       ...opts,
     };
     this.agentOn = this.opts.agentMode;
@@ -401,7 +401,7 @@ export class FakeFlow implements TabChannel {
       add("performance", 700, 430, () => (this.focus = "performance"));
       add("voiceAdd", 700, 460, () => {
         const c = this.currentCharacter();
-        if (c && this.voicePick) c.voice = this.voicePick.toLowerCase() + (this.sample || this.performance ? " tuỳ chỉnh" : "");
+        if (c && this.voicePick) c.voice = this.voicePick.toLowerCase() + (this.sample || this.performance ? " 自定义" : "");
         this.overlay = null;
       });
       return out;
@@ -627,7 +627,7 @@ export class FakeFlow implements TabChannel {
     this.log.push(`upload:${kind}:${path.basename(files[0] ?? "")}`);
     if (kind === "portrait") {
       const ref = this.newId("c");
-      this.projects.get(r.pid)!.characters.set(ref, { name: "Nhân vật 1", personality: "", voice: null });
+      this.projects.get(r.pid)!.characters.set(ref, { name: "角色 1", personality: "", voice: null });
       if (this.opts.characterPrice > 0) this.credits -= this.opts.characterPrice;
       this.navigate(`${ORIGIN}/project/${r.pid}/character/${ref}`);
       return;
@@ -861,8 +861,8 @@ export class FakeFlow implements TabChannel {
           ];
         if (this.overlay === "timelineMenu")
           return [
-            { ...ctl("addClip")!, text: "Thêm đoạn video", label: "Thêm đoạn video", icons: ["add"] },
-            { ...ctl("extendItem")!, text: "Mở rộng (Veo 3.1 - Lite)", label: "Mở rộng (Veo 3.1 - Lite)", icons: ["keyboard_double_arrow_right"] },
+            { ...ctl("addClip")!, text: "添加视频片段", label: "添加视频片段", icons: ["add"] },
+            { ...ctl("extendItem")!, text: "延长 (Veo 3.1 - Lite)", label: "延长 (Veo 3.1 - Lite)", icons: ["keyboard_double_arrow_right"] },
           ];
         return [];
       }
@@ -905,7 +905,7 @@ export class FakeFlow implements TabChannel {
       case "dialog": {
         if (this.overlay === "imageRights") return { open: true, text: this.opts.imageRightsText, buttons: [ctl("imgRightsCancel"), { ...ctl("imgRightsAgree")!, primary: true }] };
         if (this.overlay !== "rights") return { open: false, text: "", buttons: [] };
-        return { open: true, text: "Quyền sử dụng video này", buttons: [ctl("rightsCancel"), ctl("rightsForever"), ctl("rightsAgree")] };
+        return { open: true, text: "使用此视频的权限", buttons: [ctl("rightsCancel"), ctl("rightsForever"), ctl("rightsAgree")] };
       }
       case "focus":
         return { editable: this.focus !== null, value: this.focus ? this.focusedValue() : "" };

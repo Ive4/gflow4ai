@@ -10,7 +10,7 @@ import { EDIT_VIDEO_MAX_BYTES, IMAGE_UPLOAD_MAX_BYTES } from "../../../../src/st
 import { bodyToFile, readBody, sendFile, sendJson } from "./http";
 import { isImageMime, isVideoMime, videoExt, type ApiOps, type Caller } from "./ops";
 import { ApiProblem, invalid } from "./problem";
-import { CharacterBody, CharacterPatch, EmptyBody, JobBody, PromptBody, zodErrors } from "./schemas";
+import { CharacterBody, CharacterPatch, EmptyBody, JobBody, OutputPatch, PromptBody, RetryBody, SyncCharactersBody, zodErrors } from "./schemas";
 
 export interface RestCtx {
   req: http.IncomingMessage;
@@ -31,32 +31,33 @@ type Route = { method: string; re: RegExp; scope: ApiScope; run: (c: RestCtx, m:
 
 const ID = "([0-9a-f-]{36})";
 const CHAR = "([A-Za-z0-9_-]{1,64})";
+const CHAR_ID_RE = new RegExp(`^/v1/characters/(?!sync$)${CHAR}$`);
 
 export const requireScope = (caller: Caller, scope: ApiScope) => {
-  if (!caller.scopes.includes(scope)) throw new ApiProblem(403, "forbidden", "Khoá thiếu quyền", `Thao tác này cần quyền “${scope}”; tạo khoá mới có quyền đó trong Cài đặt → API & agent.`);
+  if (!caller.scopes.includes(scope)) throw new ApiProblem(403, "forbidden", "密钥权限不足", `此操作需要“${scope}”权限；请在设置 → API 与 Agent 中创建具备该权限的新密钥。`);
 };
 
 async function json<S extends z.ZodType>(c: RestCtx, schema: S, allowEmpty = false): Promise<z.output<S>> {
   const type = String(c.req.headers["content-type"] ?? "");
   const raw = await readBody(c.req, API_JSON_MAX_BYTES);
   if (!raw.length && allowEmpty) return schema.parse({}) as z.output<S>;
-  if (!/^application\/json\b/i.test(type)) throw new ApiProblem(415, "unsupported_media_type", "Cần Content-Type: application/json");
+  if (!/^application\/json\b/i.test(type)) throw new ApiProblem(415, "unsupported_media_type", "需要 Content-Type: application/json");
   let data: unknown;
   try {
     data = JSON.parse(raw.toString("utf8"));
   } catch {
-    throw new ApiProblem(400, "bad_request", "JSON không đọc được");
+    throw new ApiProblem(400, "bad_request", "JSON 无法解析");
   }
   const r = schema.safeParse(data);
-  if (!r.success) throw invalid("Dữ liệu chưa hợp lệ", zodErrors(r.error));
+  if (!r.success) throw invalid("数据无效", zodErrors(r.error));
   return r.data as z.output<S>;
 }
 
 function idempotencyKey(c: RestCtx): string {
   const k = c.req.headers["idempotency-key"];
   const v = Array.isArray(k) ? k[0] : k;
-  if (!v) throw new ApiProblem(400, "idempotency_required", "Thiếu Idempotency-Key", "Việc tạo tốn credit: gửi header Idempotency-Key (giữ nguyên khi thử lại).");
-  if (!IDEMPOTENCY_RE.test(v)) throw new ApiProblem(400, "bad_request", "Idempotency-Key không hợp lệ", "1–200 ký tự ASCII nhìn thấy được.");
+  if (!v) throw new ApiProblem(400, "idempotency_required", "缺少 Idempotency-Key", "生成任务会消耗积分：请发送 Idempotency-Key 请求头（重试时保持不变）。");
+  if (!IDEMPOTENCY_RE.test(v)) throw new ApiProblem(400, "bad_request", "Idempotency-Key 无效", "必须为 1–200 个可见 ASCII 字符。");
   return v;
 }
 
@@ -77,15 +78,23 @@ function fileName(c: RestCtx, fallback: string): string {
 
 const ROUTES: Route[] = [
   { method: "GET", re: /^\/v1\/status$/, scope: "read", run: async (c) => send(c, 200, c.ops.status()) },
+  { method: "GET", re: /^\/v1\/profiles$/, scope: "read", run: async (c) => send(c, 200, c.ops.listProfiles()) },
   { method: "GET", re: /^\/v1\/models$/, scope: "read", run: async (c) => send(c, 200, c.ops.models()) },
   { method: "GET", re: /^\/v1\/voices$/, scope: "read", run: async (c) => send(c, 200, c.ops.voices()) },
   { method: "GET", re: /^\/v1\/characters$/, scope: "read", run: async (c) => send(c, 200, c.ops.characters()) },
   { method: "POST", re: /^\/v1\/characters$/, scope: "characters", run: async (c) => send(c, 201, await c.ops.createCharacter(c.caller, await json(c, CharacterBody))) },
+  { method: "POST", re: /^\/v1\/characters\/sync$/, scope: "characters", run: async (c) => send(c, 201, await c.ops.syncCharacters(c.caller, await json(c, SyncCharactersBody))) },
   {
     method: "PATCH",
-    re: new RegExp(`^/v1/characters/${CHAR}$`),
+    re: CHAR_ID_RE,
     scope: "characters",
     run: async (c, m) => send(c, 200, await c.ops.updateCharacter(c.caller, m[1]!, await json(c, CharacterPatch))),
+  },
+  {
+    method: "DELETE",
+    re: CHAR_ID_RE,
+    scope: "characters",
+    run: async (c, m) => send(c, 200, await c.ops.deleteCharacter(c.caller, m[1]!)),
   },
   {
     method: "POST",
@@ -95,7 +104,7 @@ const ROUTES: Route[] = [
       const type = String(c.req.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
       if (isImageMime(type)) {
         const data = await readBody(c.req, IMAGE_UPLOAD_MAX_BYTES);
-        if (!data.length) throw invalid("Thân yêu cầu trống — gửi nội dung ảnh");
+        if (!data.length) throw invalid("请求体为空 — 请发送图片内容");
         const ext = type === "image/jpeg" ? "jpg" : type.slice(6);
         send(c, 201, await c.ops.uploadImage(c.caller, fileName(c, `ref.${ext}`), new Uint8Array(data)));
         return;
@@ -104,7 +113,7 @@ const ROUTES: Route[] = [
         // Checked before reading what may be a 1 GB body (AC-API-11).
         if (String(c.req.headers["x-rights-confirmed"] ?? "").toLowerCase() !== "true") {
           c.req.resume();
-          throw new ApiProblem(422, "rights_required", "Cần xác nhận quyền dùng video", "Gửi header X-Rights-Confirmed: true khi bạn có quyền dùng video này trong Google Flow.");
+          throw new ApiProblem(422, "rights_required", "需要确认视频使用权", "如你拥有在 Google Flow 中使用此视频的权限，请发送请求头 X-Rights-Confirmed: true。");
         }
         const ext = videoExt(type);
         await fs.promises.mkdir(c.uploadDir, { recursive: true });
@@ -123,7 +132,7 @@ const ROUTES: Route[] = [
         return;
       }
       c.req.resume();
-      throw new ApiProblem(415, "unsupported_media_type", "Loại tệp không nhận", "Ảnh image/png, image/jpeg, image/webp; video video/mp4, video/quicktime, video/x-msvideo, video/x-ms-wmv.");
+      throw new ApiProblem(415, "unsupported_media_type", "不支持的文件类型", "图片支持 image/png、image/jpeg、image/webp；视频支持 video/mp4、video/quicktime、video/x-msvideo、video/x-ms-wmv。");
     },
   },
   {
@@ -157,6 +166,75 @@ const ROUTES: Route[] = [
   },
   {
     method: "POST",
+    re: new RegExp(`^/v1/jobs/${ID}/retry$`),
+    scope: "generate",
+    run: async (c, m) => {
+      const body = await json(c, RetryBody, true);
+      send(c, 200, await c.ops.retryJob(c.caller, m[1]!, body.force));
+    },
+  },
+  {
+    method: "GET",
+    re: /^\/v1\/outputs$/,
+    scope: "read",
+    run: async (c) =>
+      send(
+        c,
+        200,
+        c.ops.listOutputs(c.caller, {
+          limit: c.url.searchParams.get("limit"),
+          cursor: c.url.searchParams.get("cursor"),
+          kind: c.url.searchParams.get("kind"),
+          favorite: c.url.searchParams.get("favorite"),
+          jobId: c.url.searchParams.get("job_id"),
+        }),
+      ),
+  },
+  { method: "GET", re: new RegExp(`^/v1/outputs/${ID}$`), scope: "read", run: async (c, m) => send(c, 200, c.ops.getOutput(c.caller, m[1]!)) },
+  {
+    method: "PATCH",
+    re: new RegExp(`^/v1/outputs/${ID}$`),
+    scope: "generate",
+    run: async (c, m) => {
+      const body = await json(c, OutputPatch);
+      send(c, 200, await c.ops.favoriteOutput(c.caller, m[1]!, body.favorite));
+    },
+  },
+  {
+    method: "DELETE",
+    re: new RegExp(`^/v1/outputs/${ID}$`),
+    scope: "generate",
+    run: async (c, m) => send(c, 200, await c.ops.deleteOutput(c.caller, m[1]!)),
+  },
+  {
+    method: "POST",
+    re: new RegExp(`^/v1/outputs/${ID}/reference$`),
+    scope: "generate",
+    run: async (c, m) => {
+      await json(c, EmptyBody, true);
+      send(c, 201, await c.ops.useOutputAsReference(c.caller, m[1]!));
+    },
+  },
+  {
+    method: "POST",
+    re: new RegExp(`^/v1/outputs/${ID}/redownload$`),
+    scope: "generate",
+    run: async (c, m) => {
+      await json(c, EmptyBody, true);
+      send(c, 200, await c.ops.redownloadOutput(c.caller, m[1]!));
+    },
+  },
+  {
+    method: "POST",
+    re: new RegExp(`^/v1/outputs/${ID}/clean-logo$`),
+    scope: "generate",
+    run: async (c, m) => {
+      await json(c, EmptyBody, true);
+      send(c, 200, c.ops.cleanOutputLogo(c.caller, m[1]!));
+    },
+  },
+  {
+    method: "POST",
     re: new RegExp(`^/v1/outputs/${ID}/(extend|edit)$`),
     scope: "generate",
     run: async (c, m) => {
@@ -185,12 +263,12 @@ export async function handleRest(c: RestCtx): Promise<void> {
   const hits = ROUTES.map((r) => [r, r.re.exec(p)] as const).filter(([, m]) => m);
   if (!hits.length) {
     c.req.resume();
-    throw new ApiProblem(404, "not_found", "Không có đường dẫn này", "Xem /v1/openapi.json.");
+    throw new ApiProblem(404, "not_found", "路径不存在", "请查看 /v1/openapi.json。");
   }
   const hit = hits.find(([r]) => r.method === method);
   if (!hit) {
     c.req.resume();
-    throw new ApiProblem(405, "method_not_allowed", "Sai phương thức", undefined, undefined, { allow: [...new Set(hits.map(([r]) => r.method))].join(", ") });
+    throw new ApiProblem(405, "method_not_allowed", "请求方法不支持", undefined, undefined, { allow: [...new Set(hits.map(([r]) => r.method))].join(", ") });
   }
   const [route, m] = hit;
   requireScope(c.caller, route.scope);

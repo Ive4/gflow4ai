@@ -19,8 +19,12 @@ describe("App routing", () => {
     expect(router.matchRoutes('/studio').at(-1)?.routeId).toBe('/studio');
     expect(router.routesById['/studio'].options.staticData?.sitemap).toBe(false);
   });
+  it("matches /zh home route for Simplified Chinese", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/zh").at(-1)?.routeId).toBe("/zh");
+  });
   it("matches independent client detail pages in both languages",()=>{
     const router=createRouter({routeTree,context:{queryClient:new QueryClient()}});
-    for(const prefix of ['', '/vi'])expect(router.matchRoutes(prefix+'/agents/claude-code').at(-1)?.routeId).toBe('/{-$locale}/agents/$slug');
+    for(const prefix of ['', '/zh'])expect(router.matchRoutes(prefix+'/agents/claude-code').at(-1)?.routeId).toBe('/{-$locale}/agents/$slug');
   });
 });

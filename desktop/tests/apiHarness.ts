@@ -33,7 +33,7 @@ export interface Harness {
 
 let keySeq = 0;
 
-export async function apiHarness(opts: { tunnel?: Partial<import("../src/main/api/tunnel").TunnelDeps> } = {}): Promise<Harness> {
+export async function apiHarness(opts: { tunnel?: Partial<import("../src/main/api/tunnel").TunnelDeps>; logoEngine?: import("../src/main/media/logo").LogoEngine | null } = {}): Promise<Harness> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "fs-api-"));
   const store = new Store(path.join(dataDir, "flow-studio.db"), vault);
   const svc = new StudioService({
@@ -50,6 +50,7 @@ export async function apiHarness(opts: { tunnel?: Partial<import("../src/main/ap
     tickMs: 50,
     healthEveryMs: 0,
     ...(opts.tunnel ? { tunnel: opts.tunnel } : {}),
+    ...(opts.logoEngine !== undefined ? { logoEngine: opts.logoEngine } : {}),
   });
   await svc.setQueuePaused(true);
   const port = await svc.api.listenForTest(0);
@@ -103,17 +104,18 @@ export async function apiHarness(opts: { tunnel?: Partial<import("../src/main/ap
       const id = randomUUID();
       const profileId = opts.profileId ?? store.list()[0]!.id;
       const kind = opts.kind ?? "video";
-      const fullSpec = { mode: "video_text", prompt: "mẫu", model: "veo-3.1-lite", aspect: "16:9", count: 1, ...spec } as JobSpec;
+      const fullSpec = { mode: "video_text", prompt: "示例", model: "veo-3.1-lite", aspect: "16:9", count: 1, ...spec } as JobSpec;
       store.insertJobs([{ id, batchId: id, profileId, pool: [profileId], pinned: true, spec: fullSpec, estimate: 10, owner, origin: owner === "ui" ? "studio" : "api" }], Date.now() - 1000);
       const flow = { projectId: randomUUID(), outputs: [{ mediaId: randomUUID(), itemId: randomUUID() }] };
       store.updateJob(id, { status: "done", flow, charged: 10, submittedAt: Date.now() - 900, finishedAt: Date.now() - 100, updatedAt: Date.now() });
       const file = path.join(dataDir, `${id}.${kind === "video" ? "mp4" : "png"}`);
-      fs.writeFileSync(file, Buffer.alloc(4096, 7));
+      const bytes = kind === "image" ? Buffer.concat([PNG, Buffer.alloc(4096 - PNG.length, 7)]) : Buffer.alloc(4096, 7);
+      fs.writeFileSync(file, bytes);
       const outputId = randomUUID();
       store.insertOutput({ id: outputId, jobId: id, index: 0, kind, file, bytes: 4096, sha256: "x", mime: kind === "video" ? "video/mp4" : "image/png", mediaId: flow.outputs[0]!.mediaId, createdAt: Date.now() - 50, projectId: flow.projectId });
       return { job: store.getJob(id)!, outputId, file };
     },
-    async profile(name = `Hồ sơ ${++keySeq}`) {
+    async profile(name = `配置文件 ${++keySeq}`) {
       const p = await svc.createProfile({ name, avatar: 1, note: "", proxy: { mode: "none" } });
       return p.id;
     },

@@ -37,18 +37,18 @@ describe("isAllowedMediaUrl", () => {
   });
 
   it("refuses to fetch anything else before opening a connection", async () => {
-    await expect(downloadSigned("https://example.com/a.mp4", path.join(tmp(), "a"), { proxyPort: null, maxBytes: 10 })).rejects.toThrow(/không thuộc máy chủ của Google/);
+    await expect(downloadSigned("https://example.com/a.mp4", path.join(tmp(), "a"), { proxyPort: null, maxBytes: 10 })).rejects.toThrow(/不属于 Google 服务器/);
   });
 });
 
 describe("saveMedia", () => {
   it("saves a video with the extension from its bytes and a streaming SHA-256", async () => {
     const dir = tmp();
-    const r = await saveMedia(Readable.from([MP4.subarray(0, 10), MP4.subarray(10)]), path.join(dir, "2026-11-03", "meo"), { maxBytes: 1e6, declared: MP4.length });
-    expect(r).toMatchObject({ kind: "video", ext: "mp4", bytes: MP4.length, file: path.join(dir, "2026-11-03", "meo.mp4") });
+    const r = await saveMedia(Readable.from([MP4.subarray(0, 10), MP4.subarray(10)]), path.join(dir, "2026-11-03", "cat"), { maxBytes: 1e6, declared: MP4.length });
+    expect(r).toMatchObject({ kind: "video", ext: "mp4", bytes: MP4.length, file: path.join(dir, "2026-11-03", "cat.mp4") });
     expect(r.sha256).toBe(createHash("sha256").update(MP4).digest("hex"));
     expect(fs.readFileSync(r.file).equals(MP4)).toBe(true);
-    expect(fs.existsSync(path.join(dir, "2026-11-03", "meo.part"))).toBe(false);
+    expect(fs.existsSync(path.join(dir, "2026-11-03", "cat.part"))).toBe(false);
   });
 
   it("never overwrites an existing file", async () => {
@@ -61,19 +61,19 @@ describe("saveMedia", () => {
 
   it("rejects an HTML error page and leaves no partial file", async () => {
     const dir = tmp();
-    await expect(saveMedia(Readable.from([Buffer.from("<!doctype html><title>Error</title>")]), path.join(dir, "x"), { maxBytes: 1e6, declared: 0 })).rejects.toThrow(/không phải ảnh\/video/);
+    await expect(saveMedia(Readable.from([Buffer.from("<!doctype html><title>Error</title>")]), path.join(dir, "x"), { maxBytes: 1e6, declared: 0 })).rejects.toThrow(/不是图片或视频/);
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
   it("stops at the size limit", async () => {
     const dir = tmp();
-    await expect(saveMedia(Readable.from([MP4, MP4, MP4]), path.join(dir, "big"), { maxBytes: MP4.length * 2, declared: 0 })).rejects.toThrow(/lớn bất thường/);
+    await expect(saveMedia(Readable.from([MP4, MP4, MP4]), path.join(dir, "big"), { maxBytes: MP4.length * 2, declared: 0 })).rejects.toThrow(/异常偏大/);
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
   it("detects a truncated download", async () => {
     const dir = tmp();
-    await expect(saveMedia(Readable.from([MP4]), path.join(dir, "short"), { maxBytes: 1e6, declared: MP4.length + 50 })).rejects.toThrow(/Tải thiếu/);
+    await expect(saveMedia(Readable.from([MP4]), path.join(dir, "short"), { maxBytes: 1e6, declared: MP4.length + 50 })).rejects.toThrow(/下载不完整/);
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 });
@@ -95,14 +95,14 @@ describe("voice samples (AC-VOI-04)", () => {
   it("never saves an error page, a short read or an oversized file", async () => {
     const dir = tmp();
     const file = path.join(dir, "Kore.wav");
-    await expect(saveVoiceSample(Readable.from([Buffer.from("<!DOCTYPE html><html>403</html>")]), file, { declared: 0 })).rejects.toThrow(/không phải bản ghi âm WAV/);
-    await expect(saveVoiceSample(Readable.from([WAV]), file, { declared: WAV.length + 1 })).rejects.toThrow(/Tải thiếu/);
-    await expect(saveVoiceSample(Readable.from([WAV, WAV]), file, { declared: 0, maxBytes: WAV.length })).rejects.toThrow(/lớn bất thường/);
+    await expect(saveVoiceSample(Readable.from([Buffer.from("<!DOCTYPE html><html>403</html>")]), file, { declared: 0 })).rejects.toThrow(/不是 WAV 音频/);
+    await expect(saveVoiceSample(Readable.from([WAV]), file, { declared: WAV.length + 1 })).rejects.toThrow(/下载不完整/);
+    await expect(saveVoiceSample(Readable.from([WAV, WAV]), file, { declared: 0, maxBytes: WAV.length })).rejects.toThrow(/异常偏大/);
     expect(fs.existsSync(dir) ? fs.readdirSync(dir) : []).toEqual([]);
   });
 
   it("refuses anything that is not one of Flow's preset voices before opening a connection", async () => {
-    await expect(fetchVoiceSample("../../x", tmp(), { proxyPort: null })).rejects.toThrow(/Không có bản nghe thử/);
+    await expect(fetchVoiceSample("../../x", tmp(), { proxyPort: null })).rejects.toThrow(/暂无试听样本/);
   });
 });
 
@@ -123,7 +123,7 @@ describe("signed download: HTTP/1.1 refused → one cookie-less HTTP/2 try (AC-D
     const calls: string[] = [];
     const t = { h1: async () => (calls.push("h1"), answer(200, JPEG)), h2: async () => (calls.push("h2"), answer(200, MP4)) };
     expect((await downloadSigned(U, path.join(tmp(), "a"), { proxyPort: null, maxBytes: 1e6, transports: t })).kind).toBe("image");
-    await expect(downloadSigned(U, path.join(tmp(), "b"), { proxyPort: null, maxBytes: 1e6, transports: { ...t, h1: async () => (calls.push("h1"), answer(500, "x")) } })).rejects.toThrow(/mã 500/);
+    await expect(downloadSigned(U, path.join(tmp(), "b"), { proxyPort: null, maxBytes: 1e6, transports: { ...t, h1: async () => (calls.push("h1"), answer(500, "x")) } })).rejects.toThrow(/错误代码 500/);
     expect(calls).toEqual(["h1", "h1"]);
   });
 
@@ -221,7 +221,7 @@ describe("requestH2 through a CONNECT tunnel (verified TLS, no cookie)", () => {
       await expect(requestH2(new URL("https://flow-check.invalid/v"), { proxyPort: port, ca: cert, timeoutMs: 5000 })).rejects.toThrow(/HTTP\/2|no application protocol/);
     });
     await withTunnel(http2.createSecureServer({ cert, key }, (_rq, rs) => rs.end("x")), async (port) => {
-      await expect(requestH2(new URL("https://flow-check.invalid/v"), { proxyPort: port, timeoutMs: 5000 })).rejects.toThrow(/Không kết nối được/);
+      await expect(requestH2(new URL("https://flow-check.invalid/v"), { proxyPort: port, timeoutMs: 5000 })).rejects.toThrow(/无法连接结果服务器/);
     });
   });
 });

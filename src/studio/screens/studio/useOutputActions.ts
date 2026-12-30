@@ -31,7 +31,7 @@ export function useOutputActions() {
             break;
           case "upscale": {
             const up = await api.upscaleOutput(job.id, output.index);
-            toast({ tone: "ok", title: up.status === "done" ? t("Bản nâng chất lượng đã có trong thư viện", "The upscaled output is already in your Library") : t(`Đã xếp hàng bản ${up.spec.upscaleTo ?? "1080p"} (${up.estimate} credit)`, `Queued ${up.spec.upscaleTo ?? "1080p"} output (${up.estimate} credits)`) });
+            toast({ tone: "ok", title: up.status === "done" ? t("高清放大成品已在素材库中", "The upscaled output is already in your Library") : t(`已加入 ${up.spec.upscaleTo ?? "1080p"} 高清放大队列（${up.estimate} 积分）`, `Queued ${up.spec.upscaleTo ?? "1080p"} output (${up.estimate} credits)`) });
             break;
           }
           case "useStart": {
@@ -40,11 +40,11 @@ export function useOutputActions() {
             else {
               const shot = output.poster && snap?.env.mode === "demo" ? await captureImage(output.poster) : await captureLastFrame(output.url);
               const base = output.name.replace(/\.[a-z0-9]+$/i, "");
-              asset = await api.stageImageData(`${base}-khung-cuoi.png`, shot.data);
+              asset = await api.stageImageData(`${base}-last-frame.png`, shot.data);
             }
             composer.useAsStart({ token: asset.token, name: asset.name, url: asset.url });
             nav.go("studio");
-            toast({ tone: "info", title: output.kind === "image" ? t("Đã đặt ảnh làm khung đầu", "Image set as the first frame") : t("Đã lấy khung cuối của video làm khung đầu", "The video's last frame is now your first frame") });
+            toast({ tone: "info", title: output.kind === "image" ? t("已将该图片设为首帧", "Image set as the first frame") : t("已截取视频最后一帧作为首帧", "The video's last frame is now your first frame") });
             break;
           }
           case "useIngredient": {
@@ -55,17 +55,17 @@ export function useOutputActions() {
           }
           case "download":
             if (api.revealOutput) await api.revealOutput(output.id);
-            else toast({ tone: "info", title: t("Bản xem trước không có tệp trên máy", "The preview has no local file"), body: t("App Windows lưu mọi kết quả vào thư mục thư viện.", "The Windows app saves all results to your Library folder.") });
+            else toast({ tone: "info", title: t("网页预览版没有本地文件", "The preview has no local file"), body: t("Windows 桌面应用会将所有成品保存到你的素材库文件夹。", "The Windows app saves all results to your Library folder.") });
             break;
           case "openInFlow": {
             const r = await api.openOutputInFlow(output.id);
-            if (snap?.env.mode === "demo") toast({ tone: "info", title: t("Bản xem trước không mở Chrome thật", "The preview doesn't open Chrome"), body: t("App Windows mở đúng mục này trong Flow của hồ sơ đã tạo nó.", "The Windows app opens this item in Flow using the profile that created it.") });
+            if (snap?.env.mode === "demo") toast({ tone: "info", title: t("网页预览版不会打开真实 Chrome", "The preview doesn't open Chrome"), body: t("Windows 桌面应用会在生成此成品的配置文件 Flow 页面中定位并打开它。", "The Windows app opens this item in Flow using the profile that created it.") });
             else nav.viewProfile(r.profileId);
             break;
           }
         }
       } catch (e) {
-        toast({ tone: "bad", title: t("Chưa làm được", "Couldn't complete this action"), body: t(errorMessage(e)) }, 6000);
+        toast({ tone: "bad", title: t("操作失败", "Couldn't complete this action"), body: t(errorMessage(e)) }, 6000);
       } finally {
         setBusy((b) => (b === key ? null : b));
       }

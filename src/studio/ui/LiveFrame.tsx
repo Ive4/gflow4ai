@@ -24,14 +24,14 @@ export function LiveFrame({ profile, onOpen, action, className, rounded = "round
     const Wrapper = onOpen ? "button" : "div";
     return (
       <Wrapper
-        {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": t(`Xem màn hình ${profile.name}`, `View ${profile.name}'s screen`) } : {})}
+        {...(onOpen ? { type: "button" as const, onClick: onOpen, "aria-label": t(`查看 ${profile.name} 的画面`, `View ${profile.name}'s screen`) } : {})}
         className={cx("group relative block aspect-video w-full overflow-hidden bg-ink/90 text-left ring-1 ring-line", rounded, onOpen && "cursor-zoom-in", className)}
       >
         <img src={frame.src} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.015]" draggable={false} />
         {showBadge && (
           <span className="absolute left-2.5 top-2.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-ink/55 px-2 text-[11px] font-medium text-on-ink backdrop-blur-md">
             <span className="size-1.5 animate-pulse-dot rounded-full bg-live" aria-hidden />
-            {t("Trực tiếp", "Live")}{age != null && age > 3 ? ` · ${age}s` : ""}
+            {t("实时", "Live")}{age != null && age > 3 ? ` · ${age}s` : ""}
           </span>
         )}
         {onOpen && <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />}
@@ -44,7 +44,7 @@ export function LiveFrame({ profile, onOpen, action, className, rounded = "round
       <div className={cx("shimmer-bg relative flex aspect-video w-full items-center justify-center", rounded, className)} role="status">
         <span className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1.5 text-xs font-medium text-ink-2 shadow-sm">
           <Radio className="size-3.5 text-brand" aria-hidden />
-          {st === "starting" ? (plain ? t("Đang mở Chrome thường để đăng nhập…", "Opening Plain Chrome to sign in…") : t("Đang mở Chrome riêng…", "Opening this profile's Chrome…")) : t("Đang lấy hình…", "Getting the picture…")}
+          {st === "starting" ? (plain ? t("正在打开普通 Chrome 以便登录…", "Opening Plain Chrome to sign in…") : t("正在打开此配置文件的 Chrome…", "Opening this profile's Chrome…")) : t("正在获取画面…", "Getting the picture…")}
         </span>
       </div>
     );
@@ -54,7 +54,7 @@ export function LiveFrame({ profile, onOpen, action, className, rounded = "round
     return (
       <div className={cx("relative flex aspect-video w-full flex-col items-center justify-center gap-2 bg-bad-soft px-6 text-center", rounded, className)}>
         <AlertTriangle className="size-5 text-bad-ink" aria-hidden />
-        <p className="max-w-[280px] text-[13px] leading-snug text-bad-ink">{profile.chrome.error ? t(profile.chrome.error) : t("Chrome dừng bất thường", "Chrome stopped unexpectedly")}</p>
+        <p className="max-w-[280px] text-[13px] leading-snug text-bad-ink">{profile.chrome.error ? t(profile.chrome.error) : t("Chrome 异常停止", "Chrome stopped unexpectedly")}</p>
         {action}
       </div>
     );
@@ -64,7 +64,7 @@ export function LiveFrame({ profile, onOpen, action, className, rounded = "round
     <div className={cx("relative flex aspect-video w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-canvas-deep/70 px-6 text-center ring-1 ring-line", rounded, className)}>
       <div className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(var(--color-line-strong)_1px,transparent_1px)] [background-size:14px_14px]" aria-hidden />
       <MonitorOff className="relative size-5 text-ink-3" aria-hidden />
-      <p className="relative text-[13px] text-ink-2">{st === "stopping" ? t("Đang đóng Chrome…", "Closing Chrome…") : t("Chrome đang tắt", "Chrome is closed")}</p>
+      <p className="relative text-[13px] text-ink-2">{st === "stopping" ? t("正在关闭 Chrome…", "Closing Chrome…") : t("Chrome 已关闭", "Chrome is closed")}</p>
       {action && <div className="relative">{action}</div>}
     </div>
   );
@@ -80,12 +80,12 @@ function PlainNotice({ profile, className, rounded, action }: { profile: Profile
       <span className="flex size-9 items-center justify-center rounded-full bg-surface shadow-sm" aria-hidden>
         <KeyRound className="size-4 text-brand-ink" />
       </span>
-      <p className="text-[13px] font-semibold text-ink">{closing ? t("Đang đóng Chrome thường…", "Closing Plain Chrome…") : t("Chrome thường đang mở để đăng nhập", "Plain Chrome is open for sign-in")}</p>
-      <p className="hidden max-w-[320px] text-[12px] leading-snug text-ink-2 @min-[300px]:block">{t("App không gắn điều khiển vào cửa sổ này nên không có hình xem trực tiếp. Anh gõ thẳng trong cửa sổ Chrome.", "The app doesn't attach control to this window, so there's no live picture. Type directly in the Chrome window.")}</p>
+      <p className="text-[13px] font-semibold text-ink">{closing ? t("正在关闭普通 Chrome…", "Closing Plain Chrome…") : t("已打开普通 Chrome 以便登录", "Plain Chrome is open for sign-in")}</p>
+      <p className="hidden max-w-[320px] text-[12px] leading-snug text-ink-2 @min-[300px]:block">{t("应用未对此窗口附加控制，因此无实时预览画面。请直接在 Chrome 窗口中输入。", "The app doesn't attach control to this window, so there's no live picture. Type directly in the Chrome window.")}</p>
       {!closing &&
         (action ?? (
           <Button size="sm" variant="secondary" icon={<MousePointerClick className="size-3.5" />} loading={busy === "focus"} onClick={() => void run("focus", () => api.focusChrome(profile.id))}>
-            {t("Đưa Chrome lên", "Bring Chrome forward")}
+            {t("置前 Chrome 窗口", "Bring Chrome forward")}
           </Button>
         ))}
     </div>

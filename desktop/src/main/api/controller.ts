@@ -180,10 +180,10 @@ export class ApiController {
     const names = new Map(this.d.store.listApiKeys().map((k) => [k.id, k.name]));
     return this.d.store.listOAuthGrants(this.d.now()).map(({ grant: g, client }) => ({
       id: g.id,
-      clientName: client?.name ?? "Ứng dụng agent",
+      clientName: client?.name ?? "Agent 应用",
       redirectHost: redirectHost(g.redirectUri),
       keyId: g.keyId,
-      keyName: names.get(g.keyId) ?? "khoá đã xoá",
+      keyName: names.get(g.keyId) ?? "已删除的密钥",
       scopes: g.scopes,
       createdAt: g.createdAt,
       lastUsedAt: g.lastUsedAt,
@@ -211,7 +211,7 @@ export class ApiController {
       const bad = checkPort(input.port);
       if (bad) throw new StudioError(bad, "invalid", { port: bad });
       const cur = this.d.settings();
-      if (input.enabled && input.port === cur.remotePort) throw new StudioError("Cổng API phải khác cổng nhận từ xa", "invalid", { port: "Cổng API phải khác cổng nhận từ xa" });
+      if (input.enabled && input.port === cur.remotePort) throw new StudioError("API 端口不能与远程接收端口相同", "invalid", { port: "API 端口不能与远程接收端口相同" });
       if (!input.enabled) {
         await this.server.close();
         this.error = null;
@@ -245,7 +245,7 @@ export class ApiController {
   setRemote(input: RemoteInput): Promise<ApiView> {
     const run = async () => {
       const cur = this.d.settings();
-      if (!REMOTE_MODES.includes(input.mode)) throw new StudioError("Chế độ không hợp lệ", "invalid", { mode: "Chế độ không hợp lệ" });
+      if (!REMOTE_MODES.includes(input.mode)) throw new StudioError("模式无效", "invalid", { mode: "模式无效" });
       const port = input.port ?? cur.remotePort;
       const badPort = checkRemotePort(port, cur.apiPort);
       if (badPort) throw new StudioError(badPort, "invalid", { port: badPort });
@@ -266,8 +266,8 @@ export class ApiController {
         token = t.token;
       }
       if (input.mode === "named") {
-        if (!hostname) throw new StudioError("Nhập tên miền công khai (vd flow.example.com)", "invalid", { hostname: "Nhập tên miền công khai (vd flow.example.com)" });
-        if (!token && (input.clearToken || !this.d.store.hasSecret(TUNNEL_TOKEN_SECRET))) throw new StudioError("Dán token đường hầm từ Cloudflare", "invalid", { token: "Dán token đường hầm từ Cloudflare" });
+        if (!hostname) throw new StudioError("请输入公网域名（例如 flow.example.com）", "invalid", { hostname: "请输入公网域名（例如 flow.example.com）" });
+        if (!token && (input.clearToken || !this.d.store.hasSecret(TUNNEL_TOKEN_SECRET))) throw new StudioError("请粘贴来自 Cloudflare 的隧道令牌", "invalid", { token: "请粘贴来自 Cloudflare 的隧道令牌" });
       }
       if (token) {
         this.d.store.putSecret(TUNNEL_TOKEN_SECRET, token, this.d.now());
@@ -379,8 +379,8 @@ export class ApiController {
   createKey(draft: ApiKeyDraft): NewApiKey {
     const active = this.d.store.listApiKeys().filter((k) => k.revokedAt === null);
     const v = validateKeyDraft(draft, active.map((k) => k.name));
-    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "Thông tin khoá chưa hợp lệ", "invalid", v.errors as Record<string, string>);
-    if (active.length >= API_KEYS_MAX) throw new StudioError(`Tối đa ${API_KEYS_MAX} khoá đang dùng — thu hồi bớt khoá cũ`, "invalid");
+    if (!v.ok) throw new StudioError(Object.values(v.errors)[0] ?? "密钥信息无效", "invalid", v.errors as Record<string, string>);
+    if (active.length >= API_KEYS_MAX) throw new StudioError(`最多同时启用 ${API_KEYS_MAX} 个密钥 — 请先吊销旧密钥`, "invalid");
     const key = newApiKey();
     const rec: ApiKeyRecord = { id: randomUUID(), name: v.value.name, prefix: keyVisiblePrefix(key), sha256: hashApiKey(key), scopes: v.value.scopes, dailyCap: v.value.dailyCap, createdAt: this.d.now(), lastUsedAt: null, revokedAt: null, remote: v.value.remote === true };
     this.d.store.addApiKey(rec);
@@ -391,7 +391,7 @@ export class ApiController {
 
   revokeKey(id: string): void {
     const k = this.d.store.getApiKey(id);
-    if (!k) throw new StudioError("Không tìm thấy khoá", "not_found");
+    if (!k) throw new StudioError("未找到此密钥", "not_found");
     if (k.revokedAt === null) {
       this.d.store.revokeApiKey(id, this.d.now());
       this.limiter.forget(id);
@@ -403,8 +403,8 @@ export class ApiController {
   /** AC-RMT-07 — takes effect on the key's next call (and its OAuth connections, AC-OAU-06). */
   setKeyRemote(id: string, remote: boolean): void {
     const k = this.d.store.getApiKey(id);
-    if (!k) throw new StudioError("Không tìm thấy khoá", "not_found");
-    if (k.revokedAt !== null) throw new StudioError("Khoá đã thu hồi", "invalid");
+    if (!k) throw new StudioError("未找到此密钥", "not_found");
+    if (k.revokedAt !== null) throw new StudioError("此密钥已吊销", "invalid");
     this.d.store.setApiKeyRemote(id, remote === true);
     this.d.log("info", "api key remote use", { key: id, remote: remote === true });
     this.changed();
@@ -412,7 +412,7 @@ export class ApiController {
 
   revokeGrant(id: string): void {
     const g = this.d.store.getOAuthGrant(id);
-    if (!g) throw new StudioError("Không tìm thấy ứng dụng đã kết nối", "not_found");
+    if (!g) throw new StudioError("未找到此已连接的应用", "not_found");
     this.d.store.revokeOAuthGrant(id, this.d.now());
     this.d.log("info", "oauth grant revoked", { grant: id });
     this.changed();
@@ -420,7 +420,7 @@ export class ApiController {
 
   audit(): ApiAuditView[] {
     const names = new Map(this.d.store.listApiKeys().map((k) => [k.id, k.name]));
-    return this.d.store.listAudit(API_AUDIT_SHOWN).map((a) => ({ ts: a.ts, keyName: a.keyId ? (names.get(a.keyId) ?? "khoá đã xoá") : null, transport: a.transport, remote: a.remote === true, ip: a.ip ?? null, method: a.method, route: a.route, status: a.status, ms: a.ms }));
+    return this.d.store.listAudit(API_AUDIT_SHOWN).map((a) => ({ ts: a.ts, keyName: a.keyId ? (names.get(a.keyId) ?? "已删除的密钥") : null, transport: a.transport, remote: a.remote === true, ip: a.ip ?? null, method: a.method, route: a.route, status: a.status, ms: a.ms }));
   }
 
   guide(): string {
@@ -444,10 +444,10 @@ export class ApiController {
 
   private unauthorized(raw: string | undefined, detail: string, via: Via, base: string, anonKey: string): never {
     const slow = this.anonymous.take(anonKey, this.d.now());
-    if (!slow.ok) throw new ApiProblem(429, "rate_limited", "Quá nhiều request", `Thử lại sau ${slow.retryAfterSec} giây.`, undefined, { "retry-after": String(slow.retryAfterSec) });
+    if (!slow.ok) throw new ApiProblem(429, "rate_limited", "请求过于频繁", `请在 ${slow.retryAfterSec} 秒后重试。`, undefined, { "retry-after": String(slow.retryAfterSec) });
     // AC-OAU-02 — remote callers learn where to sign in.
     const challenge = via === "remote" ? bearerChallenge(base, raw ? "invalid_token" : undefined) : 'Bearer realm="flow-studio"';
-    throw new ApiProblem(401, "unauthorized", "Cần khoá API hợp lệ", detail, undefined, { "www-authenticate": challenge });
+    throw new ApiProblem(401, "unauthorized", "需要有效的 API 密钥", detail, undefined, { "www-authenticate": challenge });
   }
 
   private authenticate(req: http.IncomingMessage, via: Via, base: string, anonKey: string): Caller {
@@ -456,17 +456,17 @@ export class ApiController {
     const access = via === "remote" ? bearerAccess(raw) : null;
     if (access) {
       const o = this.oauth.resolve(access);
-      if (!o) this.unauthorized(raw, "Token hết hạn hoặc đã bị thu hồi — làm mới token hoặc kết nối lại.", via, base, anonKey);
+      if (!o) this.unauthorized(raw, "令牌已过期或已吊销 — 请刷新令牌或重新连接。", via, base, anonKey);
       this.touch(o.key.id);
       return { ...this.callerOf(o.key, via), name: `${o.key.name} · ${o.clientName}`, scopes: o.scopes, grantId: o.grant.id };
     }
     const key = bearerKey(raw);
     const rec = key ? this.d.store.apiKeyByHash(hashApiKey(key)) : null;
     if (!rec || rec.revokedAt !== null) {
-      const detail = !raw ? (via === "remote" ? "Gửi header Authorization: Bearer fsk_… hoặc kết nối bằng OAuth." : "Gửi header Authorization: Bearer fsk_…") : rec?.revokedAt ? "Khoá này đã bị thu hồi." : "Khoá không đúng.";
+      const detail = !raw ? (via === "remote" ? "请发送请求头 Authorization: Bearer fsk_… 或通过 OAuth 连接。" : "请发送请求头 Authorization: Bearer fsk_…") : rec?.revokedAt ? "此密钥已吊销。" : "密钥不正确。";
       this.unauthorized(raw, detail, via, base, anonKey);
     }
-    if (via === "remote" && !rec.remote) throw new ApiProblem(403, "remote_not_allowed", "Khoá chỉ dùng trên máy", "Khoá này chưa bật “Dùng từ xa” — bật trong Cài đặt → API & agent rồi gọi lại.");
+    if (via === "remote" && !rec.remote) throw new ApiProblem(403, "remote_not_allowed", "此密钥仅限本机使用", "此密钥尚未开启“远程使用” — 请在设置 → API 与 Agent 中开启后重试。");
     this.touch(rec.id);
     return this.callerOf(rec, via);
   }
@@ -516,13 +516,13 @@ export class ApiController {
         const rl = this.anonymous.take(`oauth:${cfIp ?? "?"}`, this.d.now());
         if (!rl.ok) {
           req.resume();
-          throw new ApiProblem(429, "rate_limited", "Quá nhiều request", `Thử lại sau ${rl.retryAfterSec} giây.`, undefined, { "retry-after": String(rl.retryAfterSec) });
+          throw new ApiProblem(429, "rate_limited", "请求过于频繁", `请在 ${rl.retryAfterSec} 秒后重试。`, undefined, { "retry-after": String(rl.retryAfterSec) });
         }
         route = await this.oauth.handle(req, res, url, base);
         return;
       }
       if (!isMcp && (pathname === "/v1/health" || pathname === "/v1/openapi.json")) {
-        if (method !== "GET") throw new ApiProblem(405, "method_not_allowed", "Sai phương thức", undefined, undefined, { allow: "GET" });
+        if (method !== "GET") throw new ApiProblem(405, "method_not_allowed", "请求方法不支持", undefined, undefined, { allow: "GET" });
         const port = this.server.port ?? this.d.settings().apiPort;
         sendJson(res, 200, pathname === "/v1/health" ? { ok: true, version: this.d.version, instance: this.instanceId } : openApiDocument({ port, version: this.d.version, remoteBase: via === "remote" ? base : null }));
         return;
@@ -534,20 +534,20 @@ export class ApiController {
         // AC-RMT-09 — a signed link opens without a header, as its key, while that key may still be used here.
         const v = this.signer.verify(content![1]!, url.searchParams, this.d.now());
         const rec = v.ok ? this.d.store.getApiKey(v.keyId) : null;
-        if (!v.ok) throw new ApiProblem(401, "link_invalid", v.reason === "expired" ? "Link tải đã hết hạn" : "Link tải không hợp lệ", "Gọi lại flow_get_job hoặc GET /v1/jobs/{id} để lấy link mới.");
-        if (!rec || rec.revokedAt !== null || (via === "remote" && !rec.remote)) throw new ApiProblem(401, "link_invalid", "Khoá của link đã bị thu hồi hoặc tắt dùng từ xa", "Gọi lại bằng khoá đang dùng để lấy link mới.");
+        if (!v.ok) throw new ApiProblem(401, "link_invalid", v.reason === "expired" ? "下载链接已过期" : "下载链接无效", "请重新调用 flow_get_job、flow_get_output 或 GET /v1/jobs/{id} 获取新链接。");
+        if (!rec || rec.revokedAt !== null || (via === "remote" && !rec.remote)) throw new ApiProblem(401, "link_invalid", "链接对应的密钥已吊销或已关闭远程使用", "请使用当前有效的密钥重新调用以获取新链接。");
         caller = this.callerOf(rec, via);
       } else caller = this.authenticate(req, via, base, anonKey);
       keyId = caller.keyId;
       const rl = this.limiter.take(caller.keyId, this.d.now());
       if (!rl.ok) {
         req.resume();
-        throw new ApiProblem(429, "rate_limited", "Quá nhiều request", `Khoá được ${API_RATE_PER_MIN} request mỗi phút; thử lại sau ${rl.retryAfterSec} giây.`, undefined, { "retry-after": String(rl.retryAfterSec) });
+        throw new ApiProblem(429, "rate_limited", "请求过于频繁", `每个密钥每分钟最多 ${API_RATE_PER_MIN} 次请求；请在 ${rl.retryAfterSec} 秒后重试。`, undefined, { "retry-after": String(rl.retryAfterSec) });
       }
       const busy = this.inflight.get(caller.keyId) ?? 0;
       if (busy >= API_MAX_INFLIGHT_PER_KEY) {
         req.resume();
-        throw new ApiProblem(429, "too_many_inflight", "Khoá đang có quá nhiều request dở", `Mỗi khoá được ${API_MAX_INFLIGHT_PER_KEY} request cùng lúc (kể cả chờ kết quả); đợi request trước xong.`, undefined, { "retry-after": "2" });
+        throw new ApiProblem(429, "too_many_inflight", "密钥并发请求过多", `每个密钥最多同时处理 ${API_MAX_INFLIGHT_PER_KEY} 个请求（含等待轮询）；请等待先前请求完成。`, undefined, { "retry-after": "2" });
       }
       this.inflight.set(caller.keyId, busy + 1);
       try {
@@ -592,7 +592,7 @@ function header(req: http.IncomingMessage, name: string): string | undefined {
 
 function busyText(e: unknown, port: number): string {
   const code = (e as NodeJS.ErrnoException | null)?.code;
-  if (code === "EADDRINUSE") return `Cổng ${port} đang bận — chọn cổng khác hoặc tắt ứng dụng đang dùng cổng này`;
-  if (code === "EACCES") return `Windows không cho dùng cổng ${port} — chọn cổng khác`;
-  return `Không mở được cổng ${port}`;
+  if (code === "EADDRINUSE") return `端口 ${port} 已被占用 — 请选择其他端口或关闭占用该端口的应用`;
+  if (code === "EACCES") return `系统不允许使用端口 ${port} — 请选择其他端口`;
+  return `无法打开端口 ${port}`;
 }

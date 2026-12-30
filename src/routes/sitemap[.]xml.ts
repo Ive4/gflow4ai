@@ -6,7 +6,7 @@ import { destinations } from '@/site/links';
 import { guideArticles } from '@/studio/guide';
 export const Route=createFileRoute('/sitemap.xml')({staticData:{sitemap:false},server:{handlers:{GET:async()=>{
  const router=await getRouterInstance();const entries:SitemapEntry[]=sitemapStaticPaths(router).map(path=>({path}));
- for(const locale of [undefined,'vi']){
+ for(const locale of [undefined,'zh']){
   for(const to of Object.values(destinations)){
    const loc=router.buildLocation({to,params:{locale},search:()=>({}),hash:''});
    const match=router.matchRoutes(loc.pathname).at(-1);

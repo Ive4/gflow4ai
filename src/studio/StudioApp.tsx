@@ -46,7 +46,6 @@ export function StudioApp({ api, locale: forced }: { api: StudioApi; locale?: St
 
 function Shell() {
   const t = useStudioText();
-  const text=useStudioText();
   const api = useApi();
   const snap = useSnapshot();
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -138,16 +137,16 @@ function Shell() {
           <LogoMark size={48} />
           {loadError ? (
             <>
-              <p className="text-sm text-ink">{t("Chưa mở được dữ liệu:", "Couldn't open your data:")} {loadError}</p>
+              <p className="text-sm text-ink">{t("无法打开数据：", "Couldn't open your data:")} {t(loadError)}</p>
               <Button variant="secondary" onClick={load}>
-                {t("Thử lại", "Retry")}
+                {t("重试", "Retry")}
               </Button>
             </>
           ) : (
             <>
-              <Spinner label={t("Đang mở Flow Studio", "Opening Flow Studio")} className="size-5" />
+              <Spinner label={t("正在打开 Flow Studio", "Opening Flow Studio")} className="size-5" />
               <p className="text-sm text-ink-2" aria-hidden>
-                {t("Đang mở Flow Studio…", "Opening Flow Studio…")}
+                {t("正在打开 Flow Studio…", "Opening Flow Studio…")}
               </p>
             </>
           )}
@@ -186,7 +185,7 @@ function Shell() {
           <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center">
             <span className="glass pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-ink-2">
               <span className="size-1.5 rounded-full bg-warn" aria-hidden />
-              {text(t("Dữ liệu mẫu · bản xem trước trên web, không mở Chrome hay Flow thật", "Sample data · web preview, no real Chrome or Flow"),'Sample data · web preview, no live Chrome or Flow')}
+              {t("示例数据 · 网页预览版，不会启动真实 Chrome 或 Flow", "Sample data · web preview, no live Chrome or Flow")}
             </span>
           </div>
         )}
@@ -238,12 +237,12 @@ function DeleteDialog({ profile, onClose }: { profile: Profile | null; onClose: 
     <Dialog
       open={!!profile}
       onClose={onClose}
-      title={t(`Xoá hồ sơ ${profile?.name ?? ""}?`, `Delete profile ${profile?.name ?? ""}?`)}
+      title={t(`删除配置文件 ${profile?.name ?? ""}？`, `Delete profile ${profile?.name ?? ""}?`)}
       width={480}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} data-autofocus>
-            {t("Giữ lại", "Keep")}
+            {t("保留", "Keep")}
           </Button>
           <Button
             variant="danger"
@@ -254,24 +253,24 @@ function DeleteDialog({ profile, onClose }: { profile: Profile | null; onClose: 
               setBusy(true);
               try {
                 await api.deleteProfile(profile.id);
-                toast({ tone: "ok", title: t(`Đã xoá ${profile.name}`, `Deleted ${profile.name}`) });
+                toast({ tone: "ok", title: t(`已删除 ${profile.name}`, `Deleted ${profile.name}`) });
                 onClose();
               } catch (e) {
-                toast({ tone: "bad", title: t("Chưa xoá được", "Couldn't delete"), body: errorMessage(e) });
+                toast({ tone: "bad", title: t("无法删除", "Couldn't delete"), body: t(errorMessage(e)) });
               } finally {
                 setBusy(false);
               }
             }}
           >
-            {t("Xoá hồ sơ", "Delete profile")}
+            {t("删除配置文件", "Delete profile")}
           </Button>
         </>
       }
     >
       <p className="text-sm leading-relaxed text-ink-2">
         {blocked
-          ? t("Chrome của hồ sơ này đang mở. Đóng Chrome trước rồi mới xoá được.", "This profile's Chrome is open. Close Chrome first, then delete.")
-          : t("Thư mục Chrome riêng của hồ sơ (cookie, phiên đăng nhập Google, lịch sử) sẽ bị xoá khỏi máy này. Tài khoản Google không bị ảnh hưởng.", "This profile's own Chrome folder (cookies, Google sign-in, history) will be removed from this PC. Your Google account itself is not affected.")}
+          ? t("此配置文件的 Chrome 正在运行。请先关闭 Chrome，再执行删除。", "This profile's Chrome is open. Close Chrome first, then delete.")
+          : t("此配置文件的独立 Chrome 数据目录（Cookie、Google 登录会话、浏览记录）将从本机移除。你的 Google 账号本身不受影响。", "This profile's own Chrome folder (cookies, Google sign-in, history) will be removed from this PC. Your Google account itself is not affected.")}
       </p>
     </Dialog>
   );
@@ -289,7 +288,7 @@ function Toaster() {
             <p className="text-[13px] font-semibold text-ink">{item.title}</p>
             {item.body && <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{item.body}</p>}
           </div>
-          <IconButton label={t("Ẩn thông báo", "Dismiss notification")} size="xs" variant="quiet" onClick={() => dismissToast(item.id)}>
+          <IconButton label={t("关闭通知", "Dismiss notification")} size="xs" variant="quiet" onClick={() => dismissToast(item.id)}>
             <X className="size-3.5" />
           </IconButton>
         </div>

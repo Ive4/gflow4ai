@@ -41,7 +41,7 @@ export function parseUpdateManifest(raw: unknown): UpdateInfo | null {
   return { version: r.version, date: typeof r.date === "string" ? r.date.slice(0, 10) : "", page: r.page, setup: { url: s.url, sha256: s.sha256, bytes: s.bytes } };
 }
 
-/** Show the notice only for a strictly newer version the user has not dismissed with "Để sau". */
+/** Show the notice only for a strictly newer version the user has not dismissed with "稍后提醒". */
 export function shouldOfferUpdate(current: string, info: UpdateInfo | null, dismissed: string | null): boolean {
   if (!info) return false;
   const c = compareVersions(info.version, current);

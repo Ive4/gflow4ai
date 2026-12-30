@@ -58,15 +58,15 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
     <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-8 pb-12 pt-10 max-[1100px]:px-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{t("Thư viện", "Library")}</h1>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{t("素材库", "Library")}</h1>
           <p className="tabular mt-1 text-sm text-ink-2">
-            {counts.video} video · {counts.image} {t("ảnh ·", "images ·")} {counts.favorite} {t("yêu thích — lưu trên máy này", "favorites — saved on this computer")}
+            {t(`${counts.video} 个视频 · ${counts.image} 张图片 · ${counts.favorite} 个收藏 — 保存于本机`, `${counts.video} videos · ${counts.image} images · ${counts.favorite} favorites — saved on this computer`)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {api.openLibrary && (
             <Button variant="secondary" icon={<FolderOpen className="size-4" aria-hidden />} onClick={() => void run("lib", () => api.openLibrary!())}>
-              {t("Mở thư mục", "Open folder")}
+              {t("打开文件夹", "Open folder")}
             </Button>
           )}
           {all.length > 0 && (
@@ -78,7 +78,7 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
                 setPicked(new Set());
               }}
             >
-              {selecting ? t("Xong", "Done") : t("Chọn nhiều", "Select multiple")}
+              {selecting ? t("完成", "Done") : t("批量选择", "Select multiple")}
             </Button>
           )}
         </div>
@@ -86,31 +86,31 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented<Filter>
-          label={t("Lọc thư viện", "Filter Library")}
+          label={t("筛选素材库", "Filter Library")}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "all", label: t("Tất cả", "All"), count: counts.all },
-            { value: "video", label: "Video", icon: <Film className="size-3.5" aria-hidden />, count: counts.video },
-            { value: "image", label: t("Ảnh", "Image"), icon: <ImageIcon className="size-3.5" aria-hidden />, count: counts.image },
-            { value: "favorite", label: t("Yêu thích", "Favorites"), icon: <Star className="size-3.5" aria-hidden />, count: counts.favorite },
+            { value: "all", label: t("全部", "All"), count: counts.all },
+            { value: "video", label: t("视频", "Video"), icon: <Film className="size-3.5" aria-hidden />, count: counts.video },
+            { value: "image", label: t("图片", "Image"), icon: <ImageIcon className="size-3.5" aria-hidden />, count: counts.image },
+            { value: "favorite", label: t("收藏", "Favorites"), icon: <Star className="size-3.5" aria-hidden />, count: counts.favorite },
           ]}
         />
         <label className="glass-card flex h-10 w-[min(360px,100%)] items-center gap-2.5 rounded-full px-4">
           <Search className="size-4 text-ink-3" aria-hidden />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Tìm theo câu lệnh…", "Search by prompt…")} aria-label={t("Tìm trong thư viện", "Search Library")} className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("按提示词搜索…", "Search by prompt…")} aria-label={t("在素材库中搜索", "Search Library")} className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
         </label>
       </div>
 
       {selecting && (
-        <div className="glass-strong sticky top-3 z-20 flex flex-wrap items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5" role="toolbar" aria-label={t("Đã chọn", "Selected")}>
-          <span className="tabular text-sm font-medium text-ink">{t("Đã chọn", "Selected")} {picked.size}</span>
+        <div className="glass-strong sticky top-3 z-20 flex flex-wrap items-center gap-3 rounded-full py-1.5 pl-5 pr-1.5" role="toolbar" aria-label={t("已选择", "Selected")}>
+          <span className="tabular text-sm font-medium text-ink">{t(`已选 ${picked.size} 项`, `Selected ${picked.size}`)}</span>
           <button type="button" className="text-[13px] font-medium text-brand hover:text-brand-ink" onClick={() => setPicked(new Set(items.map((x) => x.output.id)))}>
-            {t("Chọn tất cả", "Select all")} {items.length}
+            {t(`全选 ${items.length} 项`, `Select all ${items.length}`)}
           </button>
           <span className="flex-1" />
           <Button size="sm" variant="danger" icon={<Trash2 className="size-3.5" aria-hidden />} disabled={!picked.size} onClick={() => setConfirm(true)}>
-            {t("Xoá khỏi máy", "Delete from computer")}
+            {t("从本机删除", "Delete from computer")}
           </Button>
         </div>
       )}
@@ -120,16 +120,16 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
           <span className="spark-fill flex size-14 items-center justify-center rounded-full text-on-ink" aria-hidden>
             {filter === "favorite" ? <Star className="size-6" /> : <ImageIcon className="size-6" />}
           </span>
-          <p className="text-base font-semibold text-ink">{all.length ? (query ? t(`Không có kết quả có “${query}”`, `No results contain “${query}”`) : t("Mục này chưa có gì", "Nothing here yet")) : snap.jobsMore ? t("Các việc gần nhất chưa có kết quả", "Recent jobs have no results yet") : t("Thư viện còn trống", "Your Library is empty")}</p>
-          <p className="max-w-[420px] text-[13px] text-ink-2">{all.length ? t("Đổi bộ lọc hoặc từ khoá.", "Try another filter or search term.") : snap.jobsMore ? t("Tải thêm việc cũ hơn ở bên dưới.", "Load older jobs below.") : t("Kết quả tạo ở Studio được tải về máy và hiện ở đây.", "Results created in Studio are downloaded to your computer and appear here.")}</p>
+          <p className="text-base font-semibold text-ink">{all.length ? (query ? t(`未找到包含“${query}”的成品`, `No results contain “${query}”`) : t("此分类下暂无内容", "Nothing here yet")) : snap.jobsMore ? t("最近的任务尚未产出成品", "Recent jobs have no results yet") : t("素材库为空", "Your Library is empty")}</p>
+          <p className="max-w-[420px] text-[13px] text-ink-2">{all.length ? t("请尝试切换筛选条件或更换关键词。", "Try another filter or search term.") : snap.jobsMore ? t("请在下方加载更早的任务。", "Load older jobs below.") : t("在工作室中生成的成品会自动下载到本机并展示在这里。", "Results created in Studio are downloaded to your computer and appear here.")}</p>
           {!all.length && !snap.jobsMore && (
             <Button variant="primary" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => nav.go("studio")}>
-              {t("Tạo ở Studio", "Create in Studio")}
+              {t("前往工作室生成", "Create in Studio")}
             </Button>
           )}
         </div>
       ) : (
-        <ul className="gap-4 [column-width:260px]" aria-label={t("Kết quả", "Results")}>
+        <ul className="gap-4 [column-width:260px]" aria-label={t("成品列表", "Results")}>
           {items.map((x) => {
             const o = x.output;
             const on = picked.has(o.id);
@@ -140,7 +140,7 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
                   <button
                     type="button"
                     className="block size-full"
-                    aria-label={selecting ? `${on ? t("Bỏ chọn", "Deselect") : t("Chọn", "Select")}: ${x.job.spec.prompt.slice(0, 60)}` : t(`Xem lớn: ${x.job.spec.prompt.slice(0, 60)}`, `View result: ${x.job.spec.prompt.slice(0, 60)}`)}
+                    aria-label={selecting ? `${on ? t("取消选择", "Deselect") : t("选择", "Select")}: ${x.job.spec.prompt.slice(0, 60)}` : t(`查看大图：${x.job.spec.prompt.slice(0, 60)}`, `View result: ${x.job.spec.prompt.slice(0, 60)}`)}
                     aria-pressed={selecting ? on : undefined}
                     onClick={() => (selecting ? toggle(o.id) : setOpen(o.id))}
                   >
@@ -151,7 +151,7 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
                     {o.kind === "video" && (
                       <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-ink/55 px-2 py-0.5 text-[11px] font-semibold text-on-ink">
                         <Play className="size-3 fill-current" aria-hidden />
-                        {dur ?? "Video"}
+                        {dur ?? t("视频", "Video")}
                       </span>
                     )}
                   </button>
@@ -163,8 +163,8 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
                     <button
                       type="button"
                       aria-pressed={!!o.favorite}
-                      aria-label={o.favorite ? t("Bỏ yêu thích", "Remove from favorites") : t("Yêu thích", "Favorites")}
-                      title={o.favorite ? t("Bỏ yêu thích", "Remove from favorites") : t("Yêu thích", "Favorites")}
+                      aria-label={o.favorite ? t("取消收藏", "Remove from favorites") : t("收藏", "Favorites")}
+                      title={o.favorite ? t("取消收藏", "Remove from favorites") : t("收藏", "Favorites")}
                       onClick={() => void run(`fav-${o.id}`, () => api.setOutputFavorite(o.id, !o.favorite))}
                       className={cx("absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-surface/85 shadow-sm transition-opacity focus-visible:opacity-100", o.favorite ? "opacity-100" : "opacity-0 group-hover:opacity-100")}
                     >
@@ -181,9 +181,9 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
       {snap.jobsMore && (
         <div className="flex flex-col items-center gap-2 pt-2">
           <Button variant="secondary" loading={busy === "older"} onClick={() => void run("older", () => api.loadOlderJobs())}>
-            {t("Tải thêm kết quả cũ hơn từ máy", "Load more older results from your computer")}
+            {t("从本机加载更多历史成品", "Load more older results from your computer")}
           </Button>
-          <p className="text-[12px] text-ink-3">{t("Thư viện đang hiện kết quả của các việc gần nhất; bộ lọc và tìm kiếm áp dụng trên phần đã tải.", "Your Library shows results from recent jobs. Filters and search apply to loaded results.")}</p>
+          <p className="text-[12px] text-ink-3">{t("素材库当前仅显示最近任务的成品；筛选与搜索仅作用于已加载的内容。", "Your Library shows results from recent jobs. Filters and search apply to loaded results.")}</p>
         </div>
       )}
 
@@ -192,12 +192,12 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title={t(`Xoá ${picked.size} kết quả khỏi máy?`, `Delete ${picked.size} results from your computer?`)}
+        title={t(`从本机删除 ${picked.size} 个成品？`, `Delete ${picked.size} results from your computer?`)}
         width={480}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(false)} data-autofocus>
-              {t("Giữ lại", "Keep")}
+              {t("保留", "Keep")}
             </Button>
             <Button
               variant="danger"
@@ -208,15 +208,15 @@ export function LibraryScreen({ snap }: { snap: Snapshot }) {
                   setConfirm(false);
                   setPicked(new Set());
                   setSelecting(false);
-                }, t(`Đã xoá ${picked.size} kết quả khỏi máy`, `Deleted ${picked.size} results from your computer`))
+                }, t(`已从本机删除 ${picked.size} 个成品`, `Deleted ${picked.size} results from your computer`))
               }
             >
-              {t("Xoá khỏi máy", "Delete from computer")}
+              {t("从本机删除", "Delete from computer")}
             </Button>
           </>
         }
       >
-        <p className="text-sm leading-relaxed text-ink-2">{t("Các tệp trên máy bị xoá và rời khỏi thư viện. Flow vẫn giữ bản của nó trong dự án của hồ sơ.", "Local files are deleted and removed from your Library. Flow keeps its copies in the profile's project.")}</p>
+        <p className="text-sm leading-relaxed text-ink-2">{t("本机文件将被删除并从素材库中移除。Flow 仍会在对应配置文件的项目中保留副本。", "Local files are deleted and removed from your Library. Flow keeps its copies in the profile's project.")}</p>
       </Dialog>
     </div>
   );

@@ -9,11 +9,12 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { API_KEY_RE } from "../../src/studio/domain/apiRules";
+import { LOGO_MAX_BYTES } from "../../src/studio/domain/logo";
 import { apiHarness, MP4, PNG, type Harness } from "./apiHarness";
 
 const hs: Harness[] = [];
-async function setup(opts: { profile?: boolean } = {}) {
-  const h = await apiHarness();
+async function setup(opts: { profile?: boolean; logoEngine?: import("../src/main/media/logo").LogoEngine | null } = {}) {
+  const h = await apiHarness({ ...(opts.logoEngine !== undefined ? { logoEngine: opts.logoEngine } : {}) });
   hs.push(h);
   if (opts.profile !== false) await h.profile();
   return h;
@@ -22,7 +23,7 @@ afterEach(async () => {
   for (const h of hs.splice(0)) await h.close();
 });
 
-const OMNI = { mode: "video_text", model: "omni-1.1-flash", prompt: "Thuyền giấy trôi trên phố mưa", aspect: "16:9", count: 1, resolution: "360p", durationSec: 4 };
+const OMNI = { mode: "video_text", model: "omni-1.1-flash", prompt: "纸船漂流在雨夜街头", aspect: "16:9", count: 1, resolution: "360p", durationSec: 4 };
 const jobsInStore = (h: Harness) => h.store.listJobs(10_000).length;
 const idem = (k: string) => ({ "idempotency-key": k });
 
@@ -63,13 +64,13 @@ describe("server switch (AC-API-01)", () => {
     const blocker = net.createServer().listen(port, "127.0.0.1");
     await new Promise((r) => blocker.once("listening", r));
     try {
-      await expect(h.svc.api.setServer({ enabled: true, port })).rejects.toThrow(`Cổng ${port} đang bận`);
+      await expect(h.svc.api.setServer({ enabled: true, port })).rejects.toThrow(`端口 ${port} 已被占用`);
       expect(h.svc.snapshot().api).toMatchObject({ enabled: false, listening: false });
       expect(h.svc.snapshot().settings.apiEnabled).toBe(false);
     } finally {
       blocker.close();
     }
-    await expect(h.svc.api.setServer({ enabled: true, port: 80 })).rejects.toThrow("Cổng từ 1024 đến 65535");
+    await expect(h.svc.api.setServer({ enabled: true, port: 80 })).rejects.toThrow("端口须在 1024 到 65535 之间");
   });
 
   it("is off by default and the UI settings patch cannot switch it", async () => {
@@ -109,7 +110,7 @@ describe("door checks (AC-API-02, AC-API-03)", () => {
     h.svc.api.revokeKey(revoked.id);
     const r = await send(revoked.key);
     expect(r.status).toBe(401);
-    expect(r.json.detail).toContain("thu hồi");
+    expect(r.json.detail).toContain("吊销");
     const reader = h.key(["read"]);
     const f = await send(reader.key);
     expect(f.status).toBe(403);
@@ -122,8 +123,35 @@ describe("door checks (AC-API-02, AC-API-03)", () => {
     expect((await h.call("GET", "/v1/health")).json).toEqual({ ok: true, version: "9.9.9-test", instance: h.svc.api.instanceId });
     const doc = (await h.call("GET", "/v1/openapi.json")).json;
     expect(doc.openapi).toBe("3.1.0");
-    for (const p of ["/v1/status", "/v1/models", "/v1/references", "/v1/jobs", "/v1/jobs/{id}", "/v1/jobs/{id}/wait", "/v1/jobs/{id}/cancel", "/v1/outputs/{id}/extend", "/v1/outputs/{id}/edit", "/v1/outputs/{id}/upscale", "/v1/outputs/{id}/content", "/v1/characters", "/v1/characters/{id}", "/v1/voices", "/mcp"]) expect(doc.paths[p], p).toBeTruthy();
+    for (const p of [
+      "/v1/status",
+      "/v1/profiles",
+      "/v1/models",
+      "/v1/references",
+      "/v1/jobs",
+      "/v1/jobs/{id}",
+      "/v1/jobs/{id}/wait",
+      "/v1/jobs/{id}/cancel",
+      "/v1/jobs/{id}/retry",
+      "/v1/outputs",
+      "/v1/outputs/{id}",
+      "/v1/outputs/{id}/reference",
+      "/v1/outputs/{id}/redownload",
+      "/v1/outputs/{id}/clean-logo",
+      "/v1/outputs/{id}/extend",
+      "/v1/outputs/{id}/edit",
+      "/v1/outputs/{id}/upscale",
+      "/v1/outputs/{id}/content",
+      "/v1/characters",
+      "/v1/characters/sync",
+      "/v1/characters/{id}",
+      "/v1/voices",
+      "/mcp",
+    ]) {
+      expect(doc.paths[p], p).toBeTruthy();
+    }
     expect(doc.components.schemas.JobBody.properties.durationSec).toBeTruthy();
+    expect(doc.paths["/v1/characters/{id}"].delete).toBeTruthy();
   });
 });
 
@@ -144,7 +172,7 @@ describe("keys (AC-API-04)", () => {
     expect(JSON.stringify(rows)).not.toContain(r.key.slice(8));
     const raw = fs.readFileSync(path.join(h.dataDir, "flow-studio.db"));
     expect(raw.includes(Buffer.from(r.key.slice(8)))).toBe(false);
-    expect(() => h.svc.api.createKey({ name: "N8N", scopes: ["read"], dailyCap: 0 })).toThrow("Đã có khoá cùng tên");
+    expect(() => h.svc.api.createKey({ name: "N8N", scopes: ["read"], dailyCap: 0 })).toThrow("已存在同名密钥");
   });
 });
 
@@ -173,7 +201,7 @@ describe("jobs (AC-API-05, AC-API-06, AC-API-09)", () => {
     const again = await h.call("POST", "/v1/jobs", { key, body: { ...rest, prompt }, headers: idem("scene-1") });
     expect(again.status).toBe(200);
     expect(again.json.id).toBe(first.json.id);
-    const other = await h.call("POST", "/v1/jobs", { key, body: { ...OMNI, prompt: "Khác" }, headers: idem("scene-1") });
+    const other = await h.call("POST", "/v1/jobs", { key, body: { ...OMNI, prompt: "另一个提示词" }, headers: idem("scene-1") });
     expect(other.status).toBe(409);
     expect(other.json.code).toBe("idempotency_conflict");
     expect(jobsInStore(h)).toBe(1);
@@ -192,7 +220,7 @@ describe("jobs (AC-API-05, AC-API-06, AC-API-09)", () => {
     const used = h.doneJob(k.owner, {});
     h.store.updateJob(used.job.id, { charged: 95, updatedAt: Date.now() });
     const before = jobsInStore(h);
-    const r = await h.call("POST", "/v1/jobs", { key: k.key, body: { mode: "video_text", model: "veo-3.1-lite", prompt: "Mưa", aspect: "16:9", count: 1 }, headers: idem("cap-1") });
+    const r = await h.call("POST", "/v1/jobs", { key: k.key, body: { mode: "video_text", model: "veo-3.1-lite", prompt: "细雨", aspect: "16:9", count: 1 }, headers: idem("cap-1") });
     expect(r.status).toBe(429);
     expect(r.json.code).toBe("daily_cap");
     expect(r.json.detail).toContain("95/100");
@@ -209,10 +237,50 @@ describe("jobs (AC-API-05, AC-API-06, AC-API-09)", () => {
     expect(r.status).toBe(409);
     expect(r.json.code).toBe("no_profiles");
   });
+
+  it("POST /v1/jobs/{id}/retry enforces ownership, dailyCap, uncertain/confirm_paid 409, and 0-credit resume", async () => {
+    const h = await setup();
+    const a = h.key(["read", "generate"], { dailyCap: 10 });
+    const b = h.key(["read", "generate"]);
+    const created = (await h.call("POST", "/v1/jobs", { key: a.key, body: { mode: "video_text", model: "veo-3.1-lite", prompt: "山谷日出", aspect: "16:9", count: 1 }, headers: idem("rt-1") })).json;
+    // Another key gets 404.
+    expect((await h.call("POST", `/v1/jobs/${created.id}/retry`, { key: b.key })).status).toBe(404);
+    // Queued job cannot be retried (422).
+    expect((await h.call("POST", `/v1/jobs/${created.id}/retry`, { key: a.key })).status).toBe(422);
+
+    // Uncertain submit -> 409 uncertain without force (even if dailyCap would be tight).
+    h.store.updateJob(created.id, { status: "failed", pressedAt: Date.now() - 1000, flow: null, updatedAt: Date.now() });
+    const unc = await h.call("POST", `/v1/jobs/${created.id}/retry`, { key: a.key });
+    expect(unc.status).toBe(409);
+    expect(unc.json.code).toBe("uncertain");
+
+    // Exhaust cap with another done job (10/10) -> forced retry must fail 429 daily_cap.
+    const spent = h.doneJob(a.owner, {});
+    h.store.updateJob(spent.job.id, { charged: 10, updatedAt: Date.now() });
+    const capHit = await h.call("POST", `/v1/jobs/${created.id}/retry`, { key: a.key, body: { force: true } });
+    expect(capHit.status).toBe(429);
+    expect(capHit.json.code).toBe("daily_cap");
+
+    // Resume (Flow already finished, 0 outputs saved -> 0 credit) succeeds even when dailyCap is exhausted!
+    h.store.updateJob(created.id, { status: "failed", flow: { projectId: "p-1", outputs: [{ mediaId: "m-1", itemId: "i-1" }] }, updatedAt: Date.now() });
+    const resumed = await h.call("POST", `/v1/jobs/${created.id}/retry`, { key: a.key });
+    expect(resumed.status).toBe(200);
+    expect(resumed.json.status).toBe("queued");
+
+    // Confirm paid (all outputs already saved) -> 409 confirm_paid without force.
+    const paidJob = h.doneJob(b.owner, {});
+    h.store.updateJob(paidJob.job.id, { status: "failed", updatedAt: Date.now() });
+    const needConfirm = await h.call("POST", `/v1/jobs/${paidJob.job.id}/retry`, { key: b.key });
+    expect(needConfirm.status).toBe(409);
+    expect(needConfirm.json.code).toBe("confirm_paid");
+    const forced = await h.call("POST", `/v1/jobs/${paidJob.job.id}/retry`, { key: b.key, body: { force: true } });
+    expect(forced.status).toBe(200);
+    expect(forced.json.status).toBe("queued");
+  });
 });
 
 describe("ownership (AC-API-07) and references (AC-API-11)", () => {
-  it("another key or the UI's jobs and outputs are 404 for GET, cancel and content", async () => {
+  it("another key or the UI's jobs and outputs are 404 for GET, cancel, content and output actions", async () => {
     const h = await setup();
     const a = h.key();
     const b = h.key();
@@ -223,16 +291,25 @@ describe("ownership (AC-API-07) and references (AC-API-11)", () => {
       ["GET", `/v1/jobs/${ja}`],
       ["POST", `/v1/jobs/${ja}/cancel`],
       ["GET", `/v1/jobs/${ui.job.id}`],
+      ["GET", `/v1/outputs/${ui.outputId}`],
       ["GET", `/v1/outputs/${ui.outputId}/content`],
+      ["GET", `/v1/outputs/${mine.outputId}`],
+      ["PATCH", `/v1/outputs/${mine.outputId}`],
+      ["DELETE", `/v1/outputs/${mine.outputId}`],
+      ["POST", `/v1/outputs/${mine.outputId}/reference`],
+      ["POST", `/v1/outputs/${mine.outputId}/redownload`],
+      ["POST", `/v1/outputs/${mine.outputId}/clean-logo`],
       ["GET", `/v1/outputs/${mine.outputId}/content`],
     ] as const) {
-      const r = await h.call(m, p, { key: b.key });
+      const r = await h.call(m, p, { key: b.key, ...(m === "PATCH" ? { body: { favorite: true } } : {}) });
       expect(r.status, `${m} ${p}`).toBe(404);
     }
     expect(h.store.getJob(ja)!.status).toBe("queued");
     expect((await h.call("GET", `/v1/jobs/${ja}`, { key: a.key })).status).toBe(200);
     const list = (await h.call("GET", "/v1/jobs", { key: b.key })).json;
     expect(list.jobs).toEqual([]);
+    const outList = (await h.call("GET", "/v1/outputs", { key: b.key })).json;
+    expect(outList.outputs).toEqual([]);
     const content = await h.call("GET", `/v1/outputs/${mine.outputId}/content`, { key: a.key, headers: { range: "bytes=0-9" } });
     expect(content.status).toBe(206);
     expect(content.headers["content-range"]).toBe("bytes 0-9/4096");
@@ -242,11 +319,11 @@ describe("ownership (AC-API-07) and references (AC-API-11)", () => {
     const h = await setup();
     const a = h.key();
     const b = h.key();
-    const img = await h.call("POST", "/v1/references", { key: a.key, raw: PNG, headers: { "content-type": "image/png", "x-file-name": encodeURIComponent("khung đầu.png") } });
+    const img = await h.call("POST", "/v1/references", { key: a.key, raw: PNG, headers: { "content-type": "image/png", "x-file-name": encodeURIComponent("首帧.png") } });
     expect(img.status).toBe(201);
-    expect(img.json).toMatchObject({ kind: "image", name: "khung đầu.png" });
+    expect(img.json).toMatchObject({ kind: "image", name: "首帧.png" });
     expect(img.json.ref).toMatch(/^[0-9a-f]{32}$/);
-    const frames = { mode: "video_frames", model: "veo-3.1-fast", prompt: "Bay lên", aspect: "16:9", count: 1, startImage: img.json.ref };
+    const frames = { mode: "video_frames", model: "veo-3.1-fast", prompt: "升空远去", aspect: "16:9", count: 1, startImage: img.json.ref };
     expect((await h.call("POST", "/v1/jobs", { key: a.key, body: frames, headers: idem("f1") })).status).toBe(201);
     const stolen = await h.call("POST", "/v1/jobs", { key: b.key, body: frames, headers: idem("f1") });
     expect(stolen.status).toBe(422);
@@ -264,28 +341,117 @@ describe("ownership (AC-API-07) and references (AC-API-11)", () => {
   });
 });
 
-describe("follow-ups (AC-API-12)", () => {
-  it("an Omni output cannot be extended (422 not_extendable); a Veo output → 201 on the profile that made it", async () => {
+describe("outputs lifecycle and profiles (REST)", () => {
+  it("lists, filters, inspects, favorites, reuses as reference, deletes, redownloads, and cleans logo on owned outputs", async () => {
     const h = await setup();
-    const second = await h.profile("Hồ sơ phụ");
+    const k = h.key();
+    const vid = h.doneJob(k.owner, { prompt: "霓虹街道" }, { kind: "video" });
+    const img = h.doneJob(k.owner, { mode: "image", model: "nano-banana-2.1", prompt: "雪山晨光" }, { kind: "image" });
+    h.doneJob("ui", { prompt: "界面任务" }, { kind: "image" });
+
+    // List all owned outputs (never includes UI output).
+    const all = await h.call("GET", "/v1/outputs", { key: k.key });
+    expect(all.status).toBe(200);
+    expect(all.json.outputs).toHaveLength(2);
+    for (const o of all.json.outputs) {
+      expect(o.downloadUrl).toContain(`/v1/outputs/${o.id}/content?k=${k.id}`);
+      expect(o.file).toBeUndefined();
+      expect(o.profileId).toBeUndefined();
+    }
+
+    // Filter by kind and job_id.
+    const onlyImg = await h.call("GET", `/v1/outputs?kind=image&job_id=${img.job.id}`, { key: k.key });
+    expect(onlyImg.json.outputs.map((o: { id: string }) => o.id)).toEqual([img.outputId]);
+
+    // Favorite toggle + filter favorite=true / favorite=false.
+    const fav = await h.call("PATCH", `/v1/outputs/${img.outputId}`, { key: k.key, body: { favorite: true } });
+    expect(fav.status).toBe(200);
+    expect(fav.json.favorite).toBe(true);
+    expect((await h.call("GET", "/v1/outputs?favorite=true", { key: k.key })).json.outputs.map((o: { id: string }) => o.id)).toEqual([img.outputId]);
+    expect((await h.call("GET", "/v1/outputs?favorite=false", { key: k.key })).json.outputs.map((o: { id: string }) => o.id)).toEqual([vid.outputId]);
+
+    // Use image output as reference -> registers asset_owners so caller can generate with it; video rejected with 422.
+    expect((await h.call("POST", `/v1/outputs/${vid.outputId}/reference`, { key: k.key })).status).toBe(422);
+    const refRes = await h.call("POST", `/v1/outputs/${img.outputId}/reference`, { key: k.key });
+    expect(refRes.status).toBe(201);
+    expect(refRes.json).toMatchObject({ kind: "image" });
+    expect(h.store.assetOwnedBy(refRes.json.ref, k.owner)).toBe(true);
+    const genFromOut = await h.call("POST", "/v1/jobs", {
+      key: k.key,
+      body: { mode: "video_frames", model: "veo-3.1-fast", prompt: "云层翻涌", aspect: "16:9", count: 1, startImage: refRes.json.ref },
+      headers: idem("from-out-1"),
+    });
+    expect(genFromOut.status).toBe(201);
+
+    // Clean logo without engine -> 503 unavailable.
+    const noEngine = await h.call("POST", `/v1/outputs/${vid.outputId}/clean-logo`, { key: k.key });
+    expect(noEngine.status).toBe(503);
+    expect(noEngine.json.code).toBe("unavailable");
+
+    // Redownload while file still exists -> 422 invalid.
+    expect((await h.call("POST", `/v1/outputs/${vid.outputId}/redownload`, { key: k.key })).status).toBe(422);
+
+    // Delete output removes disk file, second delete returns 404, redownload re-queues job (0 credit).
+    const del = await h.call("DELETE", `/v1/outputs/${vid.outputId}`, { key: k.key });
+    expect(del.status).toBe(200);
+    expect(del.json).toEqual({ id: vid.outputId, deleted: true });
+    expect(fs.existsSync(vid.file)).toBe(false);
+    expect((await h.call("DELETE", `/v1/outputs/${vid.outputId}`, { key: k.key })).status).toBe(404);
+    const redl = await h.call("POST", `/v1/outputs/${vid.outputId}/redownload`, { key: k.key });
+    expect(redl.status).toBe(200);
+    expect(redl.json).toMatchObject({ id: vid.job.id, status: "queued" });
+  });
+
+  it("POST /v1/outputs/{id}/clean-logo rejects >LOGO_MAX_BYTES with 413 and queues pending when engine is present", async () => {
+    const h = await setup({
+      logoEngine: {
+        clean({ signal }) {
+          return new Promise<Uint8Array>((_resolve, reject) => {
+            if (signal.aborted) {
+              reject(new Error("aborted"));
+              return;
+            }
+            signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+          });
+        },
+      },
+    });
+    const k = h.key();
+    const vid = h.doneJob(k.owner, {}, { kind: "video" });
+    const big = h.doneJob(k.owner, {}, { kind: "video" });
+    // Simulate oversized output row in DB.
+    const db = new DatabaseSync(path.join(h.dataDir, "flow-studio.db"));
+    db.prepare("UPDATE outputs SET bytes = ? WHERE id = ?").run(LOGO_MAX_BYTES + 1, big.outputId);
+    db.close();
+    expect((await h.call("POST", `/v1/outputs/${big.outputId}/clean-logo`, { key: k.key })).status).toBe(413);
+    const ok = await h.call("POST", `/v1/outputs/${vid.outputId}/clean-logo`, { key: k.key });
+    expect(ok.status).toBe(200);
+    expect(ok.json.logo).toMatchObject({ state: "pending", hasOriginal: false });
+  });
+});
+
+describe("follow-ups (AC-API-12)", () => {
+  it("an Omni 1.1 output cannot be extended (422 not_extendable); a Veo output → 201 on the profile that made it", async () => {
+    const h = await setup();
+    const second = await h.profile("备用配置文件");
     const k = h.key();
     const omni = h.doneJob(k.owner, { model: "omni-1.1-flash", resolution: "360p", durationSec: 4 });
-    const r = await h.call("POST", `/v1/outputs/${omni.outputId}/extend`, { key: k.key, body: { prompt: "Tiếp" }, headers: idem("e1") });
+    const r = await h.call("POST", `/v1/outputs/${omni.outputId}/extend`, { key: k.key, body: { prompt: "继续镜头" }, headers: idem("e1") });
     expect(r.status).toBe(422);
     expect(r.json.code).toBe("not_extendable");
     const veo = h.doneJob(k.owner, {}, { profileId: second });
-    const ok = await h.call("POST", `/v1/outputs/${veo.outputId}/extend`, { key: k.key, body: { prompt: "Bay xa hơn" }, headers: idem("e2") });
+    const ok = await h.call("POST", `/v1/outputs/${veo.outputId}/extend`, { key: k.key, body: { prompt: "飞向远方" }, headers: idem("e2") });
     expect(ok.status).toBe(201);
     expect(ok.json).toMatchObject({ mode: "video_extend", sourceOutputId: veo.outputId, estimate: 12 });
     const rec = h.store.getJob(ok.json.id)!;
     expect(rec).toMatchObject({ profileId: second, pinned: true, owner: k.owner });
-    const replay = await h.call("POST", `/v1/outputs/${veo.outputId}/extend`, { key: k.key, body: { prompt: "Bay xa hơn" }, headers: idem("e2") });
+    const replay = await h.call("POST", `/v1/outputs/${veo.outputId}/extend`, { key: k.key, body: { prompt: "飞向远方" }, headers: idem("e2") });
     expect(replay.status).toBe(200);
     expect(replay.json.id).toBe(ok.json.id);
-    expect((await h.call("POST", `/v1/outputs/${omni.outputId}/edit`, { key: k.key, body: { prompt: "Đổi trời" }, headers: idem("e3") })).status).toBe(201);
+    expect((await h.call("POST", `/v1/outputs/${omni.outputId}/edit`, { key: k.key, body: { prompt: "换成黄昏天空" }, headers: idem("e3") })).status).toBe(201);
     // An extended video is a Flow scene: Flow extends it again but does not edit it.
     const scene = h.doneJob(k.owner, { mode: "video_extend" });
-    expect((await h.call("POST", `/v1/outputs/${scene.outputId}/edit`, { key: k.key, body: { prompt: "Đổi trời" }, headers: idem("e4") })).json.code).toBe("not_editable");
+    expect((await h.call("POST", `/v1/outputs/${scene.outputId}/edit`, { key: k.key, body: { prompt: "换成黄昏天空" }, headers: idem("e4") })).json.code).toBe("not_editable");
     const img = h.doneJob(k.owner, { mode: "image", model: "nano-banana-2.1" }, { kind: "image" });
     expect((await h.call("POST", `/v1/outputs/${img.outputId}/upscale`, { key: k.key, headers: idem("e5") })).json.code).toBe("not_upscalable");
     const up = await h.call("POST", `/v1/outputs/${veo.outputId}/upscale`, { key: k.key, headers: idem("u1") });
@@ -342,23 +508,37 @@ describe("limits, privacy, speed, log (AC-API-10, 13, 14, 15)", () => {
     expect((await h.call("GET", "/v1/models", { key: h.key().key })).status).toBe(200);
   });
 
-  it("status and jobs never contain emails, proxies, cookies or absolute file paths", async () => {
+  it("status, profiles and jobs never contain emails, profile names, proxies, cookies or absolute file paths", async () => {
     const h = await setup({ profile: false });
-    await h.svc.createProfile({ name: "builera@gmail.com", avatar: 1, note: "", proxy: { mode: "set", raw: "http://user:Very-Secret-9@proxy.example:8000" } });
+    await h.svc.createProfile({ name: "builera@gmail.com", avatar: 1, note: "私人备注 secret-note", proxy: { mode: "set", raw: "http://user:Very-Secret-9@proxy.example:8000" } });
     const k = h.key();
     const j = (await h.call("POST", "/v1/jobs", { key: k.key, body: OMNI, headers: idem("p1") })).json;
-    h.store.updateJob(j.id, { status: "failed", error: `Không lưu được ${path.join(h.dataDir, "library", "x.mp4")} cho builera@gmail.com`, errorCode: "download", updatedAt: Date.now() });
+    h.store.updateJob(j.id, { status: "failed", error: `无法保存 ${path.join(h.dataDir, "library", "x.mp4")}（账号 builera@gmail.com）`, errorCode: "download", updatedAt: Date.now() });
     const done = h.doneJob(k.owner, {});
-    const texts = [(await h.call("GET", "/v1/status", { key: k.key })).text, (await h.call("GET", `/v1/jobs/${j.id}`, { key: k.key })).text, (await h.call("GET", `/v1/jobs/${done.job.id}`, { key: k.key })).text, (await h.call("GET", "/v1/jobs", { key: k.key })).text];
+    const texts = [
+      (await h.call("GET", "/v1/status", { key: k.key })).text,
+      (await h.call("GET", "/v1/profiles", { key: k.key })).text,
+      (await h.call("GET", `/v1/jobs/${j.id}`, { key: k.key })).text,
+      (await h.call("GET", `/v1/jobs/${done.job.id}`, { key: k.key })).text,
+      (await h.call("GET", "/v1/jobs", { key: k.key })).text,
+      (await h.call("GET", "/v1/outputs", { key: k.key })).text,
+    ];
     for (const t of texts) {
       expect(t).not.toContain("builera@gmail.com");
+      expect(t).not.toContain("secret-note");
       expect(t).not.toContain("proxy.example");
       expect(t).not.toContain("Very-Secret-9");
       expect(t).not.toContain(h.dataDir);
       expect(t).not.toMatch(/[A-Za-z]:\\\\/);
     }
     expect(JSON.parse(texts[0]!)).toMatchObject({ version: "9.9.9-test", profiles: { total: 1 }, queue: { queued: 0 } });
-    expect(JSON.parse(texts[1]!).error.message).toContain("(email)");
+    const prof = JSON.parse(texts[1]!).profiles[0];
+    expect(prof).toMatchObject({ sessionState: "unknown", chromeState: "stopped", ready: true, busy: false, held: false, holdReason: null });
+    expect(prof.name).toBeUndefined();
+    expect(prof.note).toBeUndefined();
+    expect(prof.proxy).toBeUndefined();
+    expect(JSON.parse(texts[2]!).error.message).toContain("(email)");
+    expect(JSON.parse(texts[2]!).error.message).toContain("(文件)");
   });
 
   it("GET /v1/status stays fast with 500 queued jobs (p95 ≤ 50 ms over 100 calls)", async () => {
@@ -385,7 +565,7 @@ describe("limits, privacy, speed, log (AC-API-10, 13, 14, 15)", () => {
   it("logs every call with time, key, method, route template and status — never bodies or prompts", async () => {
     const h = await setup();
     const { key } = h.key(["read", "generate"], { name: "n8n" });
-    const id = (await h.call("POST", "/v1/jobs", { key, body: { ...OMNI, prompt: "Câu lệnh bí mật 123" }, headers: idem("l1") })).json.id;
+    const id = (await h.call("POST", "/v1/jobs", { key, body: { ...OMNI, prompt: "机密提示词 123" }, headers: idem("l1") })).json.id;
     await h.call("GET", `/v1/jobs/${id}`, { key });
     await h.call("GET", "/v1/status");
     await h.mcp(key, "tools/list");
@@ -399,32 +579,57 @@ describe("limits, privacy, speed, log (AC-API-10, 13, 14, 15)", () => {
     const db = new DatabaseSync(path.join(h.dataDir, "flow-studio.db"));
     const dump = JSON.stringify(db.prepare("SELECT * FROM api_audit").all());
     db.close();
-    expect(dump).not.toContain("bí mật");
+    expect(dump).not.toContain("机密提示词");
     expect(dump).not.toContain(id);
   });
 });
 
 describe("characters and catalogue", () => {
-  it("lists models/voices; creates and edits a character from the key's own portrait (scope characters)", async () => {
+  it("lists models/voices; creates, updates, syncs and deletes a character (scope characters) without /sync route collision", async () => {
     const h = await setup();
     const k = h.key();
     const reader = h.key(["read"]);
     const models = (await h.call("GET", "/v1/models", { key: reader.key })).json;
     expect(models.models.find((m: { id: string }) => m.id === "omni-1.1-flash")).toMatchObject({ resolutions: ["360p", "720p"], durationsSec: [4, 6, 8, 10], creditsPerOutput: { "360p": { "4": 4 }, "720p": { "10": 15 } } });
     expect(models.models.find((m: { id: string }) => m.id === "veo-3.1-quality")).toMatchObject({ maxReferences: 0, creditsPerOutput: 100 });
-    expect((await h.call("GET", "/v1/voices", { key: reader.key })).json.voices).toHaveLength(30);
+    const voices = (await h.call("GET", "/v1/voices", { key: reader.key })).json.voices;
+    expect(voices).toHaveLength(30);
+    expect(typeof voices[0].descriptionZh).toBe("string");
     const ref = (await h.call("POST", "/v1/references", { key: k.key, raw: PNG, headers: { "content-type": "image/png" } })).json.ref;
-    expect((await h.call("POST", "/v1/characters", { key: reader.key, body: { name: "Bé Na", portrait: ref } })).status).toBe(403);
-    const c = await h.call("POST", "/v1/characters", { key: k.key, body: { name: "Bé Na", portrait: ref, voice: { kind: "preset", preset: "Leda" } } });
+    expect((await h.call("POST", "/v1/characters", { key: reader.key, body: { name: "小林", portrait: ref } })).status).toBe(403);
+    const c = await h.call("POST", "/v1/characters", { key: k.key, body: { name: "小林", portrait: ref, voice: { kind: "preset", preset: "Leda" } } });
     expect(c.status).toBe(201);
-    expect(c.json).toMatchObject({ name: "Bé Na", voice: { kind: "preset", preset: "Leda" }, readyOnProfiles: 0 });
-    const p = await h.call("PATCH", `/v1/characters/${c.json.id}`, { key: k.key, body: { personality: "Vui vẻ" } });
+    expect(c.json).toMatchObject({ name: "小林", voice: { kind: "preset", preset: "Leda" }, readyOnProfiles: 0 });
+    const p = await h.call("PATCH", `/v1/characters/${c.json.id}`, { key: k.key, body: { personality: "开朗乐观" } });
     expect(p.status).toBe(200);
-    expect(p.json.personality).toBe("Vui vẻ");
+    expect(p.json.personality).toBe("开朗乐观");
     expect((await h.call("GET", "/v1/characters", { key: reader.key })).json.characters).toHaveLength(1);
-    const job = await h.call("POST", "/v1/jobs", { key: k.key, body: { mode: "image", model: "nano-banana-2.1", prompt: "Bé Na đi chợ", characters: [c.json.id] }, headers: idem("c1") });
+    const job = await h.call("POST", "/v1/jobs", { key: k.key, body: { mode: "image", model: "nano-banana-2.1", prompt: "小林逛市集", characters: [c.json.id] }, headers: idem("c1") });
     expect(job.status).toBe(201);
     expect(job.json.characters).toEqual([c.json.id]);
+
+    // Route collision check: GET/PATCH/DELETE /v1/characters/sync -> 405 Allow: POST.
+    for (const m of ["GET", "PATCH", "DELETE"]) {
+      const badMethod = await h.call(m, "/v1/characters/sync", { key: k.key });
+      expect(badMethod.status, m).toBe(405);
+      expect(badMethod.headers.allow).toBe("POST");
+    }
+
+    // Sync characters creates 0-credit jobs owned by caller.
+    const synced = await h.call("POST", "/v1/characters/sync", { key: k.key, body: { character_ids: [c.json.id] } });
+    expect(synced.status).toBe(201);
+    expect(synced.json.jobs).toHaveLength(1);
+    expect(synced.json.jobs[0]).toMatchObject({ mode: "character_sync", estimate: 0 });
+    expect((await h.call("GET", `/v1/jobs/${synced.json.jobs[0].id}`, { key: k.key })).status).toBe(200);
+    expect((await h.call("GET", `/v1/jobs/${synced.json.jobs[0].id}`, { key: reader.key })).status).toBe(404);
+
+    // Delete character soft-deletes it; second delete returns 404.
+    expect((await h.call("DELETE", `/v1/characters/${c.json.id}`, { key: reader.key })).status).toBe(403);
+    const del = await h.call("DELETE", `/v1/characters/${c.json.id}`, { key: k.key });
+    expect(del.status).toBe(200);
+    expect(del.json).toEqual({ id: c.json.id, deleted: true });
+    expect((await h.call("DELETE", `/v1/characters/${c.json.id}`, { key: k.key })).status).toBe(404);
+    expect((await h.call("GET", "/v1/characters", { key: reader.key })).json.characters).toHaveLength(0);
   });
 });
 

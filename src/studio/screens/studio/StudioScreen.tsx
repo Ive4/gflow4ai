@@ -16,7 +16,6 @@ import { useStudioText } from '../../ui/Locale';
 
 export function StudioScreen({ snap }: { snap: Snapshot }) {
   const t = useStudioText();
-  const text=useStudioText();
   const nav = useNav();
   const now = useNow(1000);
   const outputs = useOutputActions();
@@ -105,30 +104,30 @@ export function StudioScreen({ snap }: { snap: Snapshot }) {
 
   const items: LightboxItem[] = useMemo(() => {
     const list: LightboxItem[] = [];
-    for (const t of shown) for (const j of t.jobs) for (const o of j.outputs) list.push({ job: j, output: o });
+    for (const turn of shown) for (const j of turn.jobs) for (const o of j.outputs) list.push({ job: j, output: o });
     return list;
   }, [shown]);
   const openIndex = open ? items.findIndex((x) => x.job.id === open.jobId && x.output.index === open.index) : -1;
 
   const subtitle = [
-    text(`${snap.profiles.length} hồ sơ`,`${snap.profiles.length} profiles`),
-    t(`${credits.total.toLocaleString("vi-VN")} credit`),
-    ...(credits.unknown ? [t(`${credits.unknown} hồ sơ chưa rõ`, `${credits.unknown} profiles unknown`)] : []),
-    text(`${running} việc đang chạy`,`${running} active jobs`),
+    t(`${snap.profiles.length} 个配置文件`, `${snap.profiles.length} profiles`),
+    t(`${credits.total.toLocaleString("en-US")} 积分`, `${credits.total.toLocaleString("en-US")} ${credits.total === 1 ? "credit" : "credits"}`),
+    ...(credits.unknown ? [t(`${credits.unknown} 个配置文件余额未知`, `${credits.unknown} profiles unknown`)] : []),
+    t(`${running} 个运行中任务`, `${running} active jobs`),
   ].join(" · ");
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex flex-wrap items-end justify-between gap-4 px-8 pb-4 pt-10 max-[1100px]:px-5">
         <div>
-          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">Studio</h1>
-          <p className="tabular mt-1 text-sm text-ink-2" title={t("Tổng số dư còn hạn (đọc trong 6 giờ) của các hồ sơ đã đăng nhập", "Total current balance (read within 6 hours) across signed-in profiles")}>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-tight text-ink">{t("工作室", "Studio")}</h1>
+          <p className="tabular mt-1 text-sm text-ink-2" title={t("已登录配置文件的有效余额总计（6 小时内读取）", "Total current balance (read within 6 hours) across signed-in profiles")}>
             {subtitle}
           </p>
         </div>
         <label className="glass-card flex h-11 w-[min(420px,100%)] items-center gap-2.5 rounded-full px-4">
           <Search className="size-4 text-ink-3" aria-hidden />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={text('Tìm trong studio…','Search studio…')} aria-label={text('Tìm câu lệnh trong studio','Search studio prompts')} className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("在工作室中搜索…", "Search studio…")} aria-label={t("在工作室中搜索提示词", "Search studio prompts")} className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
         </label>
       </header>
 
@@ -146,34 +145,34 @@ export function StudioScreen({ snap }: { snap: Snapshot }) {
             {more > 0 ? (
               <div ref={top} className="flex justify-center py-2">
                 <Button size="sm" variant="ghost" onClick={() => setPages((p) => p + 1)}>
-                  Xem {Math.min(30, more)} {t("lượt cũ hơn", "older turns")}
+                  {t(`查看更早的 ${Math.min(30, more)} 个轮次`, `View ${Math.min(30, more)} older turns`)}
                 </Button>
               </div>
             ) : (
               older && (
                 <div ref={top} className="flex justify-center py-2">
                   <Button size="sm" variant="ghost" loading={busy === "older"} onClick={loadOlder}>
-                    {t("Tải thêm lượt cũ hơn từ máy", "Load more older turns from your computer")}
+                    {t("从本机加载更多历史轮次", "Load more older turns from your computer")}
                   </Button>
                 </div>
               )
             )}
             {turns.length === 0 ? (
               query ? (
-                <p className="glass-card rounded-panel px-6 py-10 text-center text-sm text-ink-2">{t("Không có lượt nào có “", "No turns contain “")}{query}”.</p>
+                <p className="glass-card rounded-panel px-6 py-10 text-center text-sm text-ink-2">{t(`未找到包含“${query}”的轮次。`, `No turns contain “${query}”.`)}</p>
               ) : (
                 <Empty hasProfiles={snap.profiles.some((p) => p.session.state === "signed_in")} onProfiles={() => nav.go("profiles")} />
               )
             ) : (
-              shown.map((t) => (
-                <TurnCard key={t.id} turn={t} profiles={profiles} characters={snap.characters} now={now} waiting={snap.queue.waiting} outputs={outputs} onOpen={(j: JobView, index: number) => setOpen({ jobId: j.id, index })} />
+              shown.map((turn) => (
+                <TurnCard key={turn.id} turn={turn} profiles={profiles} characters={snap.characters} now={now} waiting={snap.queue.waiting} outputs={outputs} onOpen={(j: JobView, index: number) => setOpen({ jobId: j.id, index })} />
               ))
             )}
           </div>
         </div>
         {newBelow && (
           <button type="button" onClick={() => toBottom(true)} className="glass-strong absolute bottom-4 left-1/2 inline-flex h-9 -translate-x-1/2 animate-rise items-center gap-2 rounded-full px-4 text-[13px] font-medium text-ink">
-            <ArrowDown className="size-4" aria-hidden /> {t("Có kết quả mới", "New results available")}
+            <ArrowDown className="size-4" aria-hidden /> {t("有新成品", "New results available")}
           </button>
         )}
       </div>
@@ -191,32 +190,38 @@ export function StudioScreen({ snap }: { snap: Snapshot }) {
 
 function Empty({ hasProfiles, onProfiles }: { hasProfiles: boolean; onProfiles: () => void }) {
   const t = useStudioText();
-  const text=useStudioText();
-  const englishSuggestions=['A cinematic close-up of Vietnamese egg coffee, morning light and a slow camera pan.','A watercolor travel poster of Hội An, with paper boats and golden lanterns.','A grandmother serving a steaming bowl of phở, smiling and inviting you to enjoy.'];
+  const englishSuggestions = [
+    "A cinematic close-up of steaming morning coffee on a wooden table, warm sunrise light and a slow camera pan.",
+    "A watercolor travel poster of an ancient rainy town street, with paper boats and warm golden lanterns.",
+    "A warm, smiling noodle vendor serving a steaming bowl of soup, inviting you to enjoy.",
+  ];
   return (
     <div className="flex flex-col items-center gap-5 px-6 pb-6 pt-[8vh] text-center">
       <LogoMark size={56} />
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">{text('Hôm nay anh muốn tạo gì?','What would you like to create today?')}</h2>
-        <p className="mx-auto mt-1.5 max-w-[520px] text-sm text-ink-2">{text('Gõ câu lệnh ở ô bên dưới. App mở Flow trong Chrome của hồ sơ rảnh, bấm tạo như người dùng rồi tải kết quả về máy.','Your next scene starts here. Create with your own Flow profiles and keep the results on your machine.')}</p>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">{t("今天想创作什么？", "What would you like to create today?")}</h2>
+        <p className="mx-auto mt-1.5 max-w-[520px] text-sm text-ink-2">{t("在下方输入提示词。应用会在空闲配置文件的 Chrome 中打开 Flow，模拟用户点击生成并将成品自动下载到本机。", "Your next scene starts here. Create with your own Flow profiles and keep the results on your machine.")}</p>
       </div>
       {!hasProfiles && (
         <p className="glass-card flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-[13px] text-ink-2">
-          {text('Chưa có hồ sơ nào đăng nhập Google.','No profiles signed in to Google yet.')}
+          {t("尚无已登录 Google 的配置文件。", "No profiles signed in to Google yet.")}
           <Button size="sm" variant="primary" icon={<Users className="size-3.5" aria-hidden />} onClick={onProfiles}>
-            {text('Mở Hồ sơ','Open profiles')}
+            {t("打开配置文件", "Open profiles")}
           </Button>
         </p>
       )}
       <div className="grid w-full max-w-[900px] gap-3 md:grid-cols-3">
-        {SUGGESTIONS.map((s,i) => (
-          <button key={s.text} type="button" onClick={() => composer.fill(s.text, s.kind)} className={cx("glass-card group flex flex-col gap-2 rounded-panel p-4 text-left transition-[transform,box-shadow] hover:-translate-y-0.5")}>
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink">
-              <Sparkles className="size-3" aria-hidden /> {text('Gợi ý','Try this')} · {s.kind === "video" ? "Video" : text('Ảnh','Image')}
-            </span>
-            <span className="text-[13px] leading-snug text-ink">{text(s.text,englishSuggestions[i]??s.text)}</span>
-          </button>
-        ))}
+        {SUGGESTIONS.map((s, i) => {
+          const promptText = t(s.text, englishSuggestions[i] ?? s.text);
+          return (
+            <button key={s.text} type="button" onClick={() => composer.fill(promptText, s.kind)} className={cx("glass-card group flex flex-col gap-2 rounded-panel p-4 text-left transition-[transform,box-shadow] hover:-translate-y-0.5")}>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink">
+                <Sparkles className="size-3" aria-hidden /> {t("推荐", "Try this")} · {s.kind === "video" ? t("视频", "Video") : t("图片", "Image")}
+              </span>
+              <span className="text-[13px] leading-snug text-ink">{promptText}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

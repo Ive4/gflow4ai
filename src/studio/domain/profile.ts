@@ -28,13 +28,13 @@ export function validateProfile(input: { name: unknown; note?: unknown; avatar?:
   const note = typeof input.note === "string" ? input.note.normalize("NFC").trim() : "";
   const avatar = typeof input.avatar === "number" && Number.isInteger(input.avatar) ? input.avatar : -1;
 
-  if (!name) errors.name = "Đặt tên cho hồ sơ";
-  else if ([...name].length > PROFILE_NAME_MAX) errors.name = `Tên tối đa ${PROFILE_NAME_MAX} ký tự`;
-  else if (CONTROL.test(name)) errors.name = "Tên có ký tự không hợp lệ";
-  else if (otherNames.some((n) => normalizeName(n).toLocaleLowerCase("vi") === name.toLocaleLowerCase("vi"))) errors.name = "Đã có hồ sơ cùng tên";
+  if (!name) errors.name = "请输入配置文件名称";
+  else if ([...name].length > PROFILE_NAME_MAX) errors.name = `名称最多 ${PROFILE_NAME_MAX} 个字符`;
+  else if (CONTROL.test(name)) errors.name = "名称包含不允许的字符";
+  else if (otherNames.some((n) => normalizeName(n).toLocaleLowerCase("zh-CN") === name.toLocaleLowerCase("zh-CN"))) errors.name = "已存在同名配置文件";
 
-  if ([...note].length > PROFILE_NOTE_MAX) errors.note = `Ghi chú tối đa ${PROFILE_NOTE_MAX} ký tự`;
-  if (avatar < 0 || avatar >= AVATAR_COUNT) errors.avatar = "Chọn một hình đại diện";
+  if ([...note].length > PROFILE_NOTE_MAX) errors.note = `备注最多 ${PROFILE_NOTE_MAX} 个字符`;
+  if (avatar < 0 || avatar >= AVATAR_COUNT) errors.avatar = "请选择一个头像";
 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { name, note, avatar } };
 }
@@ -64,7 +64,7 @@ export interface CookieLike {
 
 /**
  * AC-PRF-08 — conservative session reading. Cookies present ≠ session valid for Flow;
- * the UI words it as "có vẻ đã đăng nhập".
+ * the UI words it as "可能已登录".
  */
 export function classifySession(cookies: CookieLike[] | null): SessionState {
   if (!cookies) return "unknown";
@@ -83,42 +83,42 @@ export interface StatusChip {
 }
 
 export function sessionChip(s: SessionState): StatusChip {
-  if (s === "signed_in") return { tone: "ok", label: "Có vẻ đã đăng nhập" };
-  if (s === "signed_out") return { tone: "warn", label: "Cần đăng nhập Google" };
-  return { tone: "idle", label: "Chưa rõ phiên" };
+  if (s === "signed_in") return { tone: "ok", label: "可能已登录" };
+  if (s === "signed_out") return { tone: "warn", label: "需要登录 Google" };
+  return { tone: "idle", label: "会话状态未知" };
 }
 
 export function chromeChip(s: ChromeState, mode: ChromeMode | null = null): StatusChip {
   switch (s) {
     case "running":
-      return mode === "plain" ? { tone: "live", label: "Chrome thường đang mở" } : { tone: "live", label: "Chrome đang mở" };
+      return mode === "plain" ? { tone: "live", label: "普通 Chrome 已打开" } : { tone: "live", label: "Chrome 已打开" };
     case "starting":
-      return { tone: "brand", label: "Đang mở Chrome" };
+      return { tone: "brand", label: "正在打开 Chrome" };
     case "stopping":
-      return { tone: "idle", label: "Đang đóng" };
+      return { tone: "idle", label: "正在关闭" };
     case "error":
-      return { tone: "bad", label: "Chrome lỗi" };
+      return { tone: "bad", label: "Chrome 出错" };
     default:
-      return { tone: "idle", label: "Chrome đã tắt" };
+      return { tone: "idle", label: "Chrome 已关闭" };
   }
 }
 
 /** One-line summary used in the sidebar and tooltips. */
 export function profileSummary(p: Pick<Profile, "chrome" | "session" | "proxy">): StatusChip {
-  if (p.chrome.state === "error") return { tone: "bad", label: p.chrome.error ? "Chrome lỗi" : "Lỗi" };
-  if (p.proxy?.lastCheck && !p.proxy.lastCheck.ok) return { tone: "bad", label: "Proxy lỗi" };
-  if (p.chrome.state === "starting") return { tone: "brand", label: "Đang mở…" };
-  if (p.chrome.state === "running" && p.chrome.mode === "plain") return { tone: "brand", label: "Đang đăng nhập" };
-  if (p.session.state === "signed_out") return { tone: "warn", label: "Cần đăng nhập" };
-  if (p.chrome.state === "running") return { tone: "live", label: "Đang mở" };
-  // "Tắt Chrome" wait mode: Chrome closed on purpose while Flow makes this profile's video.
-  if (p.chrome.resting) return { tone: "idle", label: "Chrome nghỉ · Flow đang làm" };
-  if (p.session.state === "signed_in") return { tone: "ok", label: "Sẵn sàng" };
-  return { tone: "idle", label: "Đã tắt" };
+  if (p.chrome.state === "error") return { tone: "bad", label: p.chrome.error ? "Chrome 出错" : "出错" };
+  if (p.proxy?.lastCheck && !p.proxy.lastCheck.ok) return { tone: "bad", label: "代理出错" };
+  if (p.chrome.state === "starting") return { tone: "brand", label: "正在打开…" };
+  if (p.chrome.state === "running" && p.chrome.mode === "plain") return { tone: "brand", label: "正在登录" };
+  if (p.session.state === "signed_out") return { tone: "warn", label: "需要登录" };
+  if (p.chrome.state === "running") return { tone: "live", label: "已打开" };
+  // "已关闭 Chrome" wait mode: Chrome closed on purpose while Flow makes this profile's video.
+  if (p.chrome.resting) return { tone: "idle", label: "Chrome 休眠 · Flow 运行中" };
+  if (p.session.state === "signed_in") return { tone: "ok", label: "就绪" };
+  return { tone: "idle", label: "已关闭" };
 }
 
 /**
- * Which Chrome the "Đăng nhập Google" action opens: a plain Chrome when the setting is on (the Youtube Content
+ * Which Chrome the "登录 Google" action opens: a plain Chrome when the setting is on (the Youtube Content
  * Clearer way — no control connection while a person types the password), otherwise the controlled one.
  */
 export function signInMode(settings: Pick<Settings, "signInPlain">): ChromeMode {

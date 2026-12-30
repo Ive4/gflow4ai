@@ -78,7 +78,7 @@ describe("schema v3 → v4 upgrade (spec §4)", () => {
     const db = new DatabaseSync(file);
     db.exec("PRAGMA user_version = 99");
     db.close();
-    expect(() => new Store(file, vault)).toThrow("Dữ liệu được tạo bởi bản Flow Studio mới hơn (schema 99)");
+    expect(() => new Store(file, vault)).toThrow("数据由更新版本的 Flow Studio 创建（schema 99）");
   });
 });
 
@@ -161,14 +161,14 @@ describe("Flow projects and characters", () => {
 
   it("a changed character makes its ready builds stale; deleting only hides it", () => {
     const { store } = fresh();
-    const c = { id: "c1", name: "Bà Tư", personality: "", portrait: T1, body: null, voice: { kind: "preset" as const, preset: "Sulafat" }, contentHash: "h1", createdAt: 1, updatedAt: 1 };
+    const c = { id: "c1", name: "林奶奶", personality: "", portrait: T1, body: null, voice: { kind: "preset" as const, preset: "Sulafat" }, contentHash: "h1", createdAt: 1, updatedAt: 1 };
     store.saveCharacter(c);
     store.putBinding({ characterId: "c1", profileId: PROFILE, projectId: "s1", flowCharacterRef: "fc-1", flowVoiceRef: null, contentHash: "h1", state: "ready", error: null, syncedAt: 2 });
-    store.saveCharacter({ ...c, personality: "Vui", updatedAt: 3 });
+    store.saveCharacter({ ...c, personality: "开朗", updatedAt: 3 });
     expect(store.bindingsOf({ characterId: "c1" })[0]?.state).toBe("ready");
-    store.saveCharacter({ ...c, personality: "Vui", contentHash: "h2", updatedAt: 4 });
+    store.saveCharacter({ ...c, personality: "开朗", contentHash: "h2", updatedAt: 4 });
     expect(store.bindingsOf({ characterId: "c1" })[0]).toMatchObject({ state: "stale", flowCharacterRef: "fc-1" });
-    expect(store.getCharacter("c1")).toMatchObject({ personality: "Vui", voice: { kind: "preset", preset: "Sulafat" } });
+    expect(store.getCharacter("c1")).toMatchObject({ personality: "开朗", voice: { kind: "preset", preset: "Sulafat" } });
     store.deleteCharacter("c1", 9);
     expect(store.listCharacters()).toEqual([]);
     expect(store.listCharacters(true)[0]?.deletedAt).toBe(9);

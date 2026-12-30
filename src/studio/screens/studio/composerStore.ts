@@ -1,5 +1,5 @@
 /**
- * The Studio composer's state, shared by every screen that can start a follow-up ("Kéo dài" in the library puts
+ * The Studio composer's state, shared by every screen that can start a follow-up ("延长" in the library puts
  * the source into the Studio box). Settings persist in localStorage (AC-STU-12); the draft lives for the session.
  */
 import { useSyncExternalStore } from "react";
@@ -58,13 +58,13 @@ export const composer = {
     state = { ...state, focusTick: state.focusTick + 1 };
     emit();
   },
-  /** "Kéo dài" / "Sửa video" on a finished video: the box carries the source; settings stay as they were. */
+  /** "延长" / "编辑视频" on a finished video: the box carries the source; settings stay as they were. */
   setContext(ctx: ComposerContext | null) {
     state = { ...state, draft: { ...state.draft, context: ctx, editVideo: ctx ? null : state.draft.editVideo } };
     emit();
     if (ctx) composer.focus();
   },
-  /** "Dùng làm khung đầu": Video · Khung hình with this image as the start frame (AC-STU-09). */
+  /** "用作首帧": Video · Frames with this image as the start frame (AC-STU-09). */
   useAsStart(asset: ComposerAsset) {
     const prefs: ComposerPrefs = { ...state.prefs, kind: "video", way: "frames" };
     state = { ...state, prefs, draft: { ...state.draft, start: asset, context: null, editVideo: null } };
@@ -72,7 +72,7 @@ export const composer = {
     emit();
     composer.focus();
   },
-  /** "Dùng làm thành phần": Video · Thành phần with this image added (up to Omni's limit). */
+  /** "用作参考元素": Video · Ingredients with this image added (up to Omni's limit). */
   addIngredient(asset: ComposerAsset) {
     const prefs: ComposerPrefs = { ...state.prefs, kind: "video", way: "ingredients" };
     const refs = state.draft.refs.some((r) => r.token === asset.token) ? state.draft.refs : [...state.draft.refs, asset].slice(0, OMNI_MAX_INGREDIENTS);

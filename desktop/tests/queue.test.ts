@@ -135,12 +135,12 @@ describe("FlowQueue scheduling (Muse-style rotation)", () => {
   });
 
   it("opens a closed Chrome itself when allowed, and waits for it when not", async () => {
-    const t = setup({ ready: { [A]: { ok: false, reason: "Chrome đang tắt", canStart: true }, [B]: { ok: false, reason: "Chrome đang tắt", canStart: true } } });
+    const t = setup({ ready: { [A]: { ok: false, reason: "Chrome 未运行", canStart: true }, [B]: { ok: false, reason: "Chrome 未运行", canStart: true } } });
     t.settings.autoStartChrome = false;
     t.add(["one"]);
     await t.step();
     expect(t.runs).toHaveLength(0);
-    expect(t.queue.view().holds[A]).toBe("Chrome đang tắt");
+    expect(t.queue.view().holds[A]).toBe("Chrome 未运行");
     t.settings.autoStartChrome = true;
     await t.step();
     expect(t.started).toHaveLength(1);
@@ -148,7 +148,7 @@ describe("FlowQueue scheduling (Muse-style rotation)", () => {
   });
 
   it("does not hand work to a profile that is not signed in", async () => {
-    const t = setup({ ready: { [A]: { ok: false, reason: "Chưa đăng nhập Google", canStart: false } } });
+    const t = setup({ ready: { [A]: { ok: false, reason: "未登录 Google", canStart: false } } });
     const [j] = t.add(["one"]);
     await t.step();
     expect(t.runs).toEqual([{ job: j, profile: B, resumed: false }]);
@@ -184,14 +184,14 @@ describe("FlowQueue failures — never pay twice", () => {
     const t = setup({ credits: { [A]: 900, [B]: 100 } });
     t.scripts.set("one", [
       async () => {
-        throw new FlowError("Mạng chậm", "transient");
+        throw new FlowError("网络较慢", "transient");
       },
       succeed(),
     ]);
     const [j] = t.add(["one"]);
     await t.step();
     expect(t.job(j!)).toMatchObject({ status: "queued", profileId: null, attempts: 1 });
-    expect(t.queue.view().holds[A]).toMatch(/Nghỉ sau lỗi/);
+    expect(t.queue.view().holds[A]).toMatch(/因错误冷却/);
     await t.step(10_000); // before the 30 s retry delay
     expect(t.runs).toHaveLength(1);
     await t.step(25_000);
@@ -207,7 +207,7 @@ describe("FlowQueue failures — never pay twice", () => {
         pressed++;
         hooks.pressing(4);
         hooks.submitted({ projectId: "p1", outputs: [{ mediaId: "m0", itemId: null }] }, 950);
-        throw new FlowError("Tải về bị ngắt", "transient", "download");
+        throw new FlowError("下载中途中断", "transient", "download");
       },
       async (ctx, hooks) => {
         if (!ctx.job.flow) pressed++;
@@ -228,14 +228,14 @@ describe("FlowQueue failures — never pay twice", () => {
     const t = setup({ credits: { [A]: 900, [B]: 10 } });
     t.scripts.set("one", [
       async () => {
-        throw new FlowError("Google đã đăng xuất", "signed_out");
+        throw new FlowError("Google 已退出登录", "signed_out");
       },
       succeed(),
     ]);
     const [j] = t.add(["one"]);
     await t.step();
     expect(t.queue.isHeld(A)).toBe(true);
-    expect(t.queue.view().holds[A]).toMatch(/đăng xuất/);
+    expect(t.queue.view().holds[A]).toMatch(/退出登录/);
     await t.step(1_000);
     expect(t.runs.map((r) => r.profile)).toEqual([A, B]);
     expect(t.job(j!).status).toBe("done");
@@ -247,7 +247,7 @@ describe("FlowQueue failures — never pay twice", () => {
     const t = setup();
     t.scripts.set("x", [
       async () => {
-        throw new FlowError("Lỗi Chrome", "chrome");
+        throw new FlowError("Chrome 出错", "chrome");
       },
     ]);
     const ids = t.queue.add([0, 1, 2].map(() => ({ profileId: A, pool: [A], pinned: true, spec: t.spec("x"), estimate: 4 })));
@@ -281,7 +281,7 @@ describe("FlowQueue failures — never pay twice", () => {
     expect(t.job(ids[0]!).status).toBe("done");
     // 8 of 10 used: the next 4-credit job waits for tomorrow instead of being started.
     expect(t.job(ids[1]!).status).toBe("queued");
-    expect(t.queue.view().waiting?.[ids[1]!]).toMatch(/8\/10 credit hôm nay/);
+    expect(t.queue.view().waiting?.[ids[1]!]).toMatch(/今日已用 8\/10 积分/);
     t.clock.now += 24 * 60 * 60_000;
     await t.step();
     expect(t.job(ids[1]!).status).toBe("done");
@@ -303,7 +303,7 @@ describe("FlowQueue failures — never pay twice", () => {
     const [j] = t.add(["one"], [A]);
     await t.step();
     expect(t.runs).toHaveLength(0);
-    expect(t.queue.view().waiting?.[j!]).toBe("Không hồ sơ nào đủ credit (cần 4)");
+    expect(t.queue.view().waiting?.[j!]).toBe("没有配置文件有足够积分（需要 4 积分）");
     t.clock.now += 7 * 60 * 60_000;
     await t.step();
     expect(t.job(j!).status).toBe("done");
@@ -318,7 +318,7 @@ describe("FlowQueue failures — never pay twice", () => {
     const q2 = new FlowQueue(t.host);
     queues.push(q2);
     expect(t.job(j!)).toMatchObject({ status: "failed", errorCode: "uncertain" });
-    expect(() => q2.retry(j!)).toThrow(/Tạo lại/);
+    expect(() => q2.retry(j!)).toThrow(/重新生成/);
     q2.retry(j!, true);
     expect(t.job(j!)).toMatchObject({ status: "queued", pressedAt: null, flow: null });
   });
@@ -357,7 +357,7 @@ describe("FlowQueue user control", () => {
     release();
     await t.step();
     expect(t.job(j!)).toMatchObject({ status: "cancelled", errorCode: "cancelled" });
-    expect(t.job(j!).error).toMatch(/credit đã trừ/);
+    expect(t.job(j!).error).toMatch(/积分已扣除/);
     t.queue.retry(j!);
     expect(t.job(j!)).toMatchObject({ status: "queued", charged: 4 });
     await t.step(20_000);
@@ -379,7 +379,7 @@ describe("FlowQueue user control", () => {
     await t.queue.tick();
     await new Promise((r) => setTimeout(r, 5));
     const owner = t.runs[0]!.profile;
-    t.queue.hold(owner, "Anh đang dùng Chrome này");
+    t.queue.hold(owner, "用户正在使用此 Chrome");
     await t.step();
     expect(t.job(j!)).toMatchObject({ status: "queued", pressedAt: null, profileId: null });
     await t.step(1_000);
@@ -435,7 +435,7 @@ describe("watchdog (build 2.0 AC-JOB-04: no job sits running without progress)",
     await t.step(2_000);
     const after = t.job(j!);
     expect(after.status).toBe("queued");
-    expect(after.note).toMatch(/không phản hồi 2 phút/);
+    expect(after.note).toMatch(/2 分钟无响应/);
     expect(after.attempts).toBe(1);
     expect(after.charged).toBeNull();
     expect(after.profileId).toBeNull();
@@ -456,7 +456,7 @@ describe("watchdog (build 2.0 AC-JOB-04: no job sits running without progress)",
       async (_ctx, hooks) => {
         hooks.pressing(20);
         hooks.submitted({ projectId: "p", outputs: [{ mediaId: "m0", itemId: null }, { mediaId: "m1", itemId: null }] }, 940);
-        throw new FlowError("Chưa lấy được đường dẫn tải từ Flow", "transient", "no_url");
+        throw new FlowError("暂未从 Flow 获取到下载链接", "transient", "no_url");
       },
       hang(false),
     ]);
@@ -467,7 +467,7 @@ describe("watchdog (build 2.0 AC-JOB-04: no job sits running without progress)",
     expect(t.runs[1]!.resumed).toBe(true);
     await t.step(10 * 60_000);
     expect(t.job(j!).status).toBe("running");
-    expect(t.job(j!).note ?? "").not.toMatch(/không phản hồi 2 phút/);
+    expect(t.job(j!).note ?? "").not.toMatch(/2 分钟无响应/);
   });
 });
 
@@ -477,7 +477,7 @@ describe("build 2.0 queue wiring: projects, characters, concurrency", () => {
     const ids = t.add(["one", "two", "three"], [A, B, C]);
     await t.step();
     expect(t.runs).toHaveLength(2);
-    expect(t.queue.view().waiting?.[ids[2]!]).toBe("Đã đủ 2 hồ sơ chạy cùng lúc");
+    expect(t.queue.view().waiting?.[ids[2]!]).toBe("已达到 2 个配置文件同时运行的上限");
   });
 
   it("AC-PRJ-02: a new job uses the current work project, and a full one rolls over to a new one", async () => {
@@ -531,9 +531,9 @@ describe("build 2.0 queue wiring: projects, characters, concurrency", () => {
   it("AC-CHR-06: a job naming a deleted character fails before anything is sent", async () => {
     const t = setup();
     t.store.upsertAsset({ token: "a".repeat(32), name: "p.jpg", file: "/tmp/p.jpg", bytes: 1, createdAt: T0 });
-    t.store.saveCharacter({ id: "c1", name: "Bà Tư", personality: "", portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "h1", createdAt: T0, updatedAt: T0 });
+    t.store.saveCharacter({ id: "c1", name: "林奶奶", personality: "", portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "h1", createdAt: T0, updatedAt: T0 });
     t.store.deleteCharacter("c1", T0);
-    const [j] = t.queue.add([{ profileId: null, pool: [A], pinned: false, spec: t.spec("@Bà Tư", { mode: "video_ingredients", characters: ["c1"] }), estimate: 4 }]);
+    const [j] = t.queue.add([{ profileId: null, pool: [A], pinned: false, spec: t.spec("@林奶奶", { mode: "video_ingredients", characters: ["c1"] }), estimate: 4 }]);
     await t.step();
     expect(t.runs).toHaveLength(0);
     expect(t.job(j!)).toMatchObject({ status: "failed", errorCode: "character_deleted", pressedAt: null });
@@ -542,22 +542,22 @@ describe("build 2.0 queue wiring: projects, characters, concurrency", () => {
   it("AC-CHR-03/04: a built character is recorded per profile and reused (ready ref handed to the driver)", async () => {
     const t = setup();
     t.store.upsertAsset({ token: "a".repeat(32), name: "p.jpg", file: "/tmp/p.jpg", bytes: 1, createdAt: T0 });
-    t.store.saveCharacter({ id: "c1", name: "Bà Tư", personality: "", portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "h1", createdAt: T0, updatedAt: T0 });
+    t.store.saveCharacter({ id: "c1", name: "林奶奶", personality: "", portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "h1", createdAt: T0, updatedAt: T0 });
     const seen: (string | null)[] = [];
     const script = async (ctx: DriverContext, hooks: DriverHooks) => {
       seen.push(ctx.characters[0]!.ref);
       if (!ctx.characters[0]!.ref) {
-        hooks.projectReady({ id: "store-1", role: "store", created: true, title: "Flow Studio · Kho" });
+        hooks.projectReady({ id: "store-1", role: "store", created: true, title: "Flow Studio · 资源库" });
         hooks.characterBuilt("c1", "flow-char-1", "store-1");
       }
       await succeed()(ctx, hooks, A);
     };
-    t.scripts.set("@Bà Tư a", [script]);
-    t.scripts.set("@Bà Tư b", [script]);
+    t.scripts.set("@林奶奶 a", [script]);
+    t.scripts.set("@林奶奶 b", [script]);
     const job = (p: string) => ({ profileId: A, pool: [A], pinned: true, spec: t.spec(p, { mode: "video_ingredients", characters: ["c1"] }), estimate: 4 });
-    t.queue.add([job("@Bà Tư a")]);
+    t.queue.add([job("@林奶奶 a")]);
     await t.step();
-    t.queue.add([job("@Bà Tư b")]);
+    t.queue.add([job("@林奶奶 b")]);
     await t.step(20_000);
     expect(seen).toEqual([null, "flow-char-1"]);
     expect(t.store.bindingsOf({ characterId: "c1", profileId: A })).toEqual([expect.objectContaining({ projectId: "store-1", flowCharacterRef: "flow-char-1", state: "ready", contentHash: "h1" })]);
@@ -614,7 +614,7 @@ describe("build 2.0 queue rules: restart, cancel, pause, credit notes, outdated 
     t.queue.cancel(a!);
     await t.step();
     expect(t.job(a!)).toMatchObject({ status: "cancelled", charged: 4 });
-    expect(t.job(a!).error).toContain("Flow có thể vẫn tạo xong");
+    expect(t.job(a!).error).toContain("Flow 可能仍会继续生成");
   });
 
   it("AC-JOB-08: pausing starts nothing new but lets the running job finish", async () => {
@@ -654,7 +654,7 @@ describe("build 2.0 queue rules: restart, cancel, pause, credit notes, outdated 
     t.settings.jobCreditCap = 50;
     const [j] = t.add(["twelve"], [A], 10);
     await t.step();
-    expect(t.job(j!)).toMatchObject({ status: "done", charged: 12, creditsAfter: 945, note: "Flow báo 12 (ước tính 10) · Flow trừ 15, đã ghi 12" });
+    expect(t.job(j!)).toMatchObject({ status: "done", charged: 12, creditsAfter: 945, note: "Flow 报价 12（预估 10） · Flow 扣除了 15，已记录 12" });
   });
 
   it("asks before regenerating a job whose Flow outputs are all saved, because a new run may cost credits", async () => {
@@ -671,13 +671,13 @@ describe("build 2.0 queue rules: restart, cancel, pause, credit notes, outdated 
     await t.step(20_000);
     expect(t.store.outputsFor([j!])).toHaveLength(1);
     t.store.updateJob(j!, { status: "failed", error: "x", updatedAt: t.clock.now });
-    expect(() => t.queue.retry(j!)).toThrow(/credit/);
+    expect(() => t.queue.retry(j!)).toThrow(/积分/);
     expect(t.job(j!).status).toBe("failed");
     t.queue.retry(j!, true);
     expect(t.job(j!)).toMatchObject({ status: "queued", flow: null, charged: null });
   });
 
-  it("AC-CRD-02: a resumed job (download only) adds no balance note (live 03/11/2026: false \"Flow trừ 0\")", async () => {
+  it("AC-CRD-02: a resumed job (download only) adds no balance note (live 03/11/2026: false \"Flow deducted 0\")", async () => {
     const t = setup();
     t.scripts.set("resume", [
       (ctx, hooks) =>
@@ -703,7 +703,7 @@ describe("build 2.0 queue rules: restart, cancel, pause, credit notes, outdated 
     expect(t.job(j!)).toMatchObject({ status: "done", charged: 4, note: null });
   });
 
-  it("AC-LIB-02: Tải lại từ Flow downloads only, on the same profile, and brings the old library row back", async () => {
+  it("AC-LIB-02: 从 Flow 重新下载 downloads only, on the same profile, and brings the old library row back", async () => {
     const t = setup();
     const save = async (ctx: DriverContext, hooks: DriverHooks) => {
       if (!ctx.job.flow) {
@@ -728,37 +728,37 @@ describe("build 2.0 queue rules: restart, cancel, pause, credit notes, outdated 
     const rows = t.store.outputsFor([j!]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: first.id, deletedAt: null });
-    expect(() => t.queue.redownload("nope")).toThrow("Không tìm thấy việc");
+    expect(() => t.queue.redownload("nope")).toThrow("找不到该任务");
   });
 
   it("AC-CHR-05: a character changed after it was built is built again (the old Flow one handed over to be renamed)", async () => {
     const t = setup();
     t.store.upsertAsset({ token: "a".repeat(32), name: "p.jpg", file: "/tmp/p.jpg", bytes: 1, createdAt: T0 });
     const save = (hash: string, personality: string) =>
-      t.store.saveCharacter({ id: "c1", name: "Bà Tư", personality, portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: hash, createdAt: T0, updatedAt: T0 });
-    save("h1", "Hiền");
+      t.store.saveCharacter({ id: "c1", name: "林奶奶", personality, portrait: "a".repeat(32), body: null, voice: { kind: "auto" }, contentHash: hash, createdAt: T0, updatedAt: T0 });
+    save("h1", "和蔼");
     const seen: { ref: string | null; stale: string | null | undefined; personality: string }[] = [];
     let n = 0;
     const script = async (ctx: DriverContext, hooks: DriverHooks) => {
       const c = ctx.characters[0]!;
       seen.push({ ref: c.ref, stale: c.staleRef, personality: c.build.personality });
       if (!c.ref) {
-        if (!n) hooks.projectReady({ id: "store-1", role: "store", created: true, title: "Flow Studio · Kho" });
+        if (!n) hooks.projectReady({ id: "store-1", role: "store", created: true, title: "Flow Studio · 资源库" });
         hooks.characterBuilt("c1", `flow-char-${++n}`, "store-1");
       }
       await succeed()(ctx, hooks, A);
     };
-    t.scripts.set("@Bà Tư a", [script]);
-    t.scripts.set("@Bà Tư b", [script]);
+    t.scripts.set("@林奶奶 a", [script]);
+    t.scripts.set("@林奶奶 b", [script]);
     const job = (p: string) => ({ profileId: A, pool: [A], pinned: true, spec: t.spec(p, { mode: "video_ingredients", characters: ["c1"] }), estimate: 4 });
-    t.queue.add([job("@Bà Tư a")]);
+    t.queue.add([job("@林奶奶 a")]);
     await t.step();
-    save("h2", "Nghiêm");
-    t.queue.add([job("@Bà Tư b")]);
+    save("h2", "严肃");
+    t.queue.add([job("@林奶奶 b")]);
     await t.step(20_000);
     expect(seen).toEqual([
-      { ref: null, stale: null, personality: "Hiền" },
-      { ref: null, stale: "flow-char-1", personality: "Nghiêm" },
+      { ref: null, stale: null, personality: "和蔼" },
+      { ref: null, stale: "flow-char-1", personality: "严肃" },
     ]);
     expect(t.store.bindingsOf({ characterId: "c1", profileId: A })).toEqual([expect.objectContaining({ flowCharacterRef: "flow-char-2", state: "ready", contentHash: "h2" })]);
   });
@@ -811,7 +811,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const ext = t.spec("ext", { mode: "video_extend", model: "veo-3.1-lite", resolution: undefined, durationSec: undefined, source: { jobId: "j0", index: 0, mediaId: P, itemId: P, projectId: P } });
     const [j] = t.queue.add([{ profileId: A, pool: [A], pinned: true, spec: ext, estimate: 10 }]);
     await t.queue.tick();
-    expect(t.queue.view().waiting?.[j!]).toBe("Chờ hồ sơ P0 (video gốc ở đó)");
+    expect(t.queue.view().waiting?.[j!]).toBe("等待配置文件 P0（原视频位于此处）");
     expect(t.runs.filter((r) => r.job === j)).toHaveLength(0);
     h.release();
     await waitFor(() => !Object.keys(t.queue.view().active).length);
@@ -826,19 +826,19 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     t.store.delete(C);
     await t.queue.setPaused(false);
     await t.step();
-    expect(t.job(j!)).toMatchObject({ status: "failed", error: "Hồ sơ gốc đã bị xoá", pressedAt: null, charged: null, submittedAt: null });
+    expect(t.job(j!)).toMatchObject({ status: "failed", error: "原配置文件已被删除", pressedAt: null, charged: null, submittedAt: null });
     expect(t.runs).toHaveLength(0);
   });
 
   it("AC-ROT-04: a job with character X goes to A, which already built X, over a richer B", async () => {
     const t = setup({ credits: { [A]: 100, [B]: 900 } });
     t.store.upsertAsset({ token: "b".repeat(32), name: "p.jpg", file: "/tmp/p.jpg", bytes: 1, createdAt: T0 });
-    t.store.saveCharacter({ id: "cx", name: "Chú Ba", personality: "", portrait: "b".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "hx", createdAt: T0, updatedAt: T0 });
+    t.store.saveCharacter({ id: "cx", name: "老陈", personality: "", portrait: "b".repeat(32), body: null, voice: { kind: "auto" }, contentHash: "hx", createdAt: T0, updatedAt: T0 });
     const day = new Date(T0);
     const localDay = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    t.store.addProject({ profileId: A, flowProjectId: "store-A", role: "store", title: "Flow Studio · Kho", localDay, appItems: 0, createdAt: T0, retiredAt: null });
+    t.store.addProject({ profileId: A, flowProjectId: "store-A", role: "store", title: "Flow Studio · 资源库", localDay, appItems: 0, createdAt: T0, retiredAt: null });
     t.store.putBinding({ characterId: "cx", profileId: A, projectId: "store-A", flowCharacterRef: "flow-cx", flowVoiceRef: null, contentHash: "hx", state: "ready", error: null, syncedAt: T0 });
-    const [j] = t.queue.add([{ profileId: null, pool: [A, B], pinned: false, spec: t.spec("@Chú Ba", { mode: "video_ingredients", characters: ["cx"] }), estimate: 4 }]);
+    const [j] = t.queue.add([{ profileId: null, pool: [A, B], pinned: false, spec: t.spec("@老陈", { mode: "video_ingredients", characters: ["cx"] }), estimate: 4 }]);
     await t.step();
     expect(t.runs.find((r) => r.job === j)!.profile).toBe(A);
   });
@@ -848,7 +848,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const [j] = t.add(["veo"], [A, B, C], 10);
     await t.step();
     expect(t.runs).toHaveLength(0);
-    expect(t.queue.view().waiting?.[j!]).toBe("Không hồ sơ nào đủ credit (cần 10)");
+    expect(t.queue.view().waiting?.[j!]).toBe("没有配置文件有足够积分（需要 10 积分）");
   });
 
   it("AC-CRD-03: profile cap 100 with 95 used — a 10-credit job does not start (UI job and API job alike)", async () => {
@@ -859,8 +859,8 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const [ui] = t.queue.add([{ profileId: A, pool: [A], pinned: true, spec: t.spec("ui ten"), estimate: 10 }]);
     const [api] = t.queue.add([{ profileId: A, pool: [A], pinned: true, spec: t.spec("api ten"), estimate: 10, owner: "key:k1", idempotencyKey: "i1", requestHash: "h1" }]);
     await t.step(30_000);
-    expect(t.queue.view().waiting?.[ui!]).toBe("Hồ sơ P0 đã dùng 95/100 credit hôm nay — việc này cần 10");
-    expect(t.queue.view().waiting?.[api!]).toBe("Hồ sơ P0 đã dùng 95/100 credit hôm nay — việc này cần 10");
+    expect(t.queue.view().waiting?.[ui!]).toBe("配置文件 P0 今日已用 95/100 积分 — 此任务需要 10 积分");
+    expect(t.queue.view().waiting?.[api!]).toBe("配置文件 P0 今日已用 95/100 积分 — 此任务需要 10 积分");
     expect([t.job(ui!).status, t.job(api!).status]).toEqual(["queued", "queued"]);
   });
 
@@ -873,7 +873,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const [k] = t.queue.add([{ profileId: null, pool: [A, B], pinned: false, spec: t.spec("k ten"), estimate: 10, owner: "key:k1", idempotencyKey: "i1", requestHash: "h1" }]);
     const [ui] = t.add(["ui ten"], [A, B], 10);
     await t.step(30_000);
-    expect(t.queue.view().waiting?.[k!]).toBe("Khoá API “n8n” đã dùng 95/100 credit hôm nay — việc này cần 10");
+    expect(t.queue.view().waiting?.[k!]).toBe("API 密钥“n8n”今日已用 95/100 积分 — 此任务需要 10 积分");
     expect(t.job(ui!).status).toBe("done");
     t.clock.now += 24 * 60 * 60_000;
     await t.step();
@@ -887,7 +887,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const [j] = t.queue.add([{ profileId: null, pool: [A], pinned: false, spec: t.spec("live 12"), estimate: 4, owner: "key:k1", idempotencyKey: "i1", requestHash: "h1" }]);
     await t.step();
     expect(t.job(j!)).toMatchObject({ status: "failed", pressedAt: null, submittedAt: null, charged: null });
-    expect(t.job(j!).error).toBe("Khoá API “n8n” đã dùng 0/10 credit hôm nay — việc này cần 12");
+    expect(t.job(j!).error).toBe("API 密钥“n8n”今日已用 0/10 积分 — 此任务需要 12 积分");
   });
 
   it("TECH-01: two jobs of one key started together cannot both pay a live price over the shared cap", async () => {
@@ -900,7 +900,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
     const st = ids.map((id) => t.job(id));
     expect(t.runs).toHaveLength(2); // the scheduler let both start on estimates (4 + 4 ≤ 10)
     expect(st.filter((j) => j.status === "done")).toHaveLength(1);
-    expect(st.find((j) => j.status !== "done")).toMatchObject({ status: "failed", error: "Khoá API “n8n” đã dùng 6/10 credit hôm nay — việc này cần 6", submittedAt: null, pressedAt: null });
+    expect(st.find((j) => j.status !== "done")).toMatchObject({ status: "failed", error: "API 密钥“n8n”今日已用 6/10 积分 — 此任务需要 6 积分", submittedAt: null, pressedAt: null });
     expect(t.store.ownerCommittedSince("key:k1", 0).submitted).toBe(6);
   });
 
@@ -925,7 +925,7 @@ describe("build 2.0 rotation and credit caps wired into the real queue (AC-ROT-0
   });
 });
 
-describe("chờ nhẹ in the queue (docs/build-2.1 AC-DHT-03/11/14/16)", () => {
+describe("轻量等待 in the queue (docs/build-2.1 AC-DHT-03/11/14/16)", () => {
   const D = "dddddddd-0000-4000-8000-000000000004";
   it("a light watch handing back resumes the same job at once on the same profile, in Flow's page, one cycle only", async () => {
     const t = setup({ settings: { waitMode: "light" } });
@@ -935,7 +935,7 @@ describe("chờ nhẹ in the queue (docs/build-2.1 AC-DHT-03/11/14/16)", () => {
         seen.push({ light: !!ctx.light, resumed: !!ctx.job.flow });
         hooks.pressing(4);
         hooks.submitted({ projectId: "p1", outputs: [{ mediaId: `${ctx.job.id}-m0`, itemId: null }] }, 900);
-        throw new FlowError("Flow không nhận phiên đọc nhẹ — em mở lại Flow để theo dõi tiếp việc này (không tạo lại)", "transient", "light_recover");
+        throw new FlowError("Flow 未接受轻量状态读取会话 — 已重新打开 Flow 继续跟进此任务（不会重新生成）", "transient", "light_recover");
       },
       async (ctx, hooks, profile) => {
         seen.push({ light: !!ctx.light, resumed: !!ctx.job.flow });
@@ -946,7 +946,7 @@ describe("chờ nhẹ in the queue (docs/build-2.1 AC-DHT-03/11/14/16)", () => {
     await t.step();
     const mid = t.job(j!);
     expect(mid).toMatchObject({ status: "queued", profileId: A, attempts: 0, notBefore: null });
-    expect(mid.note).toMatch(/không tạo lại/);
+    expect(mid.note).toMatch(/不会重新生成/);
     expect(t.queue.view().holds[A]).toBeUndefined();
     await t.step(); // no pause between two jobs for a hand-back
     expect(t.job(j!).status).toBe("done");
@@ -986,7 +986,7 @@ describe("chờ nhẹ in the queue (docs/build-2.1 AC-DHT-03/11/14/16)", () => {
     t.queue.add([{ profileId: D, pool: [D], pinned: true, spec: t.spec("dl"), estimate: 4 }]);
     t.ready[D] = { ok: true };
     await t.step();
-    expect(String(err)).toMatch(/không lộ IP thật/);
+    expect(String(err)).toMatch(/暴露真实 IP/);
   });
 });
 
@@ -1026,7 +1026,7 @@ describe("FlowQueue jobs per profile (POC, default one)", () => {
     const gate = new Promise<void>((r) => (release = r));
     t.host.lightQualified = () => true;
     t.host.restChrome = async (id) => {
-      t.ready[id] = { ok: false, reason: "Chrome nghỉ", canStart: true };
+      t.ready[id] = { ok: false, reason: "Chrome 休眠中", canStart: true };
       return true;
     };
     for (const p of ["a", "b", "c"]) t.scripts.set(p, [detachedWait(gate)]);

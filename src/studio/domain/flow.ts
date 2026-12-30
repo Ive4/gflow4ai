@@ -31,15 +31,15 @@ export interface FlowModel {
 }
 
 export const FLOW_MODELS: readonly FlowModel[] = [
-  { id: "nano-banana-2.1", label: "Nano Banana 2.1", kind: "image", menu: "Nano Banana 2.1", blurb: "Nhanh, đẹp, miễn phí" },
-  { id: "nano-banana-3", label: "Nano Banana 3", kind: "image", menu: "Nano Banana 3", blurb: "Mới nhất, chi tiết nhất, miễn phí" },
-  { id: "nano-banana-pro", label: "Nano Banana Pro", kind: "image", menu: "Nano Banana Pro", blurb: "Chi tiết nhất, miễn phí" },
-  { id: "nano-banana-2-lite", label: "Nano Banana 2 Lite", kind: "image", menu: "Nano Banana 2 Lite", blurb: "Nhẹ nhất, miễn phí" },
-  { id: "omni-1.2-flash", label: "Omni 1.2 Flash", kind: "video", menu: "Omni 1.2 Flash", blurb: "3–15 giây · trên 10 giây cần gói trả phí", resolutions: ["360p", "720p"], durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], durationControl: "slider", defaultDuration: 10 },
-  { id: "omni-1.1-flash", label: "Omni 1.1 Flash", kind: "video", menu: "Omni 1.1 Flash", blurb: "Rẻ, chọn 360p/720p và 4–10 giây", resolutions: ["360p", "720p"], durations: [4, 6, 8, 10] },
-  { id: "veo-3.1-lite", label: "Veo 3.1 Lite", kind: "video", menu: "Veo 3.1 - Lite", blurb: "8 giây 720p, kéo dài được" },
-  { id: "veo-3.1-fast", label: "Veo 3.1 Fast", kind: "video", menu: "Veo 3.1 - Fast", blurb: "8 giây 720p, đẹp hơn" },
-  { id: "veo-3.1-quality", label: "Veo 3.1 Quality", kind: "video", menu: "Veo 3.1 - Quality", blurb: "8 giây 720p, đẹp nhất, đắt" },
+  { id: "nano-banana-2.1", label: "Nano Banana 2.1", kind: "image", menu: "Nano Banana 2.1", blurb: "快速、精美、免费" },
+  { id: "nano-banana-3", label: "Nano Banana 3", kind: "image", menu: "Nano Banana 3", blurb: "最新、细节最丰富、免费" },
+  { id: "nano-banana-pro", label: "Nano Banana Pro", kind: "image", menu: "Nano Banana Pro", blurb: "细节最丰富、免费" },
+  { id: "nano-banana-2-lite", label: "Nano Banana 2 Lite", kind: "image", menu: "Nano Banana 2 Lite", blurb: "最轻量、免费" },
+  { id: "omni-1.2-flash", label: "Omni 1.2 Flash", kind: "video", menu: "Omni 1.2 Flash", blurb: "3–15 秒 · 超过 10 秒需付费套餐", resolutions: ["360p", "720p"], durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], durationControl: "slider", defaultDuration: 10 },
+  { id: "omni-1.1-flash", label: "Omni 1.1 Flash", kind: "video", menu: "Omni 1.1 Flash", blurb: "实惠，可选 360p/720p 与 4–10 秒", resolutions: ["360p", "720p"], durations: [4, 6, 8, 10] },
+  { id: "veo-3.1-lite", label: "Veo 3.1 Lite", kind: "video", menu: "Veo 3.1 - Lite", blurb: "8 秒 720p，支持延长" },
+  { id: "veo-3.1-fast", label: "Veo 3.1 Fast", kind: "video", menu: "Veo 3.1 - Fast", blurb: "8 秒 720p，画质更佳" },
+  { id: "veo-3.1-quality", label: "Veo 3.1 Quality", kind: "video", menu: "Veo 3.1 - Quality", blurb: "8 秒 720p，画质最佳，价格较高" },
 ];
 
 export const IMAGE_ASPECTS: readonly Aspect[] = ["16:9", "4:3", "1:1", "3:4", "9:16"];
@@ -53,7 +53,7 @@ export const VEO_INGREDIENT_SLOTS = 3;
 export const CHARACTER_SLOTS = 2;
 export const PROMPT_MAX = 4000;
 export const BATCH_MAX = 200;
-export const PRICES_OBSERVED = "Omni 1.2: 11/11/2026 · model cũ: 03/11/2026, Pro";
+export const PRICES_OBSERVED = "Omni 1.2: 11/11/2026 · 旧模型: 03/11/2026, Pro";
 
 const OMNI_PRICE: Record<Resolution, Partial<Record<Duration, number>>> = {
   "360p": { 4: 4, 6: 5, 8: 6, 10: 7 },
@@ -119,19 +119,19 @@ export type OutputSource = UpscaleSource;
 
 export type JobBase = Omit<JobSpec, "prompt">;
 /** Prompt stored on character sync jobs (they type nothing into Flow). */
-export const SYNC_PROMPT = "Đồng bộ nhân vật";
+export const SYNC_PROMPT = "同步角色";
 export const SYNC_MAX_CHARACTERS = 20;
 export type SpecField = keyof JobSpec;
 
 export const MODE_LABEL: Record<JobMode, string> = {
-  image: "Ảnh từ chữ",
-  video_text: "Video từ chữ",
-  video_frames: "Video từ ảnh",
-  video_ingredients: "Video từ thành phần",
-  video_upscale: "Bản nâng chất lượng",
-  video_extend: "Kéo dài video",
-  video_edit: "Sửa video",
-  character_sync: "Đồng bộ nhân vật",
+  image: "文生图",
+  video_text: "文生视频",
+  video_frames: "图生视频",
+  video_ingredients: "元素生视频",
+  video_upscale: "高清放大版",
+  video_extend: "延长视频",
+  video_edit: "编辑视频",
+  character_sync: "同步角色",
 };
 
 /** Modes that only ever start from a finished output (never from a batch). */
@@ -169,9 +169,9 @@ export function estimateCredits(spec: Pick<JobSpec, "mode" | "model" | "resoluti
 /** Why Flow would refuse these ingredients for the model, or null when it accepts them (poc-p0.md). */
 export function ingredientError(model: FlowModelId, images: number, characters: number): string | null {
   if (images + characters === 0) return null;
-  if (model === "veo-3.1-quality") return "Veo 3.1 Quality không dùng Thành phần";
-  if (isOmni(model)) return images + characters > OMNI_MAX_INGREDIENTS ? `Tối đa ${OMNI_MAX_INGREDIENTS} thành phần` : null;
-  return images + CHARACTER_SLOTS * characters > VEO_INGREDIENT_SLOTS ? `Veo nhận tối đa ${VEO_INGREDIENT_SLOTS} phần (nhân vật tính ${CHARACTER_SLOTS})` : null;
+  if (model === "veo-3.1-quality") return "Veo 3.1 Quality 不支持元素组合";
+  if (isOmni(model)) return images + characters > OMNI_MAX_INGREDIENTS ? `最多 ${OMNI_MAX_INGREDIENTS} 个元素` : null;
+  return images + CHARACTER_SLOTS * characters > VEO_INGREDIENT_SLOTS ? `Veo 最多支持 ${VEO_INGREDIENT_SLOTS} 个槽位（角色占 ${CHARACTER_SLOTS} 个）` : null;
 }
 
 const MODES = new Set<JobMode>(["image", "video_text", "video_frames", "video_ingredients", "video_upscale", "video_extend", "video_edit", "character_sync"]);
@@ -237,47 +237,47 @@ export type SpecValidation = { ok: true; value: JobSpec } | { ok: false; errors:
 
 export function validateSpec(raw: JobSpec): SpecValidation {
   const errors: Partial<Record<SpecField, string>> = {};
-  if (!MODES.has(raw.mode)) return { ok: false, errors: { mode: "Chọn loại cần tạo" } };
+  if (!MODES.has(raw.mode)) return { ok: false, errors: { mode: "请选择生成类型" } };
   const spec = normalizeSpec({ ...raw, prompt: typeof raw.prompt === "string" ? raw.prompt : "" });
   const model = modelById(spec.model);
   if (spec.mode === "character_sync") {
     const chars = spec.characters ?? [];
-    if (!chars.length || chars.length > SYNC_MAX_CHARACTERS) return { ok: false, errors: { characters: `Chọn 1–${SYNC_MAX_CHARACTERS} nhân vật để đồng bộ` } };
-    if (!chars.every(isLocalId)) return { ok: false, errors: { characters: "Nhân vật không hợp lệ" } };
+    if (!chars.length || chars.length > SYNC_MAX_CHARACTERS) return { ok: false, errors: { characters: `请选择 1–${SYNC_MAX_CHARACTERS} 个角色进行同步` } };
+    if (!chars.every(isLocalId)) return { ok: false, errors: { characters: "角色无效" } };
     return { ok: true, value: spec };
   }
-  if (!spec.prompt) errors.prompt = spec.mode === "video_edit" ? "Mô tả cách sửa video" : "Nhập câu lệnh";
-  else if (spec.prompt.length > PROMPT_MAX) errors.prompt = `Câu lệnh tối đa ${PROMPT_MAX} ký tự`;
-  if (!model || model.kind !== kindOf(spec.mode)) errors.model = "Chọn model hợp với loại cần tạo";
-  if (!aspectsFor(spec.mode).includes(spec.aspect)) errors.aspect = "Tỉ lệ này không có cho loại đã chọn";
-  if (![1, 2, 3, 4].includes(spec.count)) errors.count = "Số đầu ra từ 1 đến 4";
-  if (model?.resolutions && spec.resolution && !model.resolutions.includes(spec.resolution)) errors.resolution = "Độ phân giải không hợp lệ";
-  if (["video_text", "video_frames", "video_ingredients"].includes(spec.mode) && model?.durations && (!Number.isInteger(spec.durationSec) || !model.durations.includes(spec.durationSec as Duration))) errors.durationSec = "Thời lượng không hợp lệ";
-  if (spec.model === "omni-1.2-flash" && spec.mode === "video_extend" && (!Number.isInteger(spec.durationSec) || (spec.durationSec ?? 0) < 3 || (spec.durationSec ?? 0) > 10)) errors.durationSec = "Kéo dài Omni 1.2 nhận 3–10 giây";
+  if (!spec.prompt) errors.prompt = spec.mode === "video_edit" ? "请描述如何编辑视频" : "请输入提示词";
+  else if (spec.prompt.length > PROMPT_MAX) errors.prompt = `提示词最多 ${PROMPT_MAX} 个字符`;
+  if (!model || model.kind !== kindOf(spec.mode)) errors.model = "请选择与当前类型匹配的模型";
+  if (!aspectsFor(spec.mode).includes(spec.aspect)) errors.aspect = "所选类型不支持此画面比例";
+  if (![1, 2, 3, 4].includes(spec.count)) errors.count = "输出数量须在 1 到 4 之间";
+  if (model?.resolutions && spec.resolution && !model.resolutions.includes(spec.resolution)) errors.resolution = "分辨率无效";
+  if (["video_text", "video_frames", "video_ingredients"].includes(spec.mode) && model?.durations && (!Number.isInteger(spec.durationSec) || !model.durations.includes(spec.durationSec as Duration))) errors.durationSec = "时长无效";
+  if (spec.model === "omni-1.2-flash" && spec.mode === "video_extend" && (!Number.isInteger(spec.durationSec) || (spec.durationSec ?? 0) < 3 || (spec.durationSec ?? 0) > 10)) errors.durationSec = "Omni 1.2 延长仅支持 3–10 秒";
   if (spec.mode === "video_frames") {
-    if (!isToken(spec.startImage)) errors.startImage = "Cần khung đầu";
-    if (spec.endImage !== undefined && !isToken(spec.endImage)) errors.endImage = "Ảnh khung cuối không hợp lệ";
+    if (!isToken(spec.startImage)) errors.startImage = "需要首帧图片";
+    if (spec.endImage !== undefined && !isToken(spec.endImage)) errors.endImage = "尾帧图片无效";
   }
   if (spec.mode === "video_upscale") {
-    if (spec.upscaleTo === "1080p" && isOmni(spec.model)) errors.model = "Flow chỉ có bản 1080p cho video Veo";
-    else if (spec.upscaleTo === "720p" && !isOmni(spec.model)) errors.model = "Flow chỉ có bản 720p cho video Omni 360p";
-    else if (spec.upscaleTo !== "1080p" && spec.upscaleTo !== "720p") errors.upscaleTo = "Chọn bản 1080p hoặc 720p";
-    if (spec.count !== 1) errors.count = "Mỗi lần tăng một video";
-    if (!isSource(spec.source)) errors.source = "Thiếu video gốc trong Flow";
+    if (spec.upscaleTo === "1080p" && isOmni(spec.model)) errors.model = "Flow 仅支持对 Veo 视频放大至 1080p";
+    else if (spec.upscaleTo === "720p" && !isOmni(spec.model)) errors.model = "Flow 仅支持对 Omni 360p 视频放大至 720p";
+    else if (spec.upscaleTo !== "1080p" && spec.upscaleTo !== "720p") errors.upscaleTo = "请选择 1080p 或 720p";
+    if (spec.count !== 1) errors.count = "每次仅可高清放大一个视频";
+    if (!isSource(spec.source)) errors.source = "缺少 Flow 中的原视频信息";
   }
-  if (spec.mode === "video_extend" && !isSource(spec.source)) errors.source = "Thiếu video gốc trong Flow";
+  if (spec.mode === "video_extend" && !isSource(spec.source)) errors.source = "缺少 Flow 中的原视频信息";
   if (spec.mode === "video_edit") {
     if (spec.source !== undefined) {
-      if (!isSource(spec.source)) errors.source = "Thiếu video gốc trong Flow";
-    } else if (!isToken(spec.editVideo)) errors.editVideo = "Chọn video cần sửa";
+      if (!isSource(spec.source)) errors.source = "缺少 Flow 中的原视频信息";
+    } else if (!isToken(spec.editVideo)) errors.editVideo = "请选择要编辑的视频";
   }
   if (spec.mode === "video_ingredients" || spec.mode === "image") {
     const refs = spec.refImages ?? [];
     const chars = spec.characters ?? [];
-    if (!refs.every(isToken)) errors.refImages = spec.mode === "image" ? "Ảnh tham chiếu không hợp lệ" : "Ảnh thành phần không hợp lệ";
-    else if (!chars.every(isLocalId)) errors.characters = "Nhân vật không hợp lệ";
+    if (!refs.every(isToken)) errors.refImages = spec.mode === "image" ? "参考图片无效" : "元素图片无效";
+    else if (!chars.every(isLocalId)) errors.characters = "角色无效";
     else if (spec.mode === "image") {
-      if (refs.length + chars.length > MAX_REF_IMAGES) errors.refImages = `Tối đa ${MAX_REF_IMAGES} tham chiếu`;
+      if (refs.length + chars.length > MAX_REF_IMAGES) errors.refImages = `最多 ${MAX_REF_IMAGES} 个参考项`;
     } else {
       const e = ingredientError(spec.model, refs.length, chars.length);
       if (e) errors.refImages = e;
@@ -286,14 +286,14 @@ export function validateSpec(raw: JobSpec): SpecValidation {
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: spec };
 }
 
-/** Uploaded video for "Sửa video": Flow's limits (format, 1 GB, 60 s; it only uses the first 30 s). */
+/** Uploaded video for "编辑视频": Flow's limits (format, 1 GB, 60 s; it only uses the first 30 s). */
 export function checkEditVideo(file: { name: string; bytes: number; durationMs: number | null }): { ok: true; note: string | null } | { ok: false; error: string } {
   const ext = file.name.toLowerCase().split(".").pop() ?? "";
-  if (!(EDIT_VIDEO_EXTS as readonly string[]).includes(ext)) return { ok: false, error: `Flow chỉ nhận video ${EDIT_VIDEO_EXTS.map((e) => e.toUpperCase()).join("/")} (tệp này là .${ext || "?"})` };
-  if (file.bytes > EDIT_VIDEO_MAX_BYTES) return { ok: false, error: "Video tối đa 1 GB" };
-  if (file.durationMs === null) return { ok: false, error: "Không đọc được độ dài video" };
-  if (file.durationMs > EDIT_VIDEO_MAX_SEC * 1000) return { ok: false, error: `Video tối đa ${EDIT_VIDEO_MAX_SEC} giây` };
-  return { ok: true, note: file.durationMs > EDIT_VIDEO_USED_SEC * 1000 ? `Flow chỉ dùng ${EDIT_VIDEO_USED_SEC} giây đầu` : null };
+  if (!(EDIT_VIDEO_EXTS as readonly string[]).includes(ext)) return { ok: false, error: `Flow 仅支持 ${EDIT_VIDEO_EXTS.map((e) => e.toUpperCase()).join("/")} 视频（当前文件为 .${ext || "?"}）` };
+  if (file.bytes > EDIT_VIDEO_MAX_BYTES) return { ok: false, error: "视频最大支持 1 GB" };
+  if (file.durationMs === null) return { ok: false, error: "无法读取视频时长" };
+  if (file.durationMs > EDIT_VIDEO_MAX_SEC * 1000) return { ok: false, error: `视频最长支持 ${EDIT_VIDEO_MAX_SEC} 秒` };
+  return { ok: true, note: file.durationMs > EDIT_VIDEO_USED_SEC * 1000 ? `Flow 仅会使用前 ${EDIT_VIDEO_USED_SEC} 秒` : null };
 }
 
 /** One prompt per non-empty line; lines starting with # are notes. */
@@ -329,13 +329,13 @@ export type BatchPlan = { ok: true; jobs: PlannedJob[] } | { ok: false; error: s
  */
 export function planBatch(input: BatchInput): BatchPlan {
   const profiles = [...new Set(input.profileIds)];
-  if (!profiles.length) return { ok: false, error: "Chọn ít nhất 1 hồ sơ", field: "profiles" };
-  if (isFollowUp(input.base)) return { ok: false, error: "Kéo dài, sửa và nâng chất lượng được tạo từ video trong thư viện", field: "mode" };
-  if (input.base.mode === "character_sync") return { ok: false, error: "Đồng bộ nhân vật được tạo từ màn Nhân vật", field: "mode" };
+  if (!profiles.length) return { ok: false, error: "请至少选择 1 个配置文件", field: "profiles" };
+  if (isFollowUp(input.base)) return { ok: false, error: "延长、编辑和高清放大需从素材库中的视频发起", field: "mode" };
+  if (input.base.mode === "character_sync") return { ok: false, error: "同步角色需从角色页面发起", field: "mode" };
   const prompts = input.prompts.map((p) => p.trim()).filter(Boolean);
-  if (!prompts.length) return { ok: false, error: "Nhập ít nhất 1 câu lệnh", field: "prompts" };
+  if (!prompts.length) return { ok: false, error: "请至少输入 1 条提示词", field: "prompts" };
   const total = input.distribute === "each" ? prompts.length * profiles.length : prompts.length;
-  if (total > BATCH_MAX) return { ok: false, error: `Một lần thêm tối đa ${BATCH_MAX} việc (đang là ${total})`, field: "prompts" };
+  if (total > BATCH_MAX) return { ok: false, error: `单次最多添加 ${BATCH_MAX} 个任务（当前为 ${total} 个）`, field: "prompts" };
   const specs: JobSpec[] = [];
   for (const prompt of prompts) {
     const v = validateSpec({ ...input.base, prompt });
@@ -354,14 +354,14 @@ export function planBatch(input: BatchInput): BatchPlan {
 }
 
 /**
- * "Đồng bộ lên hồ sơ" (AC-CHR-08): one 0-credit job per picked profile, pinned to it, building the characters
+ * "同步到配置文件" (AC-CHR-08): one 0-credit job per picked profile, pinned to it, building the characters
  * there. Nothing is generated; the queue's concurrency limit applies as to any job.
  */
 export function planSync(characterIds: readonly string[], profileIds: readonly string[]): BatchPlan {
   const profiles = [...new Set(profileIds)];
-  if (!profiles.length) return { ok: false, error: "Chọn ít nhất 1 hồ sơ", field: "profiles" };
+  if (!profiles.length) return { ok: false, error: "请至少选择 1 个配置文件", field: "profiles" };
   const v = validateSpec({ mode: "character_sync", prompt: SYNC_PROMPT, model: "nano-banana-2.1", aspect: "16:9", count: 1, characters: [...new Set(characterIds)] });
-  if (!v.ok) return { ok: false, error: Object.values(v.errors)[0] ?? "Chọn nhân vật", field: "characters" };
+  if (!v.ok) return { ok: false, error: Object.values(v.errors)[0] ?? "请选择角色", field: "characters" };
   return { ok: true, jobs: profiles.map((profileId) => ({ profileId, pool: [profileId], pinned: true, spec: v.value })) };
 }
 
@@ -472,11 +472,11 @@ export const STREAK_WINDOW_MS = 15 * 60_000;
  * profile and never generated again automatically. Three profile failures within 15 minutes hold the profile.
  */
 /**
- * Flow's "Quyền sử dụng hình ảnh này" question on an account's image upload (seen live 04/11/2026). The app answers
+ * Flow's image-rights question on an account's image upload (seen live 04/11/2026). The app answers
  * Flow's rights question on images itself when the setting "agreeImageRights" is on (default, build 2.4 AC-FIX-10);
  * with it off the profile waits for a person and the job moves on unless it is pinned (build 2.0 AC-OPT-09).
  */
-export const IMAGE_RIGHTS_HOLD = "Flow hỏi xác nhận quyền dùng ảnh trên hồ sơ này — anh mở Chrome của hồ sơ, tự bấm đồng ý nếu anh có quyền rồi bấm Cho chạy tiếp, hoặc bật “Tự đồng ý quyền dùng ảnh” trong Cài đặt";
+export const IMAGE_RIGHTS_HOLD = "Flow 要求在此配置文件中确认图片使用权 — 请打开该配置文件的 Chrome，若你拥有权限请手动点击同意，然后点击继续运行；或在设置中开启“自动同意图片使用权”";
 
 /**
  * Which button of Flow's two-button rights question agrees, in any language: the one Flow styles as the main
@@ -496,9 +496,9 @@ export function decideFailure(input: { kind: FailureKind; submitted: boolean; pi
   const base: FailureDecision = { job: "requeue", keepProfile: submitted || input.pinned, notBefore: null, countAttempt: false, hold: null, cooldownUntil: null };
   switch (kind) {
     case "signed_out":
-      return { ...base, hold: "Google đã đăng xuất — đăng nhập lại rồi bấm Cho chạy tiếp" };
+      return { ...base, hold: "Google 已退出登录 — 请重新登录后点击继续运行" };
     case "unusual":
-      return { ...base, hold: "Google báo hoạt động bất thường — mở Flow kiểm tra rồi bấm Cho chạy tiếp" };
+      return { ...base, hold: "Google 报告异常活动 — 请打开 Flow 检查后点击继续运行" };
     case "consent":
       return { ...base, hold: IMAGE_RIGHTS_HOLD };
     case "quota":
@@ -511,7 +511,7 @@ export function decideFailure(input: { kind: FailureKind; submitted: boolean; pi
       return { ...base, job: "fail", cooldownUntil: now + COOLDOWN_MS };
     case "chrome":
     case "transient": {
-      const hold = streak >= MAX_ATTEMPTS ? "Lỗi 3 lần trong 15 phút — em tạm dừng hồ sơ, anh xem Chrome rồi bấm Cho chạy tiếp" : null;
+      const hold = streak >= MAX_ATTEMPTS ? "15 分钟内连续出错 3 次 — 已暂停此配置文件，请检查 Chrome 后点击继续运行" : null;
       const out = input.attempts + 1 >= MAX_ATTEMPTS;
       return { ...base, job: out ? "fail" : "requeue", notBefore: out ? null : now + nextDelay, countAttempt: true, hold, cooldownUntil: hold ? null : now + COOLDOWN_MS };
     }
@@ -529,14 +529,14 @@ export type GateResult = { ok: true; price: number } | { ok: false; code: "over_
 export function priceGate(input: { live: number | null; estimate: number; cap: number; kind: FlowKind; fixed?: { price: number; label: string } | undefined }): GateResult {
   // Flow shows no price for some actions (extend): the observed fixed price must fit the cap instead.
   if (input.live === null && input.fixed) {
-    if (input.fixed.price > input.cap) return { ok: false, code: "over_cap", message: `${input.fixed.label} cần ${input.fixed.price} credit, vượt trần ${input.cap}` };
+    if (input.fixed.price > input.cap) return { ok: false, code: "over_cap", message: `${input.fixed.label} 需要 ${input.fixed.price} 积分，超出上限 ${input.cap}` };
     return { ok: true, price: input.fixed.price };
   }
   if (input.live === null) {
     if (input.kind === "image" && input.estimate === 0) return { ok: true, price: 0 };
-    return { ok: false, code: "price_unknown", message: "Không đọc được giá Flow báo trước khi tạo — em chưa bấm để không tốn credit ngoài ý muốn" };
+    return { ok: false, code: "price_unknown", message: "生成前无法读取 Flow 报价 — 为避免意外消耗积分，已停止点击生成" };
   }
-  if (input.live > input.cap) return { ok: false, code: "over_cap", message: `Flow báo ${input.live} credit, vượt trần ${input.cap} credit mỗi việc (đổi trong Cài đặt)` };
+  if (input.live > input.cap) return { ok: false, code: "over_cap", message: `Flow 报价 ${input.live} 积分，超出单任务 ${input.cap} 积分上限（可在设置中修改）` };
   return { ok: true, price: input.live };
 }
 
@@ -548,10 +548,10 @@ export function priceGate(input: { live: number | null; estimate: number; cap: n
 export function doneNote(x: { estimate: number; charged: number | null; creditsBefore: number | null; creditsAfter: number | null }): string | null {
   if (x.charged === null) return null;
   const parts: string[] = [];
-  if (x.charged !== x.estimate) parts.push(`Flow báo ${x.charged} (ước tính ${x.estimate})`);
+  if (x.charged !== x.estimate) parts.push(`Flow 报价 ${x.charged}（预估 ${x.estimate}）`);
   if (x.creditsBefore !== null && x.creditsAfter !== null) {
     const drop = x.creditsBefore - x.creditsAfter;
-    if (drop >= 0 && drop !== x.charged) parts.push(`Flow trừ ${drop}, đã ghi ${x.charged}`);
+    if (drop >= 0 && drop !== x.charged) parts.push(`Flow 扣除了 ${drop}，已记录 ${x.charged}`);
   }
   return parts.length ? parts.join(" · ") : null;
 }
@@ -562,14 +562,14 @@ export function doneNote(x: { estimate: number; charged: number | null; creditsB
  * later is the source of truth, so the note names the takes, not a refund.
  */
 export function lostTakesNote(made: number, total: number): string {
-  return `Flow chỉ tạo được ${made}/${total} bản — bản còn lại Flow không tạo được (thường được Flow hoàn credit)`;
+  return `Flow 仅生成了 ${made}/${total} 个成品 — 其余未能生成（Flow 通常会自动退还积分）`;
 }
 
 
 /** Per-profile daily cap (0 = no daily cap). */
 export function dailyGate(input: { spent: number; price: number; cap: number }): GateResult {
   if (input.cap > 0 && input.spent + input.price > input.cap) {
-    return { ok: false, code: "daily_cap", message: `Hồ sơ đã dùng ${input.spent}/${input.cap} credit hôm nay — việc này cần ${input.price}` };
+    return { ok: false, code: "daily_cap", message: `此配置文件今日已用 ${input.spent}/${input.cap} 积分 — 此任务需要 ${input.price} 积分` };
   }
   return { ok: true, price: input.price };
 }
@@ -604,17 +604,17 @@ export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 export type JobStage = "waiting" | "opening" | "project" | "settings" | "assets" | "images" | "prompt" | "price" | "submitting" | "generating" | "downloading";
 
 export const STAGE_LABEL: Record<JobStage, string> = {
-  waiting: "Đang chờ",
-  opening: "Mở Flow",
-  project: "Mở dự án",
-  settings: "Chọn thiết lập",
-  assets: "Chuẩn bị tài nguyên",
-  images: "Gắn ảnh",
-  prompt: "Nhập câu lệnh",
-  price: "Kiểm giá",
-  submitting: "Gửi lệnh tạo",
-  generating: "Flow đang tạo",
-  downloading: "Tải về máy",
+  waiting: "等待中",
+  opening: "正在打开 Flow",
+  project: "正在打开项目",
+  settings: "正在选择设置",
+  assets: "正在准备素材",
+  images: "正在附加图片",
+  prompt: "正在输入提示词",
+  price: "正在核对积分",
+  submitting: "正在提交生成",
+  generating: "Flow 生成中",
+  downloading: "正在下载到本地",
 };
 
 export const isActiveJob = (s: JobStatus) => s === "queued" || s === "running";
@@ -653,9 +653,9 @@ type OutputRef = { index: number; kind: FlowKind };
 
 /** The Flow video an output came from, so a follow-up job can open it again. */
 function sourceOf(job: OutputJob, output: OutputRef): { ok: true; source: UpscaleSource } | { ok: false; error: string } {
-  if (job.status !== "done") return { ok: false, error: "Video chưa tạo xong" };
+  if (job.status !== "done") return { ok: false, error: "视频尚未生成完成" };
   const ref = job.flow?.outputs[output.index];
-  if (!job.flow || !ref?.itemId) return { ok: false, error: "Thiếu mã video trong Flow — không mở lại được" };
+  if (!job.flow || !ref?.itemId) return { ok: false, error: "缺少 Flow 中的视频 ID — 无法重新打开" };
   const scene = job.spec.mode === "video_extend" && job.flow.sceneId ? { sceneId: job.flow.sceneId } : {};
   return { ok: true, source: { jobId: job.id, index: output.index, mediaId: ref.mediaId, itemId: ref.itemId, projectId: job.flow.projectId, ...scene } };
 }
@@ -664,15 +664,15 @@ const firstError = (v: SpecValidation, fallback: string) => (v.ok ? fallback : (
 
 /** Why an output cannot get an upscaled copy, or the job spec that makes one (pinned to the profile that made it). */
 export function planUpscale(job: OutputJob, output: OutputRef): { ok: true; spec: JobSpec } | { ok: false; error: string } {
-  if (job.spec.mode === "video_upscale") return { ok: false, error: `Đây đã là bản ${job.spec.upscaleTo ?? "1080p"}` };
-  if (kindOf(job.spec.mode) !== "video" || output.kind !== "video") return { ok: false, error: "Chỉ video mới có bản nâng chất lượng" };
+  if (job.spec.mode === "video_upscale") return { ok: false, error: `当前已是 ${job.spec.upscaleTo ?? "1080p"} 版本` };
+  if (kindOf(job.spec.mode) !== "video" || output.kind !== "video") return { ok: false, error: "仅视频支持高清放大" };
   const to = upscaleTargetFor(job.spec);
-  if (!to) return { ok: false, error: isOmni(job.spec.model) ? "Video Omni 720p đã là chất lượng cao nhất Flow có" : "Flow không có bản nâng cho video này" };
+  if (!to) return { ok: false, error: isOmni(job.spec.model) ? "Omni 720p 视频已是 Flow 支持的最高画质" : "Flow 暂不支持高清放大此视频" };
   const src = sourceOf(job, output);
   if (!src.ok) return src;
   const spec: JobSpec = { mode: "video_upscale", prompt: job.spec.prompt, model: job.spec.model, aspect: job.spec.aspect, count: 1, upscaleTo: to, source: src.source };
   const v = validateSpec(spec);
-  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "Không tạo được bản nâng chất lượng") };
+  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "无法创建高清放大任务") };
 }
 
 /** What Flow prices a follow-up on: the source clip's own length and resolution (Veo is fixed). */
@@ -692,20 +692,20 @@ export function extensionIsWhole(clipSec: number, sourceSec: number, addedSec: n
 
 /** Extend a finished video: Flow adds an Omni 1.2 Flash clip (4 s by default) at the source's resolution. */
 export function planExtend(job: OutputJob, output: OutputRef, prompt: string): { ok: true; spec: JobSpec } | { ok: false; error: string } {
-  if (!followUpsFor(job, output).extend) return { ok: false, error: "Flow chỉ kéo dài được video Veo đã tạo xong" };
+  if (!followUpsFor(job, output).extend) return { ok: false, error: "Flow 仅支持延长已生成的 Veo 或 Omni 1.2 视频" };
   const src = sourceOf(job, output);
   if (!src.ok) return src;
   const v = validateSpec({ mode: "video_extend", prompt, model: EXTEND_MODEL, aspect: job.spec.aspect, count: 1, source: src.source, durationSec: 4, resolution: sourceShape(job.spec).resolution });
-  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "Không kéo dài được video này") };
+  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "无法延长此视频") };
 }
 
 /** Edit a finished Flow video with a prompt (Flow edits with Omni 1.2 Flash and charges the source's length). */
 export function planEdit(job: OutputJob, output: OutputRef, prompt: string): { ok: true; spec: JobSpec } | { ok: false; error: string } {
-  if (!followUpsFor(job, output).edit) return { ok: false, error: "Chỉ sửa được video Flow đã tạo xong" };
+  if (!followUpsFor(job, output).edit) return { ok: false, error: "仅支持编辑已生成的 Flow 视频" };
   const src = sourceOf(job, output);
   if (!src.ok) return src;
   const v = validateSpec({ mode: "video_edit", prompt, model: EDIT_MODEL, aspect: job.spec.aspect, count: 1, source: src.source, ...sourceShape(job.spec) });
-  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "Không sửa được video này") };
+  return v.ok ? { ok: true, spec: v.value } : { ok: false, error: firstError(v, "无法编辑此视频") };
 }
 
 export interface FollowUps {
@@ -764,8 +764,8 @@ export function slugify(text: string, max = 40): string {
   const s = text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
+    .replace(/\u0111/g, "d")
+    .replace(/\u0110/g, "D")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");

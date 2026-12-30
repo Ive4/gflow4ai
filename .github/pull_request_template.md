@@ -6,7 +6,7 @@
 
 - [ ] `bun run test` (root) and `cd desktop && bun run typecheck && bun run test` pass
 - [ ] A test covers any rule this changes (credits, queue, proxy, API permissions)
-- [ ] Interface text added in both English and Vietnamese
+- [ ] Interface text added in both English and Simplified Chinese
 - [ ] Tried on Windows with a real Flow account — or says clearly that it was not
 
 ## Checklist

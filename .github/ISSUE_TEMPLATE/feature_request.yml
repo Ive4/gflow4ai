@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea for GFlow4AI (English or Vietnamese).
+description: An idea for GFlow4AI (English or Chinese).
 labels: [enhancement]
 body:
   - type: textarea

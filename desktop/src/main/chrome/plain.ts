@@ -98,7 +98,7 @@ export class PlainChrome extends EventEmitter {
       });
     });
     const failed = new Promise<never>((_, reject) => {
-      proc.once("error", (e) => reject(new PlainChromeError(`Không chạy được Chrome: ${e.message}`, "spawn")));
+      proc.once("error", (e) => reject(new PlainChromeError(`无法启动 Chrome：${e.message}`, "spawn")));
     });
     const settled = wait(this.opts.settleMs ?? 2500);
     await Promise.race([
@@ -106,8 +106,8 @@ export class PlainChrome extends EventEmitter {
       failed,
       exit.then((e) => {
         // Chrome hands a second launch for the same profile to the Chrome already running it, then exits 0.
-        if (e.code === 0) throw new PlainChromeError("Hồ sơ này đang có một Chrome khác chạy (cửa sổ cũ chưa đóng) — đóng cửa sổ đó rồi mở lại", "handoff");
-        throw new PlainChromeError(`Chrome thoát ngay khi mở (mã ${e.code ?? e.signal ?? "?"})`, "early_exit");
+        if (e.code === 0) throw new PlainChromeError("此配置文件已有另一个 Chrome 正在运行（旧窗口未关闭）— 请关闭该窗口后再重新打开", "handoff");
+        throw new PlainChromeError(`Chrome 启动后立即退出（代码 ${e.code ?? e.signal ?? "?"}）`, "early_exit");
       }),
     ]).catch((e) => {
       if (!this.exited) proc.kill();
@@ -124,7 +124,7 @@ export class PlainChrome extends EventEmitter {
     if (this.exited) return this.exited;
     const proc = this.proc;
     const pid = proc?.pid;
-    if (!proc || !pid) throw new Error("Chrome chưa chạy");
+    if (!proc || !pid) throw new Error("Chrome 尚未运行");
     this.stopRequested = true;
     const gone = new Promise<ChromeExit>((r) => this.waiters.push(r));
     if (this.platform === "win32") this.run("taskkill.exe", ["/PID", String(pid)]);
@@ -142,7 +142,7 @@ export class PlainChrome extends EventEmitter {
   /** Raises the window. Resolves false where the OS offers no way to do it from here. */
   async focus(): Promise<boolean> {
     const pid = this.pid;
-    if (!pid || this.exited) throw new Error("Chrome đã đóng");
+    if (!pid || this.exited) throw new Error("Chrome 已关闭");
     if (this.platform !== "win32") return false;
     const code = await this.run("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodePowerShell(focusScript(pid))], 15_000);
     return code === 0;

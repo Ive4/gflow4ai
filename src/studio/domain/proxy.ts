@@ -72,19 +72,19 @@ function validHost(host: string, v6: boolean): boolean {
 
 export function parseProxy(input: string): ProxyParseResult {
   const raw = input.trim();
-  if (!raw) return { ok: false, error: "Chưa nhập proxy" };
-  if (/\s/.test(raw)) return { ok: false, error: "Proxy không được có khoảng trắng" };
+  if (!raw) return { ok: false, error: "请输入代理" };
+  if (/\s/.test(raw)) return { ok: false, error: "代理不能包含空格" };
 
   let scheme: ProxyScheme = "http";
   let rest = raw;
   const sm = /^([a-z][a-z0-9+.-]*):\/\//i.exec(raw);
   if (sm) {
     const s = SCHEMES[(sm[1] ?? "").toLowerCase()];
-    if (!s) return { ok: false, error: `Không hỗ trợ kiểu proxy "${sm[1]}" — dùng http, https hoặc socks5` };
+    if (!s) return { ok: false, error: `不支持代理类型 "${sm[1]}" — 请使用 http、https 或 socks5` };
     scheme = s;
     rest = raw.slice(sm[0].length).replace(/\/+$/, "");
   }
-  if (!rest) return { ok: false, error: "Thiếu địa chỉ proxy" };
+  if (!rest) return { ok: false, error: "缺少代理地址" };
 
   let username: string | undefined;
   let password: string | undefined;
@@ -97,25 +97,25 @@ export function parseProxy(input: string): ProxyParseResult {
     const c = cred.indexOf(":");
     const u = decode(c < 0 ? cred : cred.slice(0, c));
     const p = c < 0 ? "" : decode(cred.slice(c + 1));
-    if (u === null || p === null) return { ok: false, error: "Tên đăng nhập hoặc mật khẩu proxy bị mã hoá sai" };
-    if (!u) return { ok: false, error: "Thiếu tên đăng nhập proxy trước dấu @" };
+    if (u === null || p === null) return { ok: false, error: "代理用户名或密码编码有误" };
+    if (!u) return { ok: false, error: "@ 之前缺少代理用户名" };
     username = u;
     password = p || undefined;
   }
 
   const hp = splitHostPort(hostPart);
-  if (!hp) return { ok: false, error: "Cần dạng host:port, ví dụ 1.2.3.4:8080" };
-  if (!validHost(hp.host, hp.v6)) return { ok: false, error: `Địa chỉ "${hp.host}" không hợp lệ` };
+  if (!hp) return { ok: false, error: "请使用 host:port 格式，例如 1.2.3.4:8080" };
+  if (!validHost(hp.host, hp.v6)) return { ok: false, error: `地址 "${hp.host}" 无效` };
   const port = parsePort(hp.port);
-  if (port === null) return { ok: false, error: "Cổng phải là số từ 1 đến 65535" };
+  if (port === null) return { ok: false, error: "端口必须是 1 到 65535 之间的数字" };
 
   if (hp.rest !== null) {
-    if (username !== undefined) return { ok: false, error: "Proxy có cả user@ và :user:pass — chỉ dùng một kiểu" };
+    if (username !== undefined) return { ok: false, error: "代理同时包含 user@ 和 :user:pass — 请只使用其中一种格式" };
     const c = hp.rest.indexOf(":");
-    if (c <= 0) return { ok: false, error: "Cần dạng host:port:user:pass" };
+    if (c <= 0) return { ok: false, error: "请使用 host:port:user:pass 格式" };
     const u = decode(hp.rest.slice(0, c));
     const p = decode(hp.rest.slice(c + 1));
-    if (u === null || p === null) return { ok: false, error: "Tên đăng nhập hoặc mật khẩu proxy bị mã hoá sai" };
+    if (u === null || p === null) return { ok: false, error: "代理用户名或密码编码有误" };
     username = u;
     password = p || undefined;
   }

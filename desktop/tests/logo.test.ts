@@ -44,7 +44,7 @@ function cleaner(store: Store, engine: LogoEngine | null) {
   return new LogoCleaner({ store, engine, probe, probeImage: async () => ({ width: 1024, height: 768 }), log: () => {}, changed: () => {} });
 }
 
-describe("Xoá logo Gemini (desktop)", () => {
+describe("去除 Gemini 水印 (desktop)", () => {
   it("replaces the library video with the cleaned copy and keeps the original next to it", async () => {
     const { store, file, lib, original } = setup();
     const seen: number[] = [];

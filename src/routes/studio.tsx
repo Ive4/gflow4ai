@@ -9,10 +9,10 @@ export const Route = createFileRoute("/studio")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, follow" },
-      { title: "GFlow4AI — Flow Studio interactive demo" },
-      { name: "description", content: "Bản xem trước giao diện Flow Studio: mỗi hồ sơ Google một Chrome và proxy riêng, xem màn hình nhiều tài khoản cùng lúc." },
-      { property: "og:title", content: "Flow Studio — nhiều hồ sơ Google Flow, mỗi hồ sơ một Chrome riêng" },
-      { property: "og:description", content: "Bản xem trước app Windows quản lý hồ sơ Google Flow với proxy riêng và màn hình trực tiếp." },
+      { title: "GFlow4AI — Flow Studio 交互式演示" },
+      { name: "description", content: "Flow Studio 界面预览：每个 Google 配置文件独立 Chrome 与代理，同时查看多账号浏览器画面。" },
+      { property: "og:title", content: "Flow Studio — 多 Google Flow 配置文件，独立 Chrome 管理" },
+      { property: "og:description", content: "Windows 应用预览：独立代理管理多个 Google Flow 配置文件并实时查看浏览器画面。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/studio")({
 
 /** Web preview of the desktop UI with an in-memory sample-data API (no Chrome, no network). */
 function Index() {
-  const [locale,setLocale]=useState<StudioLocale>('vi');
+  const [locale,setLocale]=useState<StudioLocale>('zh');
   const [app, setApp] = useState<{ api: StudioApi; App: typeof import("@/studio/StudioApp").StudioApp } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -30,7 +30,7 @@ function Index() {
       // Preview-only opening states (?demo=slow | ?demo=fail) for checking the loading and error screens.
       const params=new URLSearchParams(window.location.search);
       const q = params.get("demo");
-      const locale = params.get('lang')==='en'?'en':'vi';
+      const locale = params.get('lang')==='en'?'en':'zh';
       setLocale(locale);
       const firstLoad = q === "slow" || q === "fail" ? q : "ok";
       const api=demo.createDemoApi({ locale, firstLoad, ...(q === "history" ? { history: 450 } : {}) });

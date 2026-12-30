@@ -91,7 +91,7 @@ describe.skipIf(!REAL)("real Quick tunnel through the Internet", () => {
     const init = await (await mcp("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "evidence", version: "1" } })).json();
     expect(init.result.protocolVersion).toBe("2025-11-25");
     const tools = await (await mcp("tools/list")).json();
-    expect(tools.result.tools).toHaveLength(14);
+    expect(tools.result.tools).toHaveLength(26);
     const st = await (await mcp("tools/call", { name: "flow_status", arguments: {} })).json();
     expect(st.result.isError).toBeUndefined();
     const fp = await (await mcp("tools/call", { name: "flow_upload_reference", arguments: { file_path: "C:\\x.png" } })).json();

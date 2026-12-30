@@ -2,8 +2,8 @@
  * User guide content shared by the website (/docs) and the in-app Guide screen.
  * Pure data: no React, no Node, no Electron. Every string is bilingual.
  */
-export type GuideLocale = "en" | "vi";
-export type L = { en: string; vi: string };
+export type GuideLocale = "en" | "zh";
+export type L = { en: string; zh: string };
 
 export type ChapterId =
   | "start"

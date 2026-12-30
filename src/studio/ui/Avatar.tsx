@@ -10,14 +10,14 @@ import type { Tone } from "../domain/profile";
 import { cx, TONE } from "./primitives";
 
 export const AVATARS = [
-  { src: a0, name: "Bảng clap", tint: "var(--avatar-tint-0)" },
-  { src: a1, name: "Máy quay", tint: "var(--avatar-tint-1)" },
-  { src: a2, name: "Ánh sao", tint: "var(--avatar-tint-2)" },
-  { src: a3, name: "Cuộn phim", tint: "var(--avatar-tint-3)" },
-  { src: a4, name: "Trăng", tint: "var(--avatar-tint-4)" },
-  { src: a5, name: "Nút phát", tint: "var(--avatar-tint-5)" },
-  { src: a6, name: "Vé xem phim", tint: "var(--avatar-tint-6)" },
-  { src: a7, name: "Mây", tint: "var(--avatar-tint-7)" },
+  { src: a0, name: "场记板", en: "Clapperboard", tint: "var(--avatar-tint-0)" },
+  { src: a1, name: "摄像机", en: "Camera", tint: "var(--avatar-tint-1)" },
+  { src: a2, name: "星光", en: "Starlight", tint: "var(--avatar-tint-2)" },
+  { src: a3, name: "胶片卷", en: "Film reel", tint: "var(--avatar-tint-3)" },
+  { src: a4, name: "月亮", en: "Moon", tint: "var(--avatar-tint-4)" },
+  { src: a5, name: "播放键", en: "Play button", tint: "var(--avatar-tint-5)" },
+  { src: a6, name: "电影票", en: "Movie ticket", tint: "var(--avatar-tint-6)" },
+  { src: a7, name: "云朵", en: "Cloud", tint: "var(--avatar-tint-7)" },
 ] as const;
 
 export function Avatar({ index, size = 44, tone, pulse, className }: { index: number; size?: number | undefined; tone?: Tone | null | undefined; pulse?: boolean | undefined; className?: string | undefined }) {

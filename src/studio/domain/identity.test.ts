@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { assessIdentity, maskIp, parseIdentityProbe, webrtcLeaks, type IdentityProbe } from "./identity";
 
 const AT = Date.UTC(2026, 10, 3, 6, 0);
-const exit = { ok: true, checkedAt: AT, ip: "203.0.113.7", countryCode: "US", country: "Mỹ" };
+const exit = { ok: true, checkedAt: AT, ip: "203.0.113.7", countryCode: "US", country: "美国" };
 const applied = { at: AT, timezone: "America/Los_Angeles", languages: ["en-US", "en"], countryCode: "US" };
 const good: IdentityProbe = { ip: "203.0.113.7", countryCode: "US", timezone: "America/Los_Angeles", expectedTimezone: "America/Los_Angeles", languages: ["en-US", "en"], candidates: [] };
 const row = (r: ReturnType<typeof assessIdentity>, k: string) => r.rows.find((x) => x.key === k)!;
 
-describe("identity check (Kiểm danh tính)", () => {
+describe("identity check (身份检查)", () => {
   it("all green when the page sees the proxy's IP, country, zone and language and WebRTC shows nothing", () => {
     const r = assessIdentity("p", { proxied: true, exit, applied }, good, AT);
     expect(r.overall).toBe("ok");
@@ -28,9 +28,9 @@ describe("identity check (Kiểm danh tính)", () => {
   });
 
   it("fails the IP row when the proxy check itself failed", () => {
-    const r = assessIdentity("p", { proxied: true, exit: { ok: false, checkedAt: AT, error: "Proxy không phản hồi kịp" }, applied }, good, AT);
+    const r = assessIdentity("p", { proxied: true, exit: { ok: false, checkedAt: AT, error: "代理响应超时" }, applied }, good, AT);
     expect(row(r, "ip").status).toBe("fail");
-    expect(row(r, "ip").note).toContain("Proxy không phản hồi kịp");
+    expect(row(r, "ip").note).toContain("代理响应超时");
   });
 
   it("compares the zone in the page's own ICU spelling (Asia/Ho_Chi_Minh is Asia/Saigon in Chrome)", () => {

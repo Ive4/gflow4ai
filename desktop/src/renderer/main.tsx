@@ -8,7 +8,7 @@ const root = document.getElementById("root");
 if (root) {
   const bridge = window.flowStudio;
   if (!bridge) {
-    root.textContent = "Flow Studio không kết nối được tiến trình chính.";
+    root.textContent = "Flow Studio 无法连接到主进程。";
   } else {
     document.documentElement.dataset["shell"] = "desktop";
     createRoot(root).render(

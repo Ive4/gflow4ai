@@ -69,9 +69,9 @@ export interface QueueHost {
   /** Which jobs may wait with Chrome resting/closed; default: the live-qualified scope. Dev labs widen it to qualify more. */
   lightQualified?: (spec: JobSpec) => boolean;
   createDriver?: (ctx: DriverContext, hooks: DriverHooks) => { run(): Promise<void> };
-  /** "Chờ nhẹ": keeps the profile's network route for a job while its Chrome is closed (service.ts). */
+  /** "轻量等待": keeps the profile's network route for a job while its Chrome is closed (service.ts). */
   leaseNetwork?(profileId: string): NetworkLease | null;
-  /** "Chờ nhẹ": closes the profile's controlled Chrome for the wait; false when not allowed now. */
+  /** "轻量等待": closes the profile's controlled Chrome for the wait; false when not allowed now. */
   restChrome?(profileId: string): Promise<boolean>;
   /** Tests: HTTP/2 reader, sleep and shorter waits of the light watch. */
   lightOverrides?: Pick<LightDeps, "nodeRead" | "sleep" | "timing" | "random">;
@@ -146,8 +146,8 @@ export class FlowQueue {
     const { store } = this.host;
     const now = this.host.now();
     for (const j of store.jobsWithStatus("running")) {
-      if (j.flow && j.flow.outputs.length) store.updateJob(j.id, { status: "queued", stage: null, note: "Tiếp tục tải kết quả sau khi mở lại app", updatedAt: now });
-      else if (j.pressedAt) store.updateJob(j.id, { status: "failed", stage: null, error: "App đóng lúc đang gửi lệnh tạo — kiểm tra trong Flow trước khi thử lại (có thể đã trừ credit)", errorCode: "uncertain", finishedAt: now, updatedAt: now });
+      if (j.flow && j.flow.outputs.length) store.updateJob(j.id, { status: "queued", stage: null, note: "重启应用后继续下载结果", updatedAt: now });
+      else if (j.pressedAt) store.updateJob(j.id, { status: "failed", stage: null, error: "发送生成指令时应用关闭 — 重试前请在 Flow 中确认（可能已扣除积分）", errorCode: "uncertain", finishedAt: now, updatedAt: now });
       else store.updateJob(j.id, { status: "queued", stage: null, note: null, profileId: j.pinned ? j.profileId : null, updatedAt: now });
     }
   }
@@ -158,7 +158,7 @@ export class FlowQueue {
     for (const w of this.active.values()) if (!(w.profileId in active)) active[w.profileId] = w.jobId;
     const holds: Record<string, string> = {};
     for (const [pid, why] of this.waits) holds[pid] = why;
-    for (const [pid, until] of this.cooldown) if (until > now) holds[pid] = `Nghỉ sau lỗi tới ${new Date(until).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+    for (const [pid, until] of this.cooldown) if (until > now) holds[pid] = `因错误冷却至 ${new Date(until).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
     for (const [pid, why] of this.holds) holds[pid] = why;
     return { paused: this.paused, active, holds, waiting: { ...this.jobWaits } };
   }
@@ -221,17 +221,17 @@ export class FlowQueue {
   redownload(jobId: string) {
     const { store } = this.host;
     const j = store.getJob(jobId);
-    if (!j) throw new StudioError("Không tìm thấy việc", "not_found");
-    if (j.status !== "done" || !j.flow?.outputs.length || !j.profileId) throw new StudioError("Việc này không tải lại được từ Flow", "invalid");
+    if (!j) throw new StudioError("找不到该任务", "not_found");
+    if (j.status !== "done" || !j.flow?.outputs.length || !j.profileId) throw new StudioError("此任务无法从 Flow 重新下载", "invalid");
     const now = this.host.now();
-    store.updateJob(jobId, { status: "queued", stage: null, note: "Tải lại từ Flow — không tạo mới, không tốn credit", error: null, errorCode: null, attempts: 0, notBefore: null, finishedAt: null, updatedAt: now });
+    store.updateJob(jobId, { status: "queued", stage: null, note: "从 Flow 重新下载 — 不重新生成，不消耗积分", error: null, errorCode: null, attempts: 0, notBefore: null, finishedAt: null, updatedAt: now });
     this.host.changed();
     void this.tick();
   }
 
   cancel(jobId: string) {
     const j = this.host.store.getJob(jobId);
-    if (!j) throw new StudioError("Không tìm thấy việc", "not_found");
+    if (!j) throw new StudioError("找不到该任务", "not_found");
     if (j.status === "queued") {
       const now = this.host.now();
       this.host.store.updateJob(jobId, { status: "cancelled", stage: null, note: null, finishedAt: now, updatedAt: now });
@@ -245,19 +245,19 @@ export class FlowQueue {
   retry(jobId: string, force = false) {
     const { store } = this.host;
     const j = store.getJob(jobId);
-    if (!j) throw new StudioError("Không tìm thấy việc", "not_found");
-    if (j.status !== "failed" && j.status !== "cancelled") throw new StudioError("Việc này không ở trạng thái thử lại được", "invalid");
+    if (!j) throw new StudioError("找不到该任务", "not_found");
+    if (j.status !== "failed" && j.status !== "cancelled") throw new StudioError("此任务当前状态无法重试", "invalid");
     const saved = store.outputsFor([jobId]).length;
     const mode = retryMode({ flow: j.flow, outputsSaved: saved, submitUncertain: j.pressedAt !== null && !j.flow });
     const now = this.host.now();
     if (mode === "blocked" && !force) {
-      throw new StudioError("Không chắc Flow đã nhận lệnh lần trước. Kiểm tra trong Flow; nếu chưa có kết quả, bấm Tạo lại (có thể tốn credit).", "uncertain");
+      throw new StudioError("无法确认上次 Flow 是否已接收指令。请先在 Flow 中检查；如无结果，再点击“重新生成”（可能会消耗积分）。", "uncertain");
     }
     if (mode === "confirm" && !force) {
-      throw new StudioError("Flow đã tạo xong việc này và mọi kết quả đã lưu. Tạo lại là một lần tạo mới và có thể tốn credit — cần xác nhận.", "confirm_paid");
+      throw new StudioError("Flow 已完成此任务且所有输出均已保存。重新生成将发起一次新的生成并可能消耗积分 — 需要确认。", "confirm_paid");
     }
     if (mode === "resume") {
-      store.updateJob(jobId, { status: "queued", stage: null, note: "Chỉ tải lại kết quả, không tạo mới", error: null, errorCode: null, attempts: 0, notBefore: null, finishedAt: null, updatedAt: now });
+      store.updateJob(jobId, { status: "queued", stage: null, note: "仅重新下载结果，不重新生成", error: null, errorCode: null, attempts: 0, notBefore: null, finishedAt: null, updatedAt: now });
     } else {
       store.updateJob(jobId, {
         status: "queued",
@@ -363,8 +363,8 @@ export class FlowQueue {
       const id = rec.id;
       let blocked: string | null = this.holds.get(id) ?? null;
       const cool = this.cooldown.get(id) ?? 0;
-      if (!blocked && cool > now) blocked = `Nghỉ sau lỗi tới ${new Date(cool).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
-      if (!blocked && (this.nextAllowed.get(id) ?? 0) > now) blocked = "Đang nghỉ giữa hai việc";
+      if (!blocked && cool > now) blocked = `因错误冷却至 ${new Date(cool).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+      if (!blocked && (this.nextAllowed.get(id) ?? 0) > now) blocked = "任务间隔冷却中";
       if (!blocked && !this.workersOf(id).length) {
         const r = this.host.readiness(id);
         // A closed Chrome the queue may open itself still takes work (the worker opens it).
@@ -431,7 +431,7 @@ export class FlowQueue {
     const ws = this.workersOf(profileId);
     if (!ws.length) return false;
     const s = this.host.settings();
-    // Only "Tắt Chrome" frees the page for another job; any other wait mode keeps one job per profile.
+    // Only "关闭 Chrome" frees the page for another job; any other wait mode keeps one job per profile.
     const max = this.host.jobsPerProfile ? this.host.jobsPerProfile() : s.waitMode === "closed" ? (s.jobsPerProfile ?? 1) : 1;
     if (ws.length >= Math.max(1, Math.floor(max)) || ws.some((w) => !w.accepted || !w.detached || w.abort.signal.aborted)) return true;
     // A job handed back to Flow's page reopened Chrome: nobody else drives it until that Chrome is closed again.
@@ -477,7 +477,7 @@ export class FlowQueue {
     try {
       const ready = this.host.readiness(profileId);
       if (!ready.ok) {
-        set({ stage: "opening", note: "Mở Chrome của hồ sơ" });
+        set({ stage: "opening", note: "正在打开配置文件的 Chrome" });
         try {
           await this.host.startChrome(profileId);
         } catch (e) {
@@ -485,7 +485,7 @@ export class FlowQueue {
             set({ status: "queued", stage: null, note: e.message, profileId: job.pinned ? profileId : null });
             return;
           }
-          throw new FlowError(`Không mở được Chrome: ${e instanceof Error ? e.message : String(e)}`, "chrome", e instanceof StudioError ? e.code : "chrome");
+          throw new FlowError(`无法打开 Chrome：${e instanceof Error ? e.message : String(e)}`, "chrome", e instanceof StudioError ? e.code : "chrome");
         }
       }
       if (abort.signal.aborted) throw new Aborted();
@@ -509,9 +509,9 @@ export class FlowQueue {
       const characters: DriverCharacter[] = [];
       for (const cid of job.spec.characters ?? []) {
         const c = store.getCharacter(cid);
-        if (!c || c.deletedAt !== null) throw new FlowError("Nhân vật đã bị xoá — bỏ nhân vật khỏi câu lệnh rồi thử lại", "content", "character_deleted");
+        if (!c || c.deletedAt !== null) throw new FlowError("角色已被删除 — 请从提示词中移除该角色后重试", "content", "character_deleted");
         const portrait = store.getAsset(c.portrait);
-        if (!portrait) throw new FlowError(`Ảnh chân dung của ${c.name} không còn trên máy`, "content", "portrait_missing");
+        if (!portrait) throw new FlowError(`${c.name} 的肖像图片已不在本机`, "content", "portrait_missing");
         const binding = storeRow ? store.bindingsOf({ characterId: cid, profileId }).find((b) => b.projectId === storeRow.flowProjectId) : undefined;
         const ready = binding && binding.flowCharacterRef && bindingState(binding, c.contentHash) === "ready" ? binding.flowCharacterRef : null;
         // A failed build of this exact content already has its Flow character: finish that one.
@@ -526,7 +526,7 @@ export class FlowQueue {
         });
       }
       let workProject: string | null = null;
-      // "Chờ nhẹ": only for a job generated in this run (a resumed one is watched in Flow's page), and only for
+      // "轻量等待": only for a job generated in this run (a resumed one is watched in Flow's page), and only for
       // what passed live checks (LIGHT_QUALIFIED); anything else keeps waiting in the full Flow tab.
       if (s.waitMode !== "full" && !job.flow && !this.noLight.has(job.id) && (this.host.lightQualified ?? isLightQualified)(job.spec)) {
         light = new LightWatch({
@@ -580,16 +580,16 @@ export class FlowQueue {
           const leased = light?.downloadPort();
           const proxyPort = leased !== undefined ? leased : this.host.forwarderPort(profileId);
           // A proxied profile never downloads directly (that would show the machine's own IP).
-          if (profile.proxy && proxyPort === null) throw new DownloadError("Chưa có đường proxy của hồ sơ — em chưa tải để không lộ IP thật");
+          if (profile.proxy && proxyPort === null) throw new DownloadError("配置文件的代理通道未就绪 — 未进行下载以避免暴露真实 IP");
           // Flow's 12/2026 result links (`…/asb/<token>`) answer only to the signed-in browser (live 29/12/2026:
           // every cookie-less request ended in 403), so they are loaded through the profile's own Chrome — same
           // cookies, proxy and IP as the page. With Chrome closed the driver hands the job back to Flow's page.
           if (isAsbUrl(url)) {
-            if (!tab || tab.closed) throw new DownloadError("Kết quả này chỉ tải được qua Chrome của hồ sơ (403)");
+            if (!tab || tab.closed) throw new DownloadError("此结果只能通过该配置文件的 Chrome 下载 (403)");
             const r = await tab.fetchStream(url, signal);
             if (r.status !== 200) {
               r.stream.resume();
-              throw new DownloadError(`Chrome không tải được kết quả (mã ${r.status})`);
+              throw new DownloadError(`Chrome 无法下载结果（代码 ${r.status}）`);
             }
             return saveMedia(r.stream, destBase, { maxBytes, declared: r.declared });
           }
@@ -600,13 +600,13 @@ export class FlowQueue {
           } catch (e) {
             // Some Flow media links (e.g. Omni videos) refuse every cookie-less request (HTTP/1.1, then HTTP/2): load
             // them through the profile's own Chrome instead (same cookies, proxy and IP as the page). Only Google media
-            // hosts are allowed. With Chrome closed for "chờ nhẹ" the driver hands the job back to Chrome instead.
-            if (!(e instanceof DownloadError) || !/\((401|403)\)/.test(e.message) || !isAllowedMediaUrl(url) || !tab || tab.closed) throw e;
+            // hosts are allowed. With Chrome closed for "轻量等待" the driver hands the job back to Chrome instead.
+            if (!(e instanceof DownloadError) || !/[（(](401|403)[）)]/.test(e.message) || !isAllowedMediaUrl(url) || !tab || tab.closed) throw e;
             this.host.log("info", "download via browser", { job: job.id, profile: profileId });
             const r = await tab.fetchStream(url, signal);
             if (r.status !== 200) {
               r.stream.resume();
-              throw new DownloadError(`Chrome cũng không tải được kết quả (mã ${r.status})`);
+              throw new DownloadError(`Chrome 也无法下载结果（代码 ${r.status}）`);
             }
             return saveMedia(r.stream, destBase, { maxBytes, declared: r.declared });
           }
@@ -657,7 +657,7 @@ export class FlowQueue {
         },
         characterCreated: (characterId, ref, storeProjectId) => {
           const c = store.getCharacter(characterId);
-          store.putBinding({ characterId, profileId, projectId: storeProjectId, flowCharacterRef: ref, flowVoiceRef: null, contentHash: c?.contentHash ?? "", state: "failed", error: "Đang dựng dở", syncedAt: now() });
+          store.putBinding({ characterId, profileId, projectId: storeProjectId, flowCharacterRef: ref, flowVoiceRef: null, contentHash: c?.contentHash ?? "", state: "failed", error: "创建未完成", syncedAt: now() });
         },
         characterBuilt: (characterId, ref, storeProjectId) => {
           const c = store.getCharacter(characterId);
@@ -729,7 +729,7 @@ export class FlowQueue {
       await driver.run();
       const fin = store.getJob(job.id);
       // Only the run that pressed generate saw the balance before and after Flow took the credits; a resumed
-      // run (download only) has no "before" of its own, so it adds no note (live 03/11: false "Flow trừ 0").
+      // run (download only) has no "before" of its own, so it adds no note (live 03/11: false "Flow deducted 0").
       const credit = fin && w.pressed ? doneNote({ estimate: fin.estimate, charged: fin.charged, creditsBefore, creditsAfter: fin.creditsAfter }) : null;
       const note = [lostNote, credit].filter(Boolean).join(" · ") || null;
       set({ status: "done", stage: null, note, finishedAt: now() });
@@ -737,18 +737,18 @@ export class FlowQueue {
       this.host.log("info", "job done", { job: job.id, profile: profileId });
     } catch (raw) {
       const stalled = abort.signal.reason === "stall" && !w.pressed && !w.accepted;
-      const e = stalled ? new FlowError("Flow không phản hồi 2 phút — em dừng lần này và chuyển việc sang hồ sơ khác", "transient", "stall") : toFlowError(raw);
+      const e = stalled ? new FlowError("Flow 2 分钟无响应 — 已中止本次尝试并将任务切换至其他配置文件", "transient", "stall") : toFlowError(raw);
       const cur = store.getJob(job.id);
       if (!cur) return; // removed meanwhile
       if (e instanceof Aborted) {
         if (this.stopped) return; // app quitting: recover() decides on next start
         if (abort.signal.reason === "hold") {
           const back = cur.flow ? {} : { pressedAt: null };
-          set({ status: "queued", stage: null, note: "Hồ sơ đang tạm dừng", profileId: cur.flow || job.pinned ? profileId : null, ...back });
+          set({ status: "queued", stage: null, note: "配置文件已暂停", profileId: cur.flow || job.pinned ? profileId : null, ...back });
           return;
         }
-        const charged = cur.flow ? " Flow đã nhận lệnh nên credit đã trừ và Flow có thể vẫn tạo xong; Thử lại sẽ chỉ tải kết quả." : "";
-        set({ status: "cancelled", stage: null, note: null, error: `Đã huỷ.${charged}`, errorCode: "cancelled", finishedAt: now() });
+        const charged = cur.flow ? " Flow 已接收指令，积分已扣除且 Flow 可能仍会继续生成；重试将仅下载结果。" : "";
+        set({ status: "cancelled", stage: null, note: null, error: `已取消。${charged}`, errorCode: "cancelled", finishedAt: now() });
         return;
       }
       if (e instanceof FlowError && e.code === "light_recover" && cur.flow) {
@@ -809,7 +809,7 @@ export class FlowQueue {
       const own = cur.submittedAt === null && cur.status === "running" ? (cur.price ?? cur.estimate) : 0;
       const others = Math.max(0, cap.spent - own);
       if (others + d.price > cap.cap) {
-        return { ok: false, code: "daily_cap", message: `Khoá API “${cap.name}” đã dùng ${others}/${cap.cap} credit hôm nay — việc này cần ${d.price}` };
+        return { ok: false, code: "daily_cap", message: `API 密钥“${cap.name}”今日已用 ${others}/${cap.cap} 积分 — 此任务需要 ${d.price} 积分` };
       }
     }
     store.updateJob(job.id, { price: d.price, updatedAt: now });

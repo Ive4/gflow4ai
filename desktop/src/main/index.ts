@@ -61,9 +61,9 @@ const MIME: Record<string, string> = {
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
-  // corsEnabled: the renderer draws a video's last frame onto a canvas ("Dùng làm khung đầu"); responses allow only app://bundle.
+  // corsEnabled: the renderer draws a video's last frame onto a canvas ("用作首帧"); responses allow only app://bundle.
   { scheme: "fsmedia", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
-  // "Xoá logo Gemini": the bundled engine's page, served only to its own hidden window (media/logoEngine.ts).
+  // "去除 Gemini 水印": the bundled engine's page, served only to its own hidden window (media/logoEngine.ts).
   LOGO_SCHEME_PRIVILEGES,
 ]);
 
@@ -178,13 +178,18 @@ function createService(): StudioService {
     },
     defaultLibraryDir: path.join(app.getPath("documents"), "Flow Studio"),
     logoEngine: engineAvailable(LOGO_ENGINE_DIR) ? createElectronLogoEngine({ dir: LOGO_ENGINE_DIR, log, mode: logoWindowMode() }) : null,
+    mcpStdioPath: app.isPackaged
+      ? process.platform === "darwin"
+        ? path.join(process.resourcesPath, "mcp-stdio.mjs")
+        : path.join(path.dirname(process.execPath), "mcp-stdio.mjs")
+      : path.join(__dirname, "mcp-stdio.mjs"),
     async pickFiles({ multiple, title }) {
       const r = await dialog.showOpenDialog(win ?? undefined!, {
         title,
         properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
         filters: [
-          { name: "Ảnh và video", extensions: ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov", "webm"] },
-          { name: "Mọi tệp", extensions: ["*"] },
+          { name: "图片与视频", extensions: ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov", "webm"] },
+          { name: "所有文件", extensions: ["*"] },
         ],
       });
       return r.canceled ? [] : r.filePaths;
@@ -206,33 +211,38 @@ function registerIpc(svc: StudioService) {
     },
     async pickChromePath() {
       const r = await dialog.showOpenDialog(win ?? undefined!, {
-        title: "Chọn chrome.exe",
+        title: process.platform === "darwin" ? "选择 Google Chrome" : "选择 chrome.exe",
         properties: ["openFile"],
         filters: process.platform === "win32" ? [{ name: "Google Chrome", extensions: ["exe"] }] : [],
       });
-      return r.canceled ? null : (r.filePaths[0] ?? null);
+      const picked = r.canceled ? null : (r.filePaths[0] ?? null);
+      if (picked && process.platform === "darwin" && /\.app\/?$/i.test(picked)) {
+        const bin = path.join(picked.replace(/\/+$/, ""), "Contents", "MacOS", "Google Chrome");
+        if (fs.existsSync(bin)) return bin;
+      }
+      return picked;
     },
     async openDataDir() {
       await shell.openPath(dataDir);
     },
     async pickImages(multiple) {
       const r = await dialog.showOpenDialog(win ?? undefined!, {
-        title: "Chọn ảnh",
+        title: "选择图片",
         properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
-        filters: [{ name: "Ảnh", extensions: ["jpg", "jpeg", "png", "webp"] }],
+        filters: [{ name: "图片", extensions: ["jpg", "jpeg", "png", "webp"] }],
       });
       return r.canceled ? [] : r.filePaths;
     },
     async pickVideo() {
       const r = await dialog.showOpenDialog(win ?? undefined!, {
-        title: "Chọn video cần sửa",
+        title: "选择要编辑的视频",
         properties: ["openFile"],
         filters: [{ name: "Video (MP4, MOV, AVI, WMV)", extensions: ["mp4", "mov", "avi", "wmv"] }],
       });
       return r.canceled ? null : (r.filePaths[0] ?? null);
     },
     async pickDirectory() {
-      const r = await dialog.showOpenDialog(win ?? undefined!, { title: "Chọn thư mục lưu kết quả", properties: ["openDirectory", "createDirectory"] });
+      const r = await dialog.showOpenDialog(win ?? undefined!, { title: "选择输出保存文件夹", properties: ["openDirectory", "createDirectory"] });
       return r.canceled ? null : (r.filePaths[0] ?? null);
     },
     async openPath(file) {
@@ -244,7 +254,7 @@ function registerIpc(svc: StudioService) {
     },
     async pickSavePath(defaultName) {
       const r = await dialog.showSaveDialog(win ?? undefined!, {
-        title: "Lưu bộ hướng dẫn agent",
+        title: "保存 Agent 指南",
         defaultPath: path.join(app.getPath("documents"), defaultName),
         filters: [{ name: "Markdown", extensions: ["md"] }],
       });
@@ -270,6 +280,8 @@ function hardenSessions() {
 
 function createWindow(opts: { show?: boolean } = {}) {
   const iconPath = path.join(__dirname, "icon.png");
+  const iconImage = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : null;
+  if (process.platform === "darwin" && iconImage && !iconImage.isEmpty()) app.dock?.setIcon(iconImage);
   win = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -278,9 +290,9 @@ function createWindow(opts: { show?: boolean } = {}) {
     show: false,
     title: "Flow Studio",
     backgroundColor: CANVAS,
-    ...(fs.existsSync(iconPath) ? { icon: nativeImage.createFromPath(iconPath) } : {}),
+    ...(iconImage && !iconImage.isEmpty() ? { icon: iconImage } : {}),
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: CANVAS, symbolColor: "#3C4043", height: 40 },
+    ...(process.platform !== "darwin" ? { titleBarOverlay: { color: CANVAS, symbolColor: "#3C4043", height: 40 } } : {}),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -310,7 +322,12 @@ function createWindow(opts: { show?: boolean } = {}) {
 
 async function main() {
   await app.whenReady();
-  Menu.setApplicationMenu(null);
+  // macOS requires an application menu with editMenu so Cmd+C/V/X/A/Q work inside the renderer.
+  if (process.platform === "darwin") {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "windowMenu" }]));
+  } else {
+    Menu.setApplicationMenu(null);
+  }
   serveRenderer();
   hardenSessions();
 
@@ -318,7 +335,7 @@ async function main() {
     service = createService();
   } catch (e) {
     log("error", "startup failed", { error: e instanceof Error ? e.stack : String(e) });
-    dialog.showErrorBox("Flow Studio không mở được dữ liệu", `${e instanceof Error ? e.message : String(e)}\n\nThư mục dữ liệu: ${dataDir}`);
+    dialog.showErrorBox("Flow Studio 无法打开数据", `${e instanceof Error ? e.message : String(e)}\n\n数据目录：${dataDir}`);
     app.exit(1);
     return;
   }

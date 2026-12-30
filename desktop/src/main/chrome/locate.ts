@@ -15,7 +15,13 @@ export function chromeCandidates(env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
     );
     return [...new Set(roots.map((r) => path.win32.join(r, "Google", "Chrome", "Application", "chrome.exe")))];
   }
-  if (platform === "darwin") return ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
+  if (platform === "darwin") {
+    const home = env["HOME"];
+    return [
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      ...(home ? [path.posix.join(home, "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome")] : []),
+    ];
+  }
   return ["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome", "/opt/google/chrome/chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
 }
 
@@ -41,8 +47,16 @@ export function readVersion(exe: string, readdir: (p: string) => string[] = (p) 
   }
 }
 
+/** Resolves a macOS `.app` bundle path to its Chrome binary inside `Contents/MacOS/`. */
+export function resolveDarwinAppBinary(override: string): string {
+  const trimmed = override.replace(/\/+$/, "");
+  return /\.app$/i.test(trimmed) ? path.posix.join(trimmed, "Contents", "MacOS", "Google Chrome") : override;
+}
+
 export function locateChrome(override: string | null, env = process.env, platform = process.platform, exists: (p: string) => boolean = (p) => fs.existsSync(p)): ChromeInstall {
-  const list = override ? [override] : chromeCandidates(env, platform);
+  const list = override
+    ? [platform === "darwin" ? resolveDarwinAppBinary(override) : override]
+    : chromeCandidates(env, platform);
   for (const p of list) {
     if (exists(p)) return { found: true, path: p, version: readVersion(p) };
   }

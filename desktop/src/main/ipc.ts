@@ -33,7 +33,7 @@ const HttpUrl = z
     } catch {
       return false;
     }
-  }, "Chỉ mở được địa chỉ http/https");
+  }, "仅支持打开 http/https 地址");
 
 const Follow = z.object({ mode: z.enum(["proxy", "system", "fixed"]), value: z.string().max(64).nullable() }).strict();
 
@@ -166,7 +166,7 @@ export const SCHEMAS = {
   "library:open": None,
   "library:pick": None,
   // PNG of a video's last frame taken in the renderer (≤ 20 MB, checked again by content in the service).
-  "assets:stageData": z.object({ name: z.string().min(1).max(200), data: z.instanceof(Uint8Array).refine((d) => d.length > 0 && d.length <= 20 * 1024 * 1024, "Ảnh tối đa 20 MB") }).strict(),
+  "assets:stageData": z.object({ name: z.string().min(1).max(200), data: z.instanceof(Uint8Array).refine((d) => d.length > 0 && d.length <= 20 * 1024 * 1024, "图片大小不能超过 20 MB") }).strict(),
   "assets:fromOutput": z.object({ id: Id }).strict(),
   "assets:pickVideo": None,
   "assets:rights": z.object({ token: Token }).strict(),
@@ -200,7 +200,7 @@ export interface IpcExtras {
   pickDirectory(): Promise<string | null>;
   openPath(file: string): Promise<void>;
   showItem(file: string): void;
-  /** "Lưu thành…" dialog for the agent guide; absolute path or null when cancelled. */
+  /** "另存为…" dialog for the agent guide; absolute path or null when cancelled. */
   pickSavePath(defaultName: string): Promise<string | null>;
 }
 
@@ -384,7 +384,7 @@ export async function dispatch(service: StudioService, extras: IpcExtras, channe
 
 export function toErrorResult(e: unknown): IpcResult<never> {
   if (e instanceof StudioError) return { ok: false, error: { message: e.message, code: e.code, fields: e.fields } };
-  return { ok: false, error: { message: "Có lỗi không mong muốn — xem nhật ký trong thư mục dữ liệu", code: "internal" } };
+  return { ok: false, error: { message: "发生意外错误 — 请查看数据目录中的日志", code: "internal" } };
 }
 
 export async function handleInvoke(
@@ -396,11 +396,11 @@ export async function handleInvoke(
   devOrigin: string | null = null,
   onInternalError: (e: unknown, channel: string) => void = () => {},
 ): Promise<IpcResult<unknown>> {
-  if (!isTrustedSender(senderUrl, devOrigin)) return { ok: false, error: { message: "Không được phép", code: "forbidden" } };
-  if (!(INVOKE_CHANNELS as readonly string[]).includes(channel)) return { ok: false, error: { message: "Kênh không tồn tại", code: "invalid_request" } };
+  if (!isTrustedSender(senderUrl, devOrigin)) return { ok: false, error: { message: "不允许访问", code: "forbidden" } };
+  if (!(INVOKE_CHANNELS as readonly string[]).includes(channel)) return { ok: false, error: { message: "通道不存在", code: "invalid_request" } };
   const ch = channel as InvokeChannel;
   const parsed = SCHEMAS[ch].safeParse(payload);
-  if (!parsed.success) return { ok: false, error: { message: parsed.error.issues[0]?.message ?? "Yêu cầu không hợp lệ", code: "invalid_request" } };
+  if (!parsed.success) return { ok: false, error: { message: parsed.error.issues[0]?.message ?? "无效请求", code: "invalid_request" } };
   try {
     const value = await dispatch(service, extras, ch, parsed.data);
     return { ok: true, value: value ?? null };

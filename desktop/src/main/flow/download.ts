@@ -56,9 +56,9 @@ export async function request(url: URL, opts: Pick<DownloadOptions, "proxyPort" 
   }
   return new Promise((resolve, reject) => {
     const req = https.request({ host: url.hostname, path: `${url.pathname}${url.search}`, method: "GET", headers, timeout, ...(createConnection ? { createConnection } : {}) }, resolve);
-    req.once("timeout", () => req.destroy(new DownloadError("Tải kết quả quá chậm (hết thời gian chờ)")));
+    req.once("timeout", () => req.destroy(new DownloadError("结果下载超时")));
     req.once("error", reject);
-    opts.signal?.addEventListener("abort", () => req.destroy(new DownloadError("Đã huỷ")), { once: true });
+    opts.signal?.addEventListener("abort", () => req.destroy(new DownloadError("已取消")), { once: true });
     req.end();
   });
 }
@@ -84,16 +84,16 @@ export async function requestH2(url: URL, opts: Pick<DownloadOptions, "proxyPort
     socket = tls.connect({ socket: t.socket, servername: url.hostname, ALPNProtocols: ["h2"], ...(opts.ca ? { ca: opts.ca } : {}) });
   } else socket = tls.connect({ host: opts.connectHost ?? url.hostname, port: opts.connectPort ?? 443, servername: url.hostname, ALPNProtocols: ["h2"], ...(opts.ca ? { ca: opts.ca } : {}) });
   await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new DownloadError("Tải kết quả quá chậm (hết thời gian chờ)")), timeout);
+    const timer = setTimeout(() => reject(new DownloadError("结果下载超时")), timeout);
     socket.once("secureConnect", () => (clearTimeout(timer), resolve()));
     socket.once("error", (e) => (clearTimeout(timer), reject(e)));
   }).catch((e: unknown) => {
     socket.destroy();
-    throw e instanceof DownloadError ? e : new DownloadError(`Không kết nối được máy chủ kết quả (${e instanceof Error ? e.message : String(e)})`);
+    throw e instanceof DownloadError ? e : new DownloadError(`无法连接结果服务器（${e instanceof Error ? e.message : String(e)}）`);
   });
   if (socket.alpnProtocol !== "h2") {
     socket.destroy();
-    throw new DownloadError("Máy chủ kết quả không nhận HTTP/2");
+    throw new DownloadError("结果服务器不支持 HTTP/2");
   }
   const session = http2.connect(`https://${url.host}`, { createConnection: () => socket });
   session.on("error", () => {});
@@ -130,10 +130,10 @@ export async function requestH2(url: URL, opts: Pick<DownloadOptions, "proxyPort
       clearTimeout(idle);
       opts.signal?.removeEventListener("abort", onAbort);
       const ok = stream.rstCode === undefined || stream.rstCode === http2.constants.NGHTTP2_NO_ERROR;
-      if (!ok) body.destroy(new DownloadError(opts.signal?.aborted ? "Đã huỷ" : "Kết nối bị ngắt giữa chừng"));
+      if (!ok) body.destroy(new DownloadError(opts.signal?.aborted ? "已取消" : "连接中途中断"));
       else body.end();
       done();
-      if (!answered) reject(new DownloadError(opts.signal?.aborted ? "Đã huỷ" : "Máy chủ kết quả không trả lời"));
+      if (!answered) reject(new DownloadError(opts.signal?.aborted ? "已取消" : "结果服务器无响应"));
     });
     stream.on("error", () => {});
     stream.end();
@@ -152,7 +152,7 @@ const fromH1 = (res: IncomingMessage): MediaAnswer => ({ status: res.statusCode 
 export type MediaGet = (url: URL) => Promise<MediaAnswer>;
 
 export async function downloadSigned(rawUrl: string, destBase: string, opts: DownloadOptions & { transports?: { h1: MediaGet; h2: MediaGet } }): Promise<DownloadResult> {
-  if (!isAllowedMediaUrl(rawUrl)) throw new DownloadError("Địa chỉ kết quả không thuộc máy chủ của Google");
+  if (!isAllowedMediaUrl(rawUrl)) throw new DownloadError("结果链接不属于 Google 服务器");
   const get = opts.transports ?? { h1: async (u: URL) => fromH1(await request(u, opts)), h2: (u: URL) => requestH2(u, opts) };
   const fetchOne = async (start: URL, via: "h1" | "h2"): Promise<MediaAnswer> => {
     let url = start;
@@ -161,13 +161,13 @@ export async function downloadSigned(rawUrl: string, destBase: string, opts: Dow
       if (res.status >= 300 && res.status < 400 && res.location) {
         discard(res.body);
         const next = new URL(res.location, url);
-        if (!isAllowedMediaUrl(next.href)) throw new DownloadError("Kết quả chuyển hướng tới máy chủ lạ — em không tải");
+        if (!isAllowedMediaUrl(next.href)) throw new DownloadError("结果重定向至未知服务器 — 已阻止下载");
         url = next;
         continue;
       }
       return res;
     }
-    throw new DownloadError("Chuyển hướng quá nhiều lần");
+    throw new DownloadError("重定向次数过多");
   };
   let res = await fetchOne(new URL(rawUrl), "h1");
   let via: "h1" | "h2" = "h1";
@@ -178,11 +178,11 @@ export async function downloadSigned(rawUrl: string, destBase: string, opts: Dow
   }
   if (res.status !== 200) {
     discard(res.body);
-    throw new DownloadError(res.status === 401 || res.status === 403 ? `Đường dẫn kết quả bị từ chối (${res.status})` : `Máy chủ trả mã ${res.status}`);
+    throw new DownloadError(res.status === 401 || res.status === 403 ? `结果链接被拒绝 (${res.status})` : `服务器返回错误代码 ${res.status}`);
   }
   if (res.length > opts.maxBytes) {
     discard(res.body);
-    throw new DownloadError("Tệp kết quả lớn bất thường — em không tải");
+    throw new DownloadError("结果文件异常偏大 — 已阻止下载");
   }
   return { ...(await saveMedia(res.body, destBase, { maxBytes: opts.maxBytes, declared: res.length })), via };
 }
@@ -203,7 +203,7 @@ export async function saveMedia(src: Readable, destBase: string, opts: { maxByte
       src.on("data", (c: Buffer) => {
         bytes += c.length;
         if (bytes > opts.maxBytes) {
-          src.destroy(new DownloadError("Tệp kết quả lớn bất thường — em dừng tải"));
+          src.destroy(new DownloadError("结果文件异常偏大 — 已停止下载"));
           return;
         }
         if (head.length < 32) head = Buffer.concat([head, c.subarray(0, 32 - head.length)]);
@@ -215,12 +215,12 @@ export async function saveMedia(src: Readable, destBase: string, opts: { maxByte
       });
       src.once("end", () => out.end(() => resolve()));
       src.once("error", reject);
-      src.once("aborted", () => reject(new DownloadError("Kết nối bị ngắt giữa chừng")));
+      src.once("aborted", () => reject(new DownloadError("连接中途中断")));
       out.once("error", reject);
     });
-    if (opts.declared && bytes !== opts.declared) throw new DownloadError(`Tải thiếu (${bytes}/${opts.declared} byte)`);
+    if (opts.declared && bytes !== opts.declared) throw new DownloadError(`下载不完整（${bytes}/${opts.declared} 字节）`);
     const kind = sniffMedia(new Uint8Array(head));
-    if (!kind) throw new DownloadError("Tệp tải về không phải ảnh/video");
+    if (!kind) throw new DownloadError("下载的文件不是图片或视频");
     let file = `${destBase}.${kind.ext}`;
     for (let i = 2; fs.existsSync(file); i++) file = `${destBase} (${i}).${kind.ext}`;
     fs.renameSync(part, file);
@@ -230,6 +230,6 @@ export async function saveMedia(src: Readable, destBase: string, opts: { maxByte
     out.destroy();
     await new Promise<void>((r) => (out.closed ? r() : out.once("close", () => r())));
     fs.rmSync(part, { force: true });
-    throw e instanceof DownloadError ? e : new DownloadError(`Không tải được kết quả (${e instanceof Error ? e.message : String(e)})`);
+    throw e instanceof DownloadError ? e : new DownloadError(`无法下载结果（${e instanceof Error ? e.message : String(e)}）`);
   }
 }

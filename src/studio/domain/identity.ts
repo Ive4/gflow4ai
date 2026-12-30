@@ -1,5 +1,5 @@
 /**
- * "Kiểm danh tính": what websites see from a profile's Chrome (IP, country, clock, language, WebRTC) compared with
+ * "身份检查": what websites see from a profile's Chrome (IP, country, clock, language, WebRTC) compared with
  * what the profile is meant to present (proxy exit, applied time zone / language). Pure rules shared by the
  * desktop main process and the web preview; the probe itself runs in the profile's real Chrome.
  */
@@ -80,9 +80,9 @@ export function maskIp(ip: string): string {
 }
 
 export function countryName(code: string | null | undefined): string {
-  if (!code) return "Không rõ";
+  if (!code) return "未知";
   try {
-    return new Intl.DisplayNames(["vi"], { type: "region" }).of(code.toUpperCase()) ?? code;
+    return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(code.toUpperCase()) ?? code;
   } catch {
     return code;
   }
@@ -99,74 +99,74 @@ export function assessIdentity(profileId: string, expect: IdentityExpectation, p
   const exitOk = !!exit?.ok && !!exit.ip;
 
   // IP
-  const pageIp = probe.ip ? maskIp(probe.ip) : "Không đọc được";
+  const pageIp = probe.ip ? maskIp(probe.ip) : "无法读取";
   if (!proxied) {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, status: "info", note: "Hồ sơ không dùng proxy — đây là IP của máy." });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, status: "info", note: "此配置文件未使用代理 — 这是本机 IP。" });
   } else if (!exitOk) {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, status: "fail", note: `Không kiểm được proxy${exit?.error ? `: ${exit.error}` : ""}.` });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, status: "fail", note: `无法检查代理${exit?.error ? `：${exit.error}` : ""}。` });
   } else if (!probe.ip) {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, expected: maskIp(exit!.ip!), status: "warn", note: "Trang kiểm IP không trả lời trong Chrome — thử lại sau." });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, expected: maskIp(exit!.ip!), status: "warn", note: "IP 检测页在 Chrome 中未响应 — 请稍后重试。" });
   } else if (probe.ip === exit!.ip) {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, expected: maskIp(exit!.ip!), status: "ok", note: "Web thấy đúng IP của proxy." });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, expected: maskIp(exit!.ip!), status: "ok", note: "网站看到的正是代理 IP。" });
   } else if (probe.countryCode && exit!.countryCode && probe.countryCode.toUpperCase() === exit!.countryCode.toUpperCase()) {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, expected: maskIp(exit!.ip!), status: "warn", note: "IP khác lần kiểm proxy nhưng cùng nước — proxy xoay IP theo kết nối." });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, expected: maskIp(exit!.ip!), status: "warn", note: "IP 与代理检查时不同，但属于同一国家/地区 — 代理会按连接轮换 IP。" });
   } else {
-    rows.push({ key: "ip", label: "IP web thấy", value: pageIp, expected: maskIp(exit!.ip!), status: "fail", note: "Web thấy IP khác IP proxy — Chrome có thể không đi qua proxy này." });
+    rows.push({ key: "ip", label: "网站看到的 IP", value: pageIp, expected: maskIp(exit!.ip!), status: "fail", note: "网站看到的 IP 与代理 IP 不同 — Chrome 可能未走此代理。" });
   }
 
   // Country
   const want = applied?.countryCode ?? (exitOk ? exit!.countryCode : undefined);
   if (!proxied) {
-    rows.push({ key: "country", label: "Nước", value: countryName(probe.countryCode), status: "info", note: "Theo IP của máy." });
+    rows.push({ key: "country", label: "国家/地区", value: countryName(probe.countryCode), status: "info", note: "根据本机 IP 判断。" });
   } else if (!probe.countryCode || !want) {
-    rows.push({ key: "country", label: "Nước", value: countryName(probe.countryCode), expected: want ? countryName(want) : undefined, status: "warn", note: "Chưa đủ dữ liệu để so nước." });
+    rows.push({ key: "country", label: "国家/地区", value: countryName(probe.countryCode), expected: want ? countryName(want) : undefined, status: "warn", note: "数据不足，无法比对国家/地区。" });
   } else if (probe.countryCode.toUpperCase() === want.toUpperCase()) {
-    rows.push({ key: "country", label: "Nước", value: countryName(probe.countryCode), expected: countryName(want), status: "ok", note: "Khớp nước lúc mở Chrome." });
+    rows.push({ key: "country", label: "国家/地区", value: countryName(probe.countryCode), expected: countryName(want), status: "ok", note: "与打开 Chrome 时的国家/地区一致。" });
   } else {
-    rows.push({ key: "country", label: "Nước", value: countryName(probe.countryCode), expected: countryName(want), status: "fail", note: "IP đã sang nước khác so với lúc mở Chrome — giờ/ngôn ngữ đang theo nước cũ. Đóng rồi mở lại Chrome." });
+    rows.push({ key: "country", label: "国家/地区", value: countryName(probe.countryCode), expected: countryName(want), status: "fail", note: "IP 所属国家/地区已与打开 Chrome 时不同 — 时间和语言仍沿用旧地区。请关闭后重新打开 Chrome。" });
   }
 
   // Time zone
   const target = probe.expectedTimezone ?? applied?.timezone ?? null;
   if (!applied?.timezone || applied.machineClock) {
-    rows.push({ key: "timezone", label: "Múi giờ", value: zoneLabel(probe.timezone, at), status: "info", note: "Hồ sơ để giờ theo máy." });
+    rows.push({ key: "timezone", label: "时区", value: zoneLabel(probe.timezone, at), status: "info", note: "此配置文件使用本机时间。" });
   } else if (target && probe.timezone === target) {
-    rows.push({ key: "timezone", label: "Múi giờ", value: zoneLabel(probe.timezone, at), expected: zoneLabel(applied.timezone, at), status: "ok", note: "Trang thấy đúng giờ của hồ sơ." });
+    rows.push({ key: "timezone", label: "时区", value: zoneLabel(probe.timezone, at), expected: zoneLabel(applied.timezone, at), status: "ok", note: "网站看到的正是此配置文件的时区。" });
   } else {
-    rows.push({ key: "timezone", label: "Múi giờ", value: zoneLabel(probe.timezone, at), expected: zoneLabel(applied.timezone, at), status: "fail", note: "Trang thấy giờ khác giờ hồ sơ — đóng rồi mở lại Chrome." });
+    rows.push({ key: "timezone", label: "时区", value: zoneLabel(probe.timezone, at), expected: zoneLabel(applied.timezone, at), status: "fail", note: "网站看到的时区与配置文件不一致 — 请关闭后重新打开 Chrome。" });
   }
 
   // Language
   const lang = probe.languages[0] ?? "";
   const wantLang = applied?.languages?.[0] ?? null;
   if (!wantLang) {
-    rows.push({ key: "language", label: "Ngôn ngữ", value: lang ? languageLabel(lang) : "Không rõ", status: "info", note: "Hồ sơ để ngôn ngữ theo Chrome." });
+    rows.push({ key: "language", label: "语言", value: lang ? languageLabel(lang) : "未知", status: "info", note: "此配置文件沿用 Chrome 默认语言。" });
   } else if (lang.toLowerCase() === wantLang.toLowerCase()) {
-    rows.push({ key: "language", label: "Ngôn ngữ", value: languageLabel(lang), expected: languageLabel(wantLang), status: "ok", note: "Trang thấy đúng ngôn ngữ của hồ sơ." });
+    rows.push({ key: "language", label: "语言", value: languageLabel(lang), expected: languageLabel(wantLang), status: "ok", note: "网站看到的正是此配置文件的语言。" });
   } else {
-    rows.push({ key: "language", label: "Ngôn ngữ", value: lang ? languageLabel(lang) : "Không rõ", expected: languageLabel(wantLang), status: "fail", note: "Ngôn ngữ trang khác hồ sơ — đóng rồi mở lại Chrome." });
+    rows.push({ key: "language", label: "语言", value: lang ? languageLabel(lang) : "未知", expected: languageLabel(wantLang), status: "fail", note: "页面语言与配置文件不一致 — 请关闭后重新打开 Chrome。" });
   }
 
   // WebRTC
   if (probe.candidates === null) {
-    rows.push({ key: "webrtc", label: "WebRTC", value: "Không thử được", status: proxied ? "warn" : "info", note: "Trình duyệt không chạy được bài thử WebRTC." });
+    rows.push({ key: "webrtc", label: "WebRTC", value: "无法测试", status: proxied ? "warn" : "info", note: "浏览器无法运行 WebRTC 测试。" });
   } else {
     const leaks = webrtcLeaks(probe.candidates, exitOk ? exit!.ip : probe.ip);
-    if (!proxied) rows.push({ key: "webrtc", label: "WebRTC", value: leaks.length ? `${leaks.length} địa chỉ` : "Không lộ địa chỉ", status: "info", note: "Không dùng proxy — WebRTC thấy mạng của máy." });
-    else if (!leaks.length) rows.push({ key: "webrtc", label: "WebRTC", value: "Không lộ địa chỉ", status: "ok", note: "WebRTC không để lộ IP ngoài proxy." });
-    else rows.push({ key: "webrtc", label: "WebRTC", value: `Lộ ${leaks.length} địa chỉ: ${leaks.slice(0, 3).map(maskIp).join(", ")}`, status: "fail", note: "WebRTC để lộ địa chỉ ngoài proxy — đóng rồi mở lại Chrome để áp chính sách WebRTC." });
+    if (!proxied) rows.push({ key: "webrtc", label: "WebRTC", value: leaks.length ? `${leaks.length} 个地址` : "未暴露地址", status: "info", note: "未使用代理 — WebRTC 可看到本机网络。" });
+    else if (!leaks.length) rows.push({ key: "webrtc", label: "WebRTC", value: "未暴露地址", status: "ok", note: "WebRTC 未暴露代理之外的 IP。" });
+    else rows.push({ key: "webrtc", label: "WebRTC", value: `暴露了 ${leaks.length} 个地址：${leaks.slice(0, 3).map(maskIp).join(", ")}`, status: "fail", note: "WebRTC 暴露了代理之外的地址 — 请关闭后重新打开 Chrome 以应用 WebRTC 策略。" });
   }
 
   const fails = rows.filter((r) => r.status === "fail").length;
   const warns = rows.filter((r) => r.status === "warn").length;
   const overall = fails ? "fail" : warns ? "warn" : "ok";
   const summary = fails
-    ? `${fails} mục không khớp — xem từng dòng bên dưới.`
+    ? `有 ${fails} 项不匹配 — 请查看下方明细。`
     : warns
-      ? `Ổn, nhưng ${warns} mục cần xem lại.`
+      ? `基本正常，但有 ${warns} 项需留意。`
       : proxied
-        ? "Web thấy đúng IP, nước, giờ và ngôn ngữ của hồ sơ."
-        : "Hồ sơ không dùng proxy — web thấy mạng của máy.";
+        ? "网站看到的 IP、国家/地区、时区和语言均与配置文件一致。"
+        : "此配置文件未使用代理 — 网站看到的是本机网络。";
   return { profileId, at, overall, summary, rows };
 }
 

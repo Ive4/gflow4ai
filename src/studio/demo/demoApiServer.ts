@@ -29,7 +29,7 @@ function sampleKey(): string {
   return API_KEY_PREFIX + out;
 }
 
-export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; publish(): void; version: string }) {
+export function createDemoApiServer(opts: { locale?: "en" | "zh" | undefined; publish(): void; version: string }) {
   const t = demoText(opts.locale);
   const DemoError = demoError(opts.locale);
   const now = Date.now();
@@ -39,23 +39,23 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
   let error: string | null = null;
   let seq = 0;
   let keys: ApiKeyView[] = [
-    { id: "demo-key-1", name: t("Agent kịch bản"), prefix: "fsk_7Qx2", scopes: ["read", "generate"], dailyCap: 200, spentToday: 14, createdAt: now - 6 * 86_400_000, lastUsedAt: now - 4 * min, revokedAt: null, remote: false },
-    { id: "demo-key-4", name: t("Claude.ai từ xa"), prefix: "fsk_Rz8w", scopes: ["read", "generate"], dailyCap: 100, spentToday: 7, createdAt: now - 2 * 86_400_000, lastUsedAt: now - 12 * min, revokedAt: null, remote: true },
+    { id: "demo-key-1", name: t("脚本 Agent"), prefix: "fsk_7Qx2", scopes: ["read", "generate"], dailyCap: 200, spentToday: 14, createdAt: now - 6 * 86_400_000, lastUsedAt: now - 4 * min, revokedAt: null, remote: false },
+    { id: "demo-key-4", name: t("Claude.ai 远程"), prefix: "fsk_Rz8w", scopes: ["read", "generate"], dailyCap: 100, spentToday: 7, createdAt: now - 2 * 86_400_000, lastUsedAt: now - 12 * min, revokedAt: null, remote: true },
     { id: "demo-key-2", name: "Claude Desktop", prefix: "fsk_Lm9c", scopes: ["read"], dailyCap: 0, spentToday: 0, createdAt: now - 3 * 86_400_000, lastUsedAt: now - 26 * 3_600_000, revokedAt: null, remote: false },
-    { id: "demo-key-3", name: t("n8n cũ"), prefix: "fsk_k2Ab", scopes: ["read", "generate"], dailyCap: 100, spentToday: 0, createdAt: now - 20 * 86_400_000, lastUsedAt: now - 9 * 86_400_000, revokedAt: now - 8 * 86_400_000, remote: false },
+    { id: "demo-key-3", name: t("旧版 n8n"), prefix: "fsk_k2Ab", scopes: ["read", "generate"], dailyCap: 100, spentToday: 0, createdAt: now - 20 * 86_400_000, lastUsedAt: now - 9 * 86_400_000, revokedAt: now - 8 * 86_400_000, remote: false },
   ];
   const audit: ApiAuditView[] = [
-    { ts: now - 2 * min, keyName: t("Agent kịch bản"), transport: "rest", remote: false, ip: null, method: "GET", route: "/v1/jobs/{id}/wait", status: 200, ms: 31_204 },
-    { ts: now - 3 * min, keyName: t("Agent kịch bản"), transport: "mcp", remote: false, ip: null, method: "POST", route: "/mcp · tools/call flow_generate", status: 200, ms: 42 },
-    { ts: now - 4 * min, keyName: t("Agent kịch bản"), transport: "rest", remote: false, ip: null, method: "POST", route: "/v1/jobs", status: 201, ms: 18 },
-    { ts: now - 5 * min, keyName: t("Agent kịch bản"), transport: "rest", remote: false, ip: null, method: "POST", route: "/v1/references", status: 201, ms: 95 },
+    { ts: now - 2 * min, keyName: t("脚本 Agent"), transport: "rest", remote: false, ip: null, method: "GET", route: "/v1/jobs/{id}/wait", status: 200, ms: 31_204 },
+    { ts: now - 3 * min, keyName: t("脚本 Agent"), transport: "mcp", remote: false, ip: null, method: "POST", route: "/mcp · tools/call flow_generate", status: 200, ms: 42 },
+    { ts: now - 4 * min, keyName: t("脚本 Agent"), transport: "rest", remote: false, ip: null, method: "POST", route: "/v1/jobs", status: 201, ms: 18 },
+    { ts: now - 5 * min, keyName: t("脚本 Agent"), transport: "rest", remote: false, ip: null, method: "POST", route: "/v1/references", status: 201, ms: 95 },
     { ts: now - 9 * min, keyName: null, transport: "rest", remote: false, ip: null, method: "POST", route: "/v1/jobs", status: 401, ms: 1 },
-    { ts: now - 12 * min, keyName: t("Claude.ai từ xa"), transport: "mcp", remote: true, ip: "203.0.•••.•5", method: "POST", route: "/mcp · tools/call flow_get_job", status: 200, ms: 64 },
+    { ts: now - 12 * min, keyName: t("Claude.ai 远程"), transport: "mcp", remote: true, ip: "203.0.•••.•5", method: "POST", route: "/mcp · tools/call flow_get_job", status: 200, ms: 64 },
     { ts: now - 13 * min, keyName: null, transport: "oauth", remote: true, ip: "203.0.•••.•5", method: "POST", route: "/oauth/token", status: 200, ms: 9 },
     { ts: now - 26 * 60 * min, keyName: "Claude Desktop", transport: "mcp", remote: false, ip: null, method: "POST", route: "/mcp · tools/list", status: 200, ms: 6 },
   ];
   let grants: OAuthGrantView[] = [
-    { id: "demo-grant-1", clientName: "Claude", redirectHost: "claude.ai", keyId: "demo-key-4", keyName: t("Claude.ai từ xa"), scopes: ["read", "generate"], createdAt: now - 2 * 86_400_000, lastUsedAt: now - 12 * min, expiresAt: now + 28 * 86_400_000 },
+    { id: "demo-grant-1", clientName: "Claude", redirectHost: "claude.ai", keyId: "demo-key-4", keyName: t("Claude.ai 远程"), scopes: ["read", "generate"], createdAt: now - 2 * 86_400_000, lastUsedAt: now - 12 * min, expiresAt: now + 28 * 86_400_000 },
   ];
   // Remote access sample: the switch walks through the same states as the app, nothing is opened.
   let remoteMode: RemoteMode = "off";
@@ -72,7 +72,7 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
     state: remoteMode !== "off" && !enabled ? "waiting_api" : remoteState,
     progress: null,
     url: remoteMode !== "off" && enabled ? remoteUrl() : null,
-    error: remoteMode !== "off" && !enabled ? t("Bật máy chủ API trước, đường kết nối từ xa sẽ tự chạy") : null,
+    error: remoteMode !== "off" && !enabled ? t("请先启用本机 API 服务器，远程访问连接将自动启动") : null,
     attempt: 0,
     since: remoteSince,
     hostname: remoteHost,
@@ -116,7 +116,7 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
         enabled = false;
         port = input.port;
         opts.publish();
-        throw new DemoError(t(`Cổng ${input.port} đang bận — chọn cổng khác hoặc tắt ứng dụng đang dùng cổng này`), "busy", { port: t("Cổng đang bận") });
+        throw new DemoError(t(`端口 ${input.port} 已被占用 — 请选择其他端口或关闭占用该端口的应用`), "busy", { port: t("端口已被占用") });
       }
       enabled = input.enabled;
       port = input.port;
@@ -148,8 +148,8 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
         tokenHint = null;
       }
       if (input.mode === "named") {
-        if (!host) throw new DemoError(t("Nhập tên miền công khai (vd flow.example.com)"), "invalid", { hostname: t("Nhập tên miền công khai (vd flow.example.com)") });
-        if (!hasToken) throw new DemoError(t("Dán token đường hầm từ Cloudflare"), "invalid", { token: t("Dán token đường hầm từ Cloudflare") });
+        if (!host) throw new DemoError(t("请输入公网域名（例如 flow.example.com）"), "invalid", { hostname: t("请输入公网域名（例如 flow.example.com）") });
+        if (!hasToken) throw new DemoError(t("请粘贴来自 Cloudflare 的隧道 Token"), "invalid", { token: t("请粘贴来自 Cloudflare 的隧道 Token") });
       }
       remoteMode = input.mode;
       remoteHost = host;
@@ -164,7 +164,7 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
       return view();
     },
     async setKeyRemote(id: string, remote: boolean): Promise<void> {
-      if (!keys.some((k) => k.id === id)) throw new DemoError(t("Không tìm thấy khoá"), "not_found");
+      if (!keys.some((k) => k.id === id)) throw new DemoError(t("未找到密钥"), "not_found");
       keys = keys.map((k) => (k.id === id ? { ...k, remote } : k));
       opts.publish();
     },
@@ -175,8 +175,8 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
     async createKey(draft: ApiKeyDraft): Promise<NewApiKey> {
       const active = keys.filter((k) => k.revokedAt === null);
       const v = validateKeyDraft(draft, active.map((k) => k.name));
-      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("Thông tin khoá chưa hợp lệ"), "invalid", v.errors as Record<string, string>);
-      if (active.length >= API_KEYS_MAX) throw new DemoError(t(`Tối đa ${API_KEYS_MAX} khoá đang dùng — thu hồi bớt khoá cũ`), "invalid");
+      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("密钥信息无效"), "invalid", v.errors as Record<string, string>);
+      if (active.length >= API_KEYS_MAX) throw new DemoError(t(`最多同时启用 ${API_KEYS_MAX} 个密钥 — 请先吊销旧密钥`), "invalid");
       const key = sampleKey();
       const rec: ApiKeyView = { id: `demo-key-new-${++seq}`, name: v.value.name, prefix: keyVisiblePrefix(key), scopes: v.value.scopes, dailyCap: v.value.dailyCap, spentToday: 0, createdAt: Date.now(), lastUsedAt: null, revokedAt: null, remote: v.value.remote === true };
       keys = [rec, ...keys];
@@ -185,7 +185,7 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
     },
     async revokeKey(id: string): Promise<void> {
       const k = keys.find((x) => x.id === id);
-      if (!k) throw new DemoError(t("Không tìm thấy khoá"), "not_found");
+      if (!k) throw new DemoError(t("未找到密钥"), "not_found");
       keys = keys.map((x) => (x.id === id && x.revokedAt === null ? { ...x, revokedAt: Date.now() } : x));
       grants = grants.filter((g) => g.keyId !== id);
       opts.publish();
@@ -194,7 +194,7 @@ export function createDemoApiServer(opts: { locale?: "en" | "vi" | undefined; pu
       return audit.map((a) => ({ ...a }));
     },
     async guide(): Promise<string> {
-      return agentGuideMarkdown({ port, version: opts.version, remoteUrl: remoteState === "online" ? remoteUrl() : null });
+      return agentGuideMarkdown({ port, version: opts.version, remoteUrl: remoteState === "online" ? remoteUrl() : null }, opts.locale);
     },
   };
 }

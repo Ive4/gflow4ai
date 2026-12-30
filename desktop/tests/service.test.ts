@@ -156,7 +156,7 @@ afterEach(async () => {
   FakePlain.created = [];
 });
 
-const TOKYO: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.9", country: "Nhật Bản", countryCode: "JP", timezone: "Asia/Tokyo", latencyMs: 50 };
+const TOKYO: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.9", country: "日本", countryCode: "JP", timezone: "Asia/Tokyo", latencyMs: 50 };
 
 function setup(opts: { now?: () => number; check?: ProxyCheck; windowPlacement?: boolean; placement?: { x: number; y: number; width: number; height: number }; cookies?: () => { name: string; domain: string }[] | null; plainStartError?: Error; pickFiles?: (o: { multiple: boolean; title: string }) => Promise<string[]>; fetchVoice?: (voiceId: string, dir: string, opts: { proxyPort: number | null }) => Promise<{ file: string; bytes: number }> } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "fs-svc-"));
@@ -201,7 +201,7 @@ function setup(opts: { now?: () => number; check?: ProxyCheck; windowPlacement?:
   return { svc, store, dataDir, forwarders, check, prefs };
 }
 
-const withProxy = { name: "Mây Sớm", avatar: 1, note: "", proxy: { mode: "set" as const, raw: `http://u:${SECRET}@proxy.example:8000` } };
+const withProxy = { name: "晨云", avatar: 1, note: "", proxy: { mode: "set" as const, raw: `http://u:${SECRET}@proxy.example:8000` } };
 const settle = () => new Promise((r) => setTimeout(r, 60));
 
 describe("StudioService", () => {
@@ -214,13 +214,13 @@ describe("StudioService", () => {
 
   it("rejects duplicate names (case-insensitive) and invalid proxies with field errors", async () => {
     const { svc } = setup();
-    await svc.createProfile(withProxy);
-    await expect(svc.createProfile({ ...withProxy, name: "mây sớm" })).rejects.toMatchObject({ code: "invalid", fields: { name: expect.any(String) } });
+    await svc.createProfile({ ...withProxy, name: "Alpha" });
+    await expect(svc.createProfile({ ...withProxy, name: "alpha" })).rejects.toMatchObject({ code: "invalid", fields: { name: expect.any(String) } });
     await expect(svc.createProfile({ ...withProxy, name: "B", proxy: { mode: "set", raw: "ftp://x:1" } })).rejects.toMatchObject({ fields: { proxy: expect.any(String) } });
   });
 
   it("fails closed: a failing proxy pre-flight never launches Chrome (AC-PRF-04)", async () => {
-    const { svc, forwarders } = setup({ check: { ok: false, checkedAt: 1, error: "Proxy từ chối kết nối" } });
+    const { svc, forwarders } = setup({ check: { ok: false, checkedAt: 1, error: "代理拒绝连接" } });
     const p = await svc.createProfile(withProxy);
     await expect(svc.startChrome(p.id)).rejects.toMatchObject({ code: "proxy" });
     expect(FakeSession.created).toHaveLength(0);
@@ -258,12 +258,12 @@ describe("StudioService", () => {
   });
 
   it("fails closed when the proxy's time zone cannot be determined", async () => {
-    const { svc, forwarders } = setup({ check: { ok: true, checkedAt: 1, ip: "203.0.113.5", countryCode: "US", country: "Hoa Kỳ" } });
+    const { svc, forwarders } = setup({ check: { ok: true, checkedAt: 1, ip: "203.0.113.5", countryCode: "US", country: "美国" } });
     const p = await svc.createProfile(withProxy);
     await expect(svc.startChrome(p.id)).rejects.toMatchObject({ code: "network", fields: { timezone: expect.any(String) } });
     expect(FakeSession.created).toHaveLength(0);
     expect(forwarders[0]?.closed).toBe(true);
-    expect(svc.snapshot().profiles[0]?.chrome).toMatchObject({ state: "error", error: expect.stringContaining("giờ") });
+    expect(svc.snapshot().profiles[0]?.chrome).toMatchObject({ state: "error", error: expect.stringContaining("时区") });
   });
 
   it("a fixed zone opens even without a zone from the IP service; invalid fixed values are refused on save", async () => {
@@ -293,7 +293,7 @@ describe("StudioService", () => {
     expect(FakeSession.created[0]!.moves).toBe(0);
   });
 
-  describe("Kiểm danh tính (what websites see from the profile's Chrome)", () => {
+  describe("身份检查 (what websites see from the profile's Chrome)", () => {
     it("re-checks the proxy, probes in a background tab on the IP page and reports every row as matching", async () => {
       const { svc, check } = setup();
       const p = await svc.createProfile(withProxy);
@@ -347,7 +347,7 @@ describe("StudioService", () => {
   });
 
   describe("Chrome parked in the app (user request 03/11: watch in the app, take it out only to operate)", () => {
-    it("opens a controlled Chrome off every screen and brings it back centred on Lấy Chrome ra", async () => {
+    it("opens a controlled Chrome off every screen and brings it back centred on 切出窗口", async () => {
       const { svc } = setup();
       const p = await svc.createProfile({ ...withProxy, proxy: { mode: "none" } });
       await svc.startChrome(p.id);
@@ -426,7 +426,7 @@ describe("StudioService", () => {
     FakeSession.created[1]!.exit({ code: 3, signal: null });
     const c = svc.snapshot().profiles[0]!.chrome;
     expect(c.state).toBe("error");
-    expect(c.error).toContain("bất ngờ");
+    expect(c.error).toContain("意外退出");
     expect(forwarders).toHaveLength(0);
   });
 
@@ -483,10 +483,10 @@ describe("StudioService", () => {
     const p = await svc.createProfile(withProxy);
     await svc.startChrome(p.id);
     expect(svc.snapshot().profiles[0]?.proxy?.lastCheck?.ok).toBe(true);
-    check.mockResolvedValue({ ok: false, checkedAt: 2, error: "Proxy ngắt kết nối giữa chừng" });
+    check.mockResolvedValue({ ok: false, checkedAt: 2, error: "代理中途断开连接" });
     forwarders[0]!.failed = 3;
     await settle();
-    expect(svc.snapshot().profiles[0]?.proxy?.lastCheck).toMatchObject({ ok: false, error: "Proxy ngắt kết nối giữa chừng" });
+    expect(svc.snapshot().profiles[0]?.proxy?.lastCheck).toMatchObject({ ok: false, error: "代理中途断开连接" });
     check.mockResolvedValue({ ...TOKYO, checkedAt: 3 });
     await settle();
     expect(svc.snapshot().profiles[0]?.proxy?.lastCheck?.ok).toBe(true);
@@ -556,12 +556,12 @@ describe("StudioService", () => {
       const t = await madeVideo("omni-1.1-flash");
       const v = await t.svc.upscaleOutput(t.jobId, 0);
       expect(v).toMatchObject({ pinned: true, estimate: 0, spec: { mode: "video_upscale", upscaleTo: "720p", model: "omni-1.1-flash" } });
-      await expect(t.svc.upscaleOutput(t.jobId, 1)).rejects.toThrow("Không thấy video này trong thư viện");
+      await expect(t.svc.upscaleOutput(t.jobId, 1)).rejects.toThrow("素材库中找不到此视频");
     });
 
     it("AC-EXT-02/03: extending a Veo video is a 12-credit Omni 1.2 job on the same profile, linked to the source video", async () => {
       const t = await madeVideo("veo-3.1-lite");
-      const v = await t.svc.followUpOutput(t.jobId, 0, { kind: "extend", prompt: "Chiếc thuyền trôi xa dần" });
+      const v = await t.svc.followUpOutput(t.jobId, 0, { kind: "extend", prompt: "小船缓缓漂远" });
       expect(v).toMatchObject({ profileId: t.profileId, pool: [t.profileId], pinned: true, estimate: 12, status: "queued", parentOutputId: "22222222-2222-4333-8444-555555555555" });
       expect(v.spec).toMatchObject({ mode: "video_extend", model: "omni-1.2-flash", durationSec: 4, resolution: "720p", source: { jobId: t.jobId, index: 0, itemId: ITEM, projectId: PID } });
       await expect(t.svc.followUpOutput(t.jobId, 0, { kind: "extend", prompt: "   " })).rejects.toMatchObject({ code: "invalid" });
@@ -569,8 +569,8 @@ describe("StudioService", () => {
 
     it("AC-EXT-01/AC-EDT-01: Omni 1.1 videos cannot be extended but can be edited (Omni 1.2 Flash, priced on the source length)", async () => {
       const t = await madeVideo("omni-1.1-flash");
-      await expect(t.svc.followUpOutput(t.jobId, 0, { kind: "extend", prompt: "Kéo dài" })).rejects.toThrow("Flow chỉ kéo dài được video Veo đã tạo xong");
-      const v = await t.svc.followUpOutput(t.jobId, 0, { kind: "edit", prompt: "Cho trời đổ mưa nhẹ" });
+      await expect(t.svc.followUpOutput(t.jobId, 0, { kind: "extend", prompt: "延长" })).rejects.toThrow("Flow 仅支持延长已生成的 Veo 或 Omni 1.2 视频");
+      const v = await t.svc.followUpOutput(t.jobId, 0, { kind: "edit", prompt: "天空飘起小雨" });
       expect(v).toMatchObject({ pinned: true, parentOutputId: "22222222-2222-4333-8444-555555555555", spec: { mode: "video_edit", model: "omni-1.2-flash" } });
       expect(v.estimate).toBe((v.spec.durationSec ?? 0) * (v.spec.resolution === "720p" ? 3 : 1));
       expect(t.svc.snapshot().jobs.filter((j) => j.spec.mode === "video_edit")).toHaveLength(1);
@@ -590,7 +590,7 @@ describe("StudioService", () => {
       await expect(t.svc.setOutputFavorite(OUT, true)).rejects.toMatchObject({ code: "not_found" });
     });
 
-    it("AC-PRJ-06: \"Mở trong Flow\" opens the item in its profile's Chrome, never while a job drives it", async () => {
+    it("AC-PRJ-06: \"在 Flow 中打开\" opens the item in its profile's Chrome, never while a job drives it", async () => {
       const t = await madeVideo("veo-3.1-lite");
       const OUT = "22222222-2222-4333-8444-555555555555";
       const url = `https://flow.google.com/project/${PID}/edit/${ITEM}`;
@@ -622,13 +622,13 @@ describe("StudioService", () => {
       const view = t.svc.snapshot().jobs.find((j) => j.id === t.jobId)!.outputs[0]!;
       expect(view).toMatchObject({ inFlow: true, variant: "original" });
       expect(view.followUps).toEqual({ extend: true, edit: true, upscale: "1080p" });
-      await expect(t.svc.redownloadOutput(OUT)).rejects.toThrow("Tệp vẫn còn trên máy");
+      await expect(t.svc.redownloadOutput(OUT)).rejects.toThrow("文件仍在本机");
       fs.rmSync(file);
       const v = await t.svc.redownloadOutput(OUT);
       expect(v).toMatchObject({ id: t.jobId, status: "queued", profileId: t.profileId, estimate: 10 });
       const rec = t.store.getJob(t.jobId)!;
       expect(rec.flow).toEqual({ projectId: PID, outputs: [{ mediaId: MEDIA, itemId: ITEM }] });
-      expect(rec.note).toContain("không tốn credit");
+      expect(rec.note).toContain("不消耗积分");
       // The old row comes back under the same id when the file is saved again, so follow-ups keep their link.
       expect(t.store.reviveOutput({ jobId: t.jobId, index: 0, mediaId: MEDIA, file, bytes: 20, sha256: "y", mime: "video/mp4", createdAt: 9 })).toBe(true);
       expect(t.store.getOutput(OUT)).toMatchObject({ deletedAt: null, bytes: 20 });
@@ -641,15 +641,15 @@ describe("StudioService", () => {
 
     it("AC-CHR-01: a character needs a staged portrait and a unique name; editing the look marks it changed", async () => {
       const t = setup();
-      const portrait = await t.svc.stageImageData("ba-tu.png", PNG);
-      expect(portrait).toMatchObject({ name: "ba-tu.png", bytes: PNG.length, url: `fsmedia://asset/${portrait.token}` });
-      await expect(t.svc.saveCharacter({ name: "Bà Tư", personality: "", portrait: null, body: null, voice })).rejects.toMatchObject({ code: "invalid" });
-      await expect(t.svc.saveCharacter({ name: "Bà Tư", personality: "", portrait: "f".repeat(32), body: null, voice })).rejects.toMatchObject({ code: "invalid", fields: { portrait: "Chọn lại ảnh chân dung" } });
-      const c = await t.svc.saveCharacter({ name: "Bà Tư", personality: "Hiền, hay cười", portrait: portrait.token, body: null, voice });
-      expect(c).toMatchObject({ name: "Bà Tư", portrait: { token: portrait.token }, bindings: {} });
+      const portrait = await t.svc.stageImageData("lin.png", PNG);
+      expect(portrait).toMatchObject({ name: "lin.png", bytes: PNG.length, url: `fsmedia://asset/${portrait.token}` });
+      await expect(t.svc.saveCharacter({ name: "林奶奶", personality: "", portrait: null, body: null, voice })).rejects.toMatchObject({ code: "invalid" });
+      await expect(t.svc.saveCharacter({ name: "林奶奶", personality: "", portrait: "f".repeat(32), body: null, voice })).rejects.toMatchObject({ code: "invalid", fields: { portrait: "请重新选择肖像图片" } });
+      const c = await t.svc.saveCharacter({ name: "林奶奶", personality: "和蔼，爱笑", portrait: portrait.token, body: null, voice });
+      expect(c).toMatchObject({ name: "林奶奶", portrait: { token: portrait.token }, bindings: {} });
       expect(t.svc.snapshot().characters.map((x) => x.id)).toEqual([c.id]);
-      await expect(t.svc.saveCharacter({ name: "bà tư", personality: "", portrait: portrait.token, body: null, voice })).rejects.toMatchObject({ code: "invalid" });
-      const edited = await t.svc.saveCharacter({ name: "Bà Tư", personality: "Nghiêm", portrait: portrait.token, body: null, voice }, c.id);
+      await expect(t.svc.saveCharacter({ name: "林奶奶", personality: "", portrait: portrait.token, body: null, voice })).rejects.toMatchObject({ code: "invalid" });
+      const edited = await t.svc.saveCharacter({ name: "林奶奶", personality: "严肃", portrait: portrait.token, body: null, voice }, c.id);
       expect(edited.id).toBe(c.id);
       expect(edited.contentHash).not.toBe(c.contentHash);
       await t.svc.deleteCharacter(c.id);
@@ -661,8 +661,8 @@ describe("StudioService", () => {
       await t.svc.setQueuePaused(true);
       const a = await t.svc.createProfile({ ...withProxy, name: "A", proxy: { mode: "none" } });
       const b = await t.svc.createProfile({ ...withProxy, name: "B", proxy: { mode: "none" } });
-      const portrait = await t.svc.stageImageData("chu-ba.png", PNG);
-      const c = await t.svc.saveCharacter({ name: "Chú Ba", personality: "", portrait: portrait.token, body: null, voice }, undefined);
+      const portrait = await t.svc.stageImageData("chen.png", PNG);
+      const c = await t.svc.saveCharacter({ name: "老陈", personality: "", portrait: portrait.token, body: null, voice }, undefined);
       const jobs = await t.svc.syncCharacters([c.id], [a.id, b.id]);
       expect(jobs.map((j) => [j.profileId, j.pinned, j.estimate, j.spec.mode, j.origin]).sort()).toEqual(
         [
@@ -679,14 +679,14 @@ describe("StudioService", () => {
       const t = setup();
       await t.svc.setQueuePaused(true);
       const p = await t.svc.createProfile({ ...withProxy, proxy: { mode: "none" } });
-      const [j] = await t.svc.addJobs({ base: { mode: "image", model: "nano-banana-2.1", aspect: "16:9", count: 1 }, prompts: ["Phở"], profileIds: [p.id], distribute: "spread", origin: "studio" });
+      const [j] = await t.svc.addJobs({ base: { mode: "image", model: "nano-banana-2.1", aspect: "16:9", count: 1 }, prompts: ["牛肉面"], profileIds: [p.id], distribute: "spread", origin: "studio" });
       expect(j!.origin).toBe("studio");
       const portrait = await t.svc.stageImageData("x.png", PNG);
-      const c = await t.svc.saveCharacter({ name: "Bé Na", personality: "", portrait: portrait.token, body: null, voice });
+      const c = await t.svc.saveCharacter({ name: "小美", personality: "", portrait: portrait.token, body: null, voice });
       await t.svc.deleteCharacter(c.id);
       await expect(
-        t.svc.addJobs({ base: { mode: "video_ingredients", model: "omni-1.1-flash", aspect: "16:9", count: 1, characters: [c.id] }, prompts: ["@Bé Na cười"], profileIds: [p.id], distribute: "spread" }),
-      ).rejects.toMatchObject({ code: "invalid", fields: { characters: "Nhân vật không còn" } });
+        t.svc.addJobs({ base: { mode: "video_ingredients", model: "omni-1.1-flash", aspect: "16:9", count: 1, characters: [c.id] }, prompts: ["@小美 微笑"], profileIds: [p.id], distribute: "spread" }),
+      ).rejects.toMatchObject({ code: "invalid", fields: { characters: "角色已不存在" } });
       const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
       const box = (ty: string, body: number[]) => [...u32(8 + body.length), ...[...ty].map((c) => c.charCodeAt(0)), ...body];
       const clip = (ms: number) => new Uint8Array([...box("ftyp", [105, 115, 111, 109, 0, 0, 2, 0]), ...box("moov", box("mvhd", [0, 0, 0, 0, ...u32(0), ...u32(0), ...u32(1000), ...u32(ms), ...new Array(80).fill(0)]))]);
@@ -694,12 +694,12 @@ describe("StudioService", () => {
       fs.writeFileSync(mp4, clip(12_000));
       const v = await t.svc.stageVideo(mp4);
       expect(v).toMatchObject({ name: "clip.mp4", rightsConfirmed: false, durationMs: 12_000 });
-      const edit = { base: { mode: "video_edit" as const, model: "omni-1.1-flash" as const, aspect: "16:9" as const, count: 1 as const, editVideo: v.token }, prompts: ["Đổi nền"], profileIds: [p.id], distribute: "spread" as const };
-      await expect(t.svc.addJobs(edit)).rejects.toMatchObject({ fields: { editVideo: "Chưa xác nhận quyền" } });
+      const edit = { base: { mode: "video_edit" as const, model: "omni-1.1-flash" as const, aspect: "16:9" as const, count: 1 as const, editVideo: v.token }, prompts: ["更换背景"], profileIds: [p.id], distribute: "spread" as const };
+      await expect(t.svc.addJobs(edit)).rejects.toMatchObject({ fields: { editVideo: "尚未确认使用权" } });
       await t.svc.confirmAssetRights(v.token);
       expect((await t.svc.stageVideo(mp4)).rightsConfirmed).toBe(true);
       // A 75-second clip is refused by the service too, not only by the screen (AC-EDT-02).
-      const long = path.join(t.dataDir, "dai.mp4");
+      const long = path.join(t.dataDir, "long.mp4");
       fs.writeFileSync(long, clip(75_000));
       const lv = await t.svc.stageVideo(long);
       expect(lv.durationMs).toBe(75_000);
@@ -726,7 +726,7 @@ describe("StudioService", () => {
       expect(pc.args.some((a) => a.startsWith("--remote-debugging"))).toBe(false);
       expect(pc.args).toContain("--proxy-server=http://127.0.0.1:50001");
       expect(pc.args).toContain("--lang=ja");
-      expect(pc.args).toContain("--window-name=Mây Sớm");
+      expect(pc.args).toContain("--window-name=晨云");
       expect(pc.args.at(-1)).toBe(GOOGLE_SIGNIN_URL);
       const view = svc.snapshot().profiles[0]!;
       expect(view.chrome).toMatchObject({ state: "running", mode: "plain", tabs: [] });
@@ -736,7 +736,7 @@ describe("StudioService", () => {
     });
 
     it("still fails closed: a failing proxy never opens the plain Chrome", async () => {
-      const { svc } = setup({ check: { ok: false, checkedAt: 1, error: "Proxy từ chối kết nối" } });
+      const { svc } = setup({ check: { ok: false, checkedAt: 1, error: "代理拒绝连接" } });
       const p = await svc.createProfile(withProxy);
       await expect(svc.startChrome(p.id, { mode: "plain" })).rejects.toMatchObject({ code: "proxy" });
       expect(FakePlain.created).toHaveLength(0);
@@ -803,7 +803,7 @@ describe("StudioService", () => {
     });
 
     it("reports a Chrome already open for the profile as busy", async () => {
-      const { svc, forwarders } = setup({ plainStartError: new PlainChromeError("Hồ sơ này đang có một Chrome khác chạy", "handoff") });
+      const { svc, forwarders } = setup({ plainStartError: new PlainChromeError("此配置文件已有另一个 Chrome 正在运行", "handoff") });
       const p = await svc.createProfile(withProxy);
       await expect(svc.startChrome(p.id, { mode: "plain" })).rejects.toMatchObject({ code: "busy" });
       expect(svc.snapshot().profiles[0]?.chrome.state).toBe("error");
@@ -836,10 +836,10 @@ describe("StudioService", () => {
       const p = await svc.createProfile(withProxy);
       await svc.startChrome(p.id);
       await svc.sendInput(p.id, click);
-      await svc.sendInput(p.id, { kind: "text", tabId: "T1", text: "Xin chào" });
-      expect(FakeSession.created[0]!.inputs).toEqual([click, { kind: "text", tabId: "T1", text: "Xin chào" }]);
-      await expect(svc.sendInput(p.id, { ...click, x: 4 })).rejects.toThrow("Thao tác không hợp lệ");
-      await expect(svc.sendInput(p.id, { kind: "key", tabId: "T1", key: "F12", modifiers: 0 })).rejects.toThrow("Thao tác không hợp lệ");
+      await svc.sendInput(p.id, { kind: "text", tabId: "T1", text: "你好" });
+      expect(FakeSession.created[0]!.inputs).toEqual([click, { kind: "text", tabId: "T1", text: "你好" }]);
+      await expect(svc.sendInput(p.id, { ...click, x: 4 })).rejects.toThrow("无效操作");
+      await expect(svc.sendInput(p.id, { kind: "key", tabId: "T1", key: "F12", modifiers: 0 })).rejects.toThrow("无效操作");
       expect(FakeSession.created[0]!.inputs).toHaveLength(2);
     });
 
@@ -848,14 +848,14 @@ describe("StudioService", () => {
       const p = await svc.createProfile(withProxy);
       await svc.startChrome(p.id);
       busyQueue(svc, p.id);
-      await expect(svc.sendInput(p.id, click)).rejects.toThrow("Hồ sơ đang chạy việc tạo");
+      await expect(svc.sendInput(p.id, click)).rejects.toThrow("此配置文件正在执行生成任务");
       expect(FakeSession.created[0]!.inputs).toHaveLength(0);
     });
 
     it("refuses input when Chrome is closed", async () => {
       const { svc } = setup();
       const p = await svc.createProfile(withProxy);
-      await expect(svc.sendInput(p.id, click)).rejects.toThrow("đang tắt");
+      await expect(svc.sendInput(p.id, click)).rejects.toThrow("未运行");
     });
 
     it("answers an upload button clicked from the picture with the app's own file picker", async () => {
@@ -868,7 +868,7 @@ describe("StudioService", () => {
       const req: FileChooserRequest = { tabId: "T1", backendNodeId: 77, multiple: true };
       s.emit("file-chooser", req);
       await settle();
-      expect(picks).toEqual([{ multiple: true, title: "Chọn tệp để tải lên (Mây Sớm)" }]);
+      expect(picks).toEqual([{ multiple: true, title: "选择要上传的文件（晨云）" }]);
       expect(s.filled).toEqual([{ req, files: ["C:\\img\\a.png"] }]);
       answer = []; // cancelled: the page's input stays as it was
       s.emit("file-chooser", req);
@@ -931,16 +931,16 @@ describe("StudioService", () => {
       let calls = 0;
       const flaky = vi.fn(async (voiceId: string, dir: string, o: { proxyPort: number | null }) => {
         calls++;
-        if (calls === 1) throw new Error("Proxy từ chối kết nối");
+        if (calls === 1) throw new Error("代理拒绝连接");
         return fake()(voiceId, dir, o);
       });
       const t = setup({ fetchVoice: flaky });
       await t.svc.createProfile(withProxy);
-      await t.svc.createProfile({ ...withProxy, name: "Không proxy", proxy: { mode: "none" } });
+      await t.svc.createProfile({ ...withProxy, name: "无代理", proxy: { mode: "none" } });
       expect(await t.svc.previewVoice("Puck")).toMatchObject({ cached: false });
       expect(flaky.mock.calls.map((c) => c[2].proxyPort)).toEqual([50001, null]);
 
-      const down = setup({ fetchVoice: vi.fn(async () => Promise.reject(new Error("Máy chủ mẫu giọng trả mã 404"))) });
+      const down = setup({ fetchVoice: vi.fn(async () => Promise.reject(new Error("音色样本服务器返回错误代码 404"))) });
       await down.svc.createProfile({ ...withProxy, proxy: { mode: "none" } });
       await expect(down.svc.previewVoice("Puck")).rejects.toMatchObject({ code: "network", message: expect.stringContaining("404") });
       expect(down.svc.mediaFile("voice", "Puck")).toBeNull();
@@ -948,7 +948,7 @@ describe("StudioService", () => {
   });
 });
 
-describe("Chrome nhẹ máy (docs/build-2.4 AC-RES-02/03)", () => {
+describe("Chrome 自动休眠 (docs/build-2.4 AC-RES-02/03)", () => {
   it("AC-RES-03: a Chrome opened by hand and left unused is closed after 10 minutes, not before", async () => {
     let t = 1_800_000_000_000;
     const { svc } = setup({ now: () => t });
@@ -985,7 +985,7 @@ describe("Chrome nhẹ máy (docs/build-2.4 AC-RES-02/03)", () => {
   });
 });
 
-describe("chờ nhẹ: Chrome rest, kept route, takeover (docs/build-2.1 AC-DHT-05/06/12/13)", () => {
+describe("轻量等待: Chrome rest, kept route, takeover (docs/build-2.1 AC-DHT-05/06/12/13)", () => {
   it("a waiting job keeps the proxy forwarder after its Chrome closes; the last lease closes it", async () => {
     const { svc, forwarders } = setup();
     const p = await svc.createProfile(withProxy);

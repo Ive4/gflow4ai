@@ -11,7 +11,9 @@ import {
   keyIdOfOwner,
   keyVisiblePrefix,
   localPathProblem,
+  mcpClaudeCodeStdioCommand,
   mcpClientConfig,
+  mcpStdioConfig,
   ownerOfKey,
   RateLimiter,
   routeTemplate,
@@ -106,37 +108,66 @@ describe("helpers", () => {
 
   it("log route templates, never ids", () => {
     expect(routeTemplate("/v1/jobs/0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d/wait")).toBe("/v1/jobs/{id}/wait");
+    expect(routeTemplate("/v1/jobs/0b7c1d2e-3f40-4a5b-8c6d-7e8f9a0b1c2d/retry")).toBe("/v1/jobs/{id}/retry");
+    expect(routeTemplate("/v1/profiles")).toBe("/v1/profiles");
+    expect(routeTemplate("/v1/outputs")).toBe("/v1/outputs");
+    expect(routeTemplate("/v1/outputs/abc")).toBe("/v1/outputs/{id}");
     expect(routeTemplate("/v1/outputs/abc/extend/")).toBe("/v1/outputs/{id}/extend");
-    expect(routeTemplate("/etc/passwd")).toBe("(khác)");
+    expect(routeTemplate("/v1/outputs/abc/reference")).toBe("/v1/outputs/{id}/reference");
+    expect(routeTemplate("/v1/outputs/abc/redownload")).toBe("/v1/outputs/{id}/redownload");
+    expect(routeTemplate("/v1/outputs/abc/clean-logo")).toBe("/v1/outputs/{id}/clean-logo");
+    expect(routeTemplate("/v1/characters/sync")).toBe("/v1/characters/sync");
+    expect(routeTemplate("/v1/characters/sync/")).toBe("/v1/characters/sync");
+    expect(routeTemplate("/v1/characters/c-123")).toBe("/v1/characters/{id}");
+    expect(routeTemplate("/v1/characters/sync2")).toBe("/v1/characters/{id}");
+    expect(routeTemplate("/etc/passwd")).toBe("(其他)");
   });
 
-  it("check ports and build the MCP client config", () => {
+  it("check ports and build the MCP client configs (HTTP and stdio)", () => {
     expect(checkPort(47831)).toBeNull();
     expect(checkPort(80)).not.toBeNull();
     expect(checkPort(70000)).not.toBeNull();
     expect(checkPort(4.5)).not.toBeNull();
     const cfg = JSON.parse(mcpClientConfig(47831));
     expect(cfg.mcpServers["flow-studio"]).toEqual({ type: "http", url: "http://127.0.0.1:47831/mcp", headers: { Authorization: "Bearer fsk_…" } });
+
+    const stdioDefault = JSON.parse(mcpStdioConfig({ port: 47831 }));
+    expect(stdioDefault.mcpServers["flow-studio"]).toEqual({
+      command: "node",
+      args: ["<path-to>/mcp-stdio.mjs"],
+      env: { GFLOW_API_URL: "http://127.0.0.1:47831", GFLOW_API_KEY: "fsk_…" },
+    });
+
+    const stdioCustom = JSON.parse(mcpStdioConfig({ port: 49000, scriptPath: "C:\\Program Files\\GFlow4AI\\mcp-stdio.mjs", key: "fsk_secret123" }));
+    expect(stdioCustom.mcpServers["flow-studio"]).toEqual({
+      command: "node",
+      args: ["C:\\Program Files\\GFlow4AI\\mcp-stdio.mjs"],
+      env: { GFLOW_API_URL: "http://127.0.0.1:49000", GFLOW_API_KEY: "fsk_secret123" },
+    });
+    expect(stdioCustom.mcpServers["flow-studio"].args.join(" ")).not.toContain("fsk_secret123");
+
+    const cli = mcpClaudeCodeStdioCommand({ port: 47831, scriptPath: "C:\\Program Files\\GFlow4AI\\mcp-stdio.mjs", key: "fsk_abc" });
+    expect(cli).toBe('claude mcp add flow-studio -e GFLOW_API_URL=http://127.0.0.1:47831 -e GFLOW_API_KEY=fsk_abc -- node "C:\\Program Files\\GFlow4AI\\mcp-stdio.mjs"');
   });
 });
 
 describe("localPathProblem (TECH-02: MCP file_path never reaches the network)", () => {
   it("Windows: only drive-absolute paths; UNC, device namespaces, ADS and NUL are refused before any file access", () => {
-    expect(localPathProblem("C:\\Users\\an\\anh.png", "win32")).toBeNull();
+    expect(localPathProblem("C:\\Users\\an\\image.png", "win32")).toBeNull();
     expect(localPathProblem("d:/media/clip.mp4", "win32")).toBeNull();
     for (const bad of ["\\\\attacker\\share\\a.png", "//attacker/share/a.png", "\\\\?\\UNC\\host\\s\\a.png", "\\\\?\\C:\\a.png", "\\\\.\\pipe\\x", "/\\host\\a.png"]) {
-      expect(localPathProblem(bad, "win32")).toMatch(/mạng hay thiết bị/);
+      expect(localPathProblem(bad, "win32")).toMatch(/网络路径或设备路径/);
     }
-    expect(localPathProblem("anh.png", "win32")).toMatch(/tuyệt đối/);
-    expect(localPathProblem("C:anh.png", "win32")).toMatch(/tuyệt đối/);
-    expect(localPathProblem("\\Users\\a.png", "win32")).toMatch(/tuyệt đối/);
-    expect(localPathProblem("C:\\a.png:secret", "win32")).toMatch(/luồng dữ liệu phụ/);
-    expect(localPathProblem("C:\\a.png::$DATA", "win32")).toMatch(/luồng dữ liệu phụ/);
-    expect(localPathProblem("C:\\a\0.png", "win32")).toBe("Đường dẫn không hợp lệ");
+    expect(localPathProblem("image.png", "win32")).toMatch(/绝对路径/);
+    expect(localPathProblem("C:image.png", "win32")).toMatch(/绝对路径/);
+    expect(localPathProblem("\\Users\\a.png", "win32")).toMatch(/绝对路径/);
+    expect(localPathProblem("C:\\a.png:secret", "win32")).toMatch(/备用数据流/);
+    expect(localPathProblem("C:\\a.png::$DATA", "win32")).toMatch(/备用数据流/);
+    expect(localPathProblem("C:\\a\0.png", "win32")).toBe("路径无效");
   });
   it("POSIX: absolute only, no //host", () => {
     expect(localPathProblem("/home/an/a.png", "linux")).toBeNull();
-    expect(localPathProblem("a.png", "linux")).toMatch(/tuyệt đối/);
-    expect(localPathProblem("//host/a.png", "linux")).toMatch(/tuyệt đối/);
+    expect(localPathProblem("a.png", "linux")).toMatch(/绝对路径/);
+    expect(localPathProblem("//host/a.png", "linux")).toMatch(/绝对路径/);
   });
 });

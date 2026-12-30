@@ -25,7 +25,7 @@ function useLiveSender(api: StudioApi, profileId: string) {
   const fail = useCallback((e: unknown) => {
     if (Date.now() - lastError.current < 4000) return;
     lastError.current = Date.now();
-    toast({ tone: "bad", title: t("Chrome chưa nhận thao tác", "Chrome didn't take that input"), body: t(errorMessage(e)) }, 5000);
+    toast({ tone: "bad", title: t("Chrome 未接收该操作", "Chrome didn't take that input"), body: t(errorMessage(e)) }, 5000);
   }, [t]);
   return useCallback(
     (input: LiveInput) => {
@@ -50,8 +50,8 @@ function useLiveSender(api: StudioApi, profileId: string) {
 
 /**
  * The viewer's live picture of a controlled Chrome that the person can use directly: click, drag, scroll and type
- * into it while the real window stays parked inside the app (like Muse; "Lấy Chrome ra" is only for native menus
- * and dialogs). Keyboard input goes through a hidden text box so Vietnamese input methods and paste work.
+ * into it while the real window stays parked inside the app (like Muse; "弹出 Chrome" is only for native menus
+ * and dialogs). Keyboard input goes through a hidden text box so IME input methods and paste work.
  * Watch-only while a generation job drives the profile.
  */
 export function ControlFrame({ profile, rounded = "rounded-[18px]" }: { profile: Profile; rounded?: string }) {
@@ -148,7 +148,7 @@ export function ControlFrame({ profile, rounded = "rounded-[18px]" }: { profile:
       <div
         ref={box}
         role="application"
-        aria-label={can ? t(`Màn hình ${profile.name} — bấm để điều khiển`, `${profile.name} screen — click to control`) : t(`Màn hình ${profile.name}`, `${profile.name} screen`)}
+        aria-label={can ? t(`${profile.name} 画面 — 点击即可控制`, `${profile.name} screen — click to control`) : t(`${profile.name} 画面`, `${profile.name} screen`)}
         className={cx("relative w-full select-none overflow-hidden bg-ink/90 ring-1 ring-line transition-shadow", rounded, typing && "ring-2 ring-brand", can ? "cursor-default" : "cursor-not-allowed")}
         style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
         onMouseDown={onMouseDown}
@@ -161,17 +161,17 @@ export function ControlFrame({ profile, rounded = "rounded-[18px]" }: { profile:
         <img src={frame.src} alt="" className="pointer-events-none absolute inset-0 size-full object-fill" draggable={false} />
         <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-ink/55 px-2 text-[11px] font-medium text-on-ink backdrop-blur-md">
           <span className="size-1.5 animate-pulse-dot rounded-full bg-live" aria-hidden />
-          {t("Trực tiếp", "Live")}{age > 3 ? ` · ${age}s` : ""}
+          {t("实时", "Live")}{age > 3 ? ` · ${age}s` : ""}
         </span>
         {api.sendInput && (
           <span className={cx("pointer-events-none absolute right-2.5 top-2.5 inline-flex h-6 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium backdrop-blur-md", jobRunning ? "bg-surface/90 text-warn-ink" : typing ? "bg-brand text-on-ink" : "bg-ink/55 text-on-ink")}>
             {jobRunning ? <Lock className="size-3" aria-hidden /> : <MousePointerClick className="size-3" aria-hidden />}
-            {jobRunning ? t("Đang chạy việc — chỉ xem", "Running a job — view only") : typing ? t("Đang gõ vào Chrome", "Typing into Chrome") : t("Bấm để điều khiển", "Click to control")}
+            {jobRunning ? t("任务运行中 — 仅查看", "Running a job — view only") : typing ? t("正在向 Chrome 输入", "Typing into Chrome") : t("点击控制", "Click to control")}
           </span>
         )}
         <textarea
           ref={keys}
-          aria-label={t(`Gõ vào Chrome của ${profile.name}`, `Type into ${profile.name}'s Chrome`)}
+          aria-label={t(`向 ${profile.name} 的 Chrome 输入`, `Type into ${profile.name}'s Chrome`)}
           className="pointer-events-none absolute left-0 top-0 size-px resize-none opacity-0"
           tabIndex={can ? 0 : -1}
           autoComplete="off"

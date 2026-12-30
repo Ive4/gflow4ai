@@ -6,29 +6,33 @@
  */
 import type { ApiScope } from "../../../../src/studio/api";
 
-export type ConsentLocale = "vi" | "en";
+export type ConsentLocale = "zh" | "en";
 
-export const consentLocale = (acceptLanguage: string | undefined): ConsentLocale => (/^\s*vi\b/i.test(acceptLanguage ?? "") ? "vi" : "en");
+export const consentLocale = (acceptLanguage: string | undefined): ConsentLocale => (/^\s*zh\b/i.test(acceptLanguage ?? "") ? "zh" : "en");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const T = {
-  vi: {
-    tag: "GFlow4AI · Kết nối agent",
-    title: (app: string) => `${app} muốn dùng GFlow4AI của bạn`,
-    lead: "Ứng dụng này sẽ gửi việc tạo ảnh/video tới app GFlow4AI trên máy Windows của bạn, dùng tài khoản Google Flow và credit của bạn.",
-    back: "Sau khi cho phép, trình duyệt quay về",
-    perms: "Quyền xin",
-    keyLabel: "Dán khoá API có bật “Dùng từ xa”",
-    keyHint: "Tạo trong app: Cài đặt › API & agent › Tạo khoá, bật Dùng từ xa. Ứng dụng nhận đúng quyền và trần credit của khoá này; thu hồi khoá là ngắt luôn.",
-    allow: "Cho phép",
-    deny: "Từ chối",
-    warn: "Chỉ cho phép khi chính bạn vừa bấm kết nối trong ứng dụng này. Không dán khoá nếu ai đó gửi link này cho bạn.",
-    expires: "Trang này hết hạn sau 10 phút.",
-    scope: { read: "Xem trạng thái, model, việc và tải kết quả của chính kết nối", generate: "Tạo ảnh/video, sửa/nối/nâng chất lượng (tốn credit), huỷ việc", characters: "Tạo và sửa nhân vật dùng chung trong app" } as Record<ApiScope, string>,
-    errorTitle: "Không kết nối được",
-    doneTitle: "Đã từ chối",
-    doneBody: "Bạn có thể đóng trang này.",
+  zh: {
+    tag: "GFlow4AI · 连接 Agent",
+    title: (app: string) => `${app} 想要使用你的 GFlow4AI`,
+    lead: "此应用会将图片/视频生成任务发送到你 Windows 电脑上的 GFlow4AI 应用，并使用你的 Google Flow 账号与积分。",
+    back: "允许后，浏览器将返回",
+    perms: "请求的权限",
+    keyLabel: "粘贴已开启“远程使用”的 API 密钥",
+    keyHint: "在应用中创建：设置 › API 与 Agent › 创建密钥，并开启远程使用。该应用仅获得此密钥对应的权限和每日积分上限；吊销密钥即可立即断开连接。",
+    allow: "允许",
+    deny: "拒绝",
+    warn: "仅在你本人刚于该应用中点击连接时才允许。切勿因他人发来此链接而粘贴密钥。",
+    expires: "此页面将在 10 分钟后过期。",
+    scope: {
+      read: "查看状态、配置文件摘要、模型、任务，以及浏览和下载此连接产生的输出",
+      generate: "上传参考素材，创建/重试/取消任务，管理并处理此连接的输出（生成与后续操作会消耗积分）",
+      characters: "创建、修改、删除并同步应用内共享的角色",
+    } as Record<ApiScope, string>,
+    errorTitle: "无法连接",
+    doneTitle: "已拒绝",
+    doneBody: "你可以关闭此页面了。",
   },
   en: {
     tag: "GFlow4AI · Agent connection",
@@ -42,7 +46,11 @@ const T = {
     deny: "Deny",
     warn: "Only allow this if you just pressed connect in this app yourself. Never paste a key because someone sent you this link.",
     expires: "This page expires in 10 minutes.",
-    scope: { read: "View status, models, jobs and download this connection's results", generate: "Create images/videos, edit/extend/upscale (uses credits), cancel jobs", characters: "Create and edit shared characters in the app" } as Record<ApiScope, string>,
+    scope: {
+      read: "View status, profile readiness, models, jobs, and browse/download this connection's outputs",
+      generate: "Upload references, create/retry/cancel jobs, and manage this connection's outputs (generation and follow-ups use credits)",
+      characters: "Create, edit, delete, and sync shared characters in the app",
+    } as Record<ApiScope, string>,
     errorTitle: "Cannot connect",
     doneTitle: "Denied",
     doneBody: "You can close this page.",
@@ -52,7 +60,7 @@ const T = {
 const CSS = `
 :root{color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:28px 16px;font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;color:oklch(0.2 0.012 165);
+body{margin:0;min-height:100vh;padding:28px 16px;font:15px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;color:oklch(0.2 0.012 165);
 background:radial-gradient(1200px 600px at 10% -10%,oklch(0.95 0.04 163),transparent 60%),oklch(0.985 0.004 160);display:flex;justify-content:center;align-items:flex-start}
 .card{width:100%;max-width:460px;background:oklch(1 0 0 / .92);border:1px solid oklch(0.2 0.012 165 / .1);border-radius:22px;padding:26px 24px;box-shadow:0 18px 44px oklch(0.2 0.03 165 / .1)}
 .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:oklch(0.40 0.10 163);font-weight:600}
@@ -73,7 +81,7 @@ input[type=password]:focus{outline:3px solid oklch(0.48 0.12 163 / .25);border-c
 .err{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:oklch(0.578 0.206 29 / .1);color:oklch(0.459 0.181 28.3);font-size:14px}
 .warn{margin:16px 0 0;padding:10px 12px;border-radius:12px;background:oklch(0.8 0.12 85 / .16);color:oklch(0.42 0.08 70);font-size:13px}
 .actions{display:flex;gap:10px;margin-top:20px}
-button{flex:1;height:46px;border-radius:999px;border:0;font:600 15px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+button{flex:1;height:46px;border-radius:999px;border:0;font:600 15px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;cursor:pointer}
 .allow{background:oklch(0.48 0.12 163);color:oklch(1 0 0)}
 .allow:hover{background:oklch(0.44 0.12 163)}
 .deny{background:oklch(0.2 0.012 165 / .06);color:oklch(0.2 0.012 165)}
@@ -81,7 +89,7 @@ button{flex:1;height:46px;border-radius:999px;border:0;font:600 15px "Segoe UI",
 `;
 
 function shell(locale: ConsentLocale, title: string, body: string): string {
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><style>${CSS}</style></head><body><main class="card">${body}</main></body></html>`;
+  return `<!doctype html><html lang="${locale === "zh" ? "zh-CN" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><style>${CSS}</style></head><body><main class="card">${body}</main></body></html>`;
 }
 
 export interface ConsentPage {

@@ -1,7 +1,7 @@
 /**
  * Proxy check through the profile's own forwarder (AC-PRF-03): CONNECT via 127.0.0.1:<port>,
  * TLS to an IP-info service, read exit IP / country / timezone, measure tunnel latency.
- * Messages are Vietnamese and never contain credentials.
+ * Messages are Simplified Chinese and never contain credentials.
  */
 import http from "node:http";
 import https from "node:https";
@@ -49,30 +49,30 @@ export class TunnelError extends Error {
   }
 }
 
-/** Maps forwarder (proxy-chain) statuses to plain Vietnamese. */
+/** Maps forwarder (proxy-chain) statuses to plain Simplified Chinese. */
 export function describeTunnelStatus(status: number | null): string {
   switch (status) {
     case 407:
     case 597:
-      return "Proxy từ chối user/pass (407) — kiểm lại tài khoản proxy";
+      return "代理拒绝用户名/密码 (407) — 请检查代理账号";
     case 594:
-      return "Proxy từ chối kết nối — kiểm lại địa chỉ và cổng";
+      return "代理拒绝连接 — 请检查地址和端口";
     case 593:
-      return "Không tìm thấy máy chủ proxy (lỗi DNS)";
+      return "找不到代理服务器（DNS 错误）";
     case 504:
     case 596:
-      return "Proxy không phản hồi kịp";
+      return "代理响应超时";
     case 595:
-      return "Proxy ngắt kết nối giữa chừng";
+      return "代理中途断开连接";
     case 590:
     case 592:
-      return "Proxy trả lỗi khi mở kết nối";
+      return "代理建立连接时返回错误";
     case 599:
-      return "Proxy gặp lỗi khi chuyển tiếp";
+      return "代理转发时出错";
     case null:
-      return "Không nối được tới proxy";
+      return "无法连接到代理";
     default:
-      return `Proxy trả mã lỗi ${status}`;
+      return `代理返回错误代码 ${status}`;
   }
 }
 
@@ -92,9 +92,9 @@ export function openTunnel(port: number, host: string, timeoutMs: number): Promi
     });
     req.once("timeout", () => {
       req.destroy();
-      reject(new TunnelError(`Hết thời gian chờ (${Math.round(timeoutMs / 1000)} giây) — proxy chậm hoặc không hoạt động`, 504));
+      reject(new TunnelError(`连接超时（${Math.round(timeoutMs / 1000)} 秒）— 代理较慢或不可用`, 504));
     });
-    req.once("error", (e) => reject(new TunnelError(`Không nối được tới proxy (${(e as NodeJS.ErrnoException).code ?? e.message})`, null)));
+    req.once("error", (e) => reject(new TunnelError(`无法连接到代理（${(e as NodeJS.ErrnoException).code ?? e.message}）`, null)));
     req.end();
   });
 }
@@ -147,7 +147,7 @@ function getJson(socket: Socket, ep: IpEndpoint, timeoutMs: number, ca?: string)
 export function countryName(code: string | undefined): string | undefined {
   if (!code) return undefined;
   try {
-    return new Intl.DisplayNames(["vi"], { type: "region" }).of(code.toUpperCase()) ?? code;
+    return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(code.toUpperCase()) ?? code;
   } catch {
     return code;
   }
@@ -157,7 +157,7 @@ export async function checkThroughForwarder(port: number, opts: { timeoutMs?: nu
   const timeoutMs = opts.timeoutMs ?? 15_000;
   const now = opts.now ?? Date.now;
   const endpoints = opts.endpoints ?? IP_ENDPOINTS;
-  let lastError = "Không đọc được IP qua proxy";
+  let lastError = "无法通过代理获取 IP";
   for (const ep of endpoints) {
     let tunnel: { socket: Socket; ms: number };
     try {
@@ -181,7 +181,7 @@ export async function checkThroughForwarder(port: number, opts: { timeoutMs?: nu
       };
     } catch (e) {
       tunnel.socket.destroy();
-      lastError = `Proxy mở được nhưng không đọc được IP (${ep.host}: ${e instanceof Error ? e.message : String(e)})`;
+      lastError = `已连接代理但无法获取 IP（${ep.host}：${e instanceof Error ? e.message : String(e)}）`;
     }
   }
   return { ok: false, checkedAt: now(), error: lastError };

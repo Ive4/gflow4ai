@@ -40,13 +40,13 @@ ShowLanguageDialog=auto
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "notice-en.txt"
-Name: "vi"; MessagesFile: "Vietnamese.isl"; InfoBeforeFile: "notice-vi.txt"
+Name: "zh"; MessagesFile: "ChineseSimplified.isl"; InfoBeforeFile: "notice-zh.txt"
 
 [CustomMessages]
 en.LaunchApp=Open GFlow4AI
-vi.LaunchApp=Mở GFlow4AI
+zh.LaunchApp=打开 GFlow4AI
 en.DesktopIcon=Create a desktop shortcut
-vi.DesktopIcon=Tạo lối tắt ngoài màn hình
+zh.DesktopIcon=创建桌面快捷方式
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"

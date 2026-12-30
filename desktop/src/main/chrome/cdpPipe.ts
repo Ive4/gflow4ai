@@ -45,9 +45,9 @@ export class CdpPipe extends EventEmitter {
   ) {
     super();
     input.on("data", (chunk: Buffer) => this.onData(chunk));
-    input.on("close", () => this.dispose(new CdpError("Chrome đã đóng kết nối điều khiển")));
-    input.on("error", (e: Error) => this.dispose(new CdpError(`Lỗi kết nối Chrome: ${e.message}`)));
-    out.on("error", (e: Error) => this.dispose(new CdpError(`Lỗi kết nối Chrome: ${e.message}`)));
+    input.on("close", () => this.dispose(new CdpError("Chrome 已关闭控制连接")));
+    input.on("error", (e: Error) => this.dispose(new CdpError(`Chrome 连接出错：${e.message}`)));
+    out.on("error", (e: Error) => this.dispose(new CdpError(`Chrome 连接出错：${e.message}`)));
   }
 
   get closed(): boolean {
@@ -61,16 +61,16 @@ export class CdpPipe extends EventEmitter {
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new CdpError(`Chrome không trả lời ${method} kịp`));
+        reject(new CdpError(`Chrome 未及时响应 ${method}`));
       }, timeoutMs ?? this.defaultTimeoutMs);
       this.pending.set(id, { method, resolve: resolve as (v: unknown) => void, reject, timer });
       this.out.write(`${msg}\0`, (err) => {
-        if (err) this.fail(id, new CdpError(`Không gửi được lệnh tới Chrome: ${err.message}`));
+        if (err) this.fail(id, new CdpError(`无法向 Chrome 发送指令：${err.message}`));
       });
     });
   }
 
-  dispose(reason: Error = new CdpError("Đã đóng kết nối Chrome")): void {
+  dispose(reason: Error = new CdpError("Chrome 连接已关闭")): void {
     if (this.closedWith) return;
     this.closedWith = reason;
     for (const [id, p] of this.pending) {
@@ -106,7 +106,7 @@ export class CdpPipe extends EventEmitter {
       const rest = chunk.subarray(start);
       this.buffered += rest.length;
       if (this.buffered > MAX_MESSAGE_BYTES) {
-        this.dispose(new CdpError("Tin nhắn từ Chrome quá lớn"));
+        this.dispose(new CdpError("Chrome 返回的消息过大"));
         return;
       }
       this.chunks.push(Buffer.from(rest));
@@ -125,7 +125,7 @@ export class CdpPipe extends EventEmitter {
       if (!p) return;
       clearTimeout(p.timer);
       this.pending.delete(m.id);
-      if (m.error) p.reject(new CdpError(m.error.message ?? `${p.method} thất bại`, m.error.code));
+      if (m.error) p.reject(new CdpError(m.error.message ?? `${p.method} 失败`, m.error.code));
       else p.resolve(m.result ?? {});
       return;
     }

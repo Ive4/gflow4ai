@@ -1,6 +1,6 @@
 /**
- * "Chờ nhẹ" for one accepted job (docs/build-2.1/spec.md). After Flow took the job, its own page keeps asking for
- * the status (`jwpduf`); the watch captures that read (URL, body, Chrome's wire headers — memory only), proves it
+ * "轻量等待" for one accepted job (docs/build-2.1/spec.md). After Flow took the job, its own page keeps asking for
+ * the status (`jwpduf`); the watch captures that read (URL, body, Chrome's own wire headers — memory only), proves it
  * answers through the browser, then leaves Flow's heavy page:
  *
  *   light   the work tab goes to a tiny same-origin page and the read runs there (Chrome's own session/network)
@@ -45,7 +45,7 @@ export interface LightDeps {
   lease(): NetworkLease | null;
   /** Closes the profile's Chrome for the wait; false when not allowed now (window out, someone watching…). */
   closeChrome(): Promise<boolean>;
-  /** The person still wants this way of waiting (switching to "Giữ Flow mở" hands the job back to Flow's page). */
+  /** The person still wants this way of waiting (switching to "保持 Flow 打开" hands the job back to Flow's page). */
   enabled?: () => boolean;
   /** When Flow accepted the job (the deadline counts from here, also across recoveries). */
   acceptedAt(): number;
@@ -237,7 +237,7 @@ export class LightWatch {
     let retries = 0;
     let wait = pollDelayMs(n++, this.random);
     for (;;) {
-      this.d.note(`${TRACKING_LABEL[this.mode]} · kiểm lại lúc ${new Date(this.now() + wait).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`);
+      this.d.note(`${TRACKING_LABEL[this.mode]} · 将于 ${new Date(this.now() + wait).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} 再次检查`);
       await this.sleep(wait, a.signal);
       if (this.takenOver) throw recover("user");
       if (this.d.enabled && !this.d.enabled()) throw recover("off");
@@ -257,7 +257,7 @@ export class LightWatch {
           wait = pollDelayMs(n++, this.random);
           break;
         case "failed":
-          throw new FlowError("Flow báo tạo không thành công (có thể nội dung bị chặn)", "generation", "status_failed");
+          throw new FlowError("Flow 报告生成失败（内容可能被拦截）", "generation", "status_failed");
         case "rate":
           wait = retryAfterMs(ans.retryAfter, this.now());
           this.d.log("info", "light wait: flow asks to slow down", { waitMs: wait });

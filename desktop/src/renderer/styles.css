@@ -11,4 +11,5 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
+  font-family: "Manrope", "Google Sans Flex", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }

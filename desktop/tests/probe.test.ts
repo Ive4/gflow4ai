@@ -21,13 +21,13 @@ const mp4 = (sec: number, mdat = 0) => {
   return new Uint8Array(mdat ? [...ftyp, ...data, ...moov] : [...ftyp, ...moov]);
 };
 
-describe("video length for “Sửa video” (AC-EDT-02)", () => {
-  it("reads MP4/MOV mvhd: 45 giây and 75 giây", () => {
+describe("video length for “编辑视频” (AC-EDT-02)", () => {
+  it("reads MP4/MOV mvhd: 45 秒 and 75 秒", () => {
     expect(mp4Duration(mp4(45))).toBe(45_000);
     expect(mp4Duration(mp4(75))).toBe(75_000);
   });
 
-  it("reads AVI avih: 1.875 frames at 25 fps = 75 giây", () => {
+  it("reads AVI avih: 1,875 frames at 25 fps = 75 秒", () => {
     const avih = [...le32(40_000), ...le32(0), ...le32(0), ...le32(0), ...le32(1875), ...new Array(36).fill(0)];
     const hdrl = [...tag("hdrl"), ...tag("avih"), ...le32(56), ...avih];
     const buf = new Uint8Array([...tag("RIFF"), ...le32(4 + 8 + hdrl.length), ...tag("AVI "), ...tag("LIST"), ...le32(hdrl.length), ...hdrl]);

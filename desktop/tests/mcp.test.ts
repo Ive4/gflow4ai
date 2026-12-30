@@ -9,8 +9,8 @@ import { dispatch, type IpcExtras } from "../src/main/ipc";
 import { apiHarness, MP4, PNG, type Harness } from "./apiHarness";
 
 const hs: Harness[] = [];
-async function setup() {
-  const h = await apiHarness();
+async function setup(opts: { logoEngine?: import("../src/main/media/logo").LogoEngine | null } = {}) {
+  const h = await apiHarness(opts);
   hs.push(h);
   await h.profile();
   return h;
@@ -19,11 +19,11 @@ afterEach(async () => {
   for (const h of hs.splice(0)) await h.close();
 });
 
-const OMNI = { mode: "video_text", model: "omni-1.1-flash", prompt: "Đèn lồng bay", aspect: "9:16", count: 1, resolution: "360p", durationSec: 6 };
+const OMNI = { mode: "video_text", model: "omni-1.1-flash", prompt: "孔明灯缓缓升空", aspect: "9:16", count: 1, resolution: "360p", durationSec: 6 };
 const callTool = (h: Harness, key: string, name: string, args: unknown) => h.mcp(key, "tools/call", { name, arguments: args });
 
 describe("MCP", () => {
-  it("initialize + tools/list: exactly the 14 tools, with JSON schemas and the credit rule in the description (AC-MCP-01)", async () => {
+  it("initialize + tools/list: exactly the 26 tools, with JSON schemas and the credit rule in the description (AC-MCP-01)", async () => {
     const h = await setup();
     const { key } = h.key(["read", "generate"]);
     const init = await h.mcp(key, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "vitest", version: "1" } });
@@ -34,12 +34,12 @@ describe("MCP", () => {
     expect((await h.mcp(key, "notifications/initialized", undefined, null)).status).toBe(202);
     const list = (await h.mcp(key, "tools/list")).json.result.tools as { name: string; description: string; inputSchema: { type: string; properties?: Record<string, unknown>; required?: string[] } }[];
     expect(list.map((t) => t.name)).toEqual(MCP_TOOLS.map(([n]) => n));
-    expect(list).toHaveLength(14);
+    expect(list).toHaveLength(26);
     for (const t of list) expect(t.inputSchema.type, t.name).toBe("object");
     const gen = list.find((t) => t.name === "flow_generate")!;
-    expect(gen.description).toContain("TỐN CREDIT");
+    expect(gen.description).toContain("消耗真实积分");
     expect(gen.inputSchema.required).toEqual(expect.arrayContaining(["mode", "model", "prompt", "request_id"]));
-    expect(list.find((t) => t.name === "flow_extend_video")!.description).toContain("12 credit");
+    expect(list.find((t) => t.name === "flow_extend_video")!.description).toContain("12 积分");
   });
 
   it("flow_generate with the same request_id twice → one job; a bad spec → tool error with the REST code (AC-MCP-02)", async () => {
@@ -119,7 +119,7 @@ describe("MCP", () => {
     await callTool(h, key, "flow_generate", { ...OMNI, request_id: "r" }); // read-only key → tool error, HTTP 200
     await callTool(h, key, "flow_status", {});
     const routes = h.svc.api.audit().map((a) => a.route);
-    expect(routes).toEqual(expect.arrayContaining(["/mcp · (khác)", "/mcp · tools/call (khác)", "/mcp · tools/call flow_generate · lỗi", "/mcp · tools/call flow_status"]));
+    expect(routes).toEqual(expect.arrayContaining(["/mcp · (其他)", "/mcp · tools/call (其他)", "/mcp · tools/call flow_generate · 错误", "/mcp · tools/call flow_status"]));
     expect(JSON.stringify(routes)).not.toMatch(/script|img|secret/);
     const batch = Array.from({ length: MCP_BATCH_MAX + 1 }, (_, i) => ({ jsonrpc: "2.0", id: i + 1, method: "ping" }));
     const big = await h.call("POST", "/mcp", { key, body: batch });
@@ -138,6 +138,7 @@ describe("MCP", () => {
     const text = (await h.mcp(key, "resources/read", { uri: "flowstudio://guide" })).json.result.contents[0].text as string;
     expect(text).toBe(h.svc.api.guide());
     expect(text).toContain("Idempotency-Key");
+    expect(text).toContain("mcp-stdio.mjs");
     for (const [n] of MCP_TOOLS) expect(text).toContain(n);
     expect(text).not.toContain(key);
     expect(text).not.toMatch(/fsk_[0-9A-Za-z]{32}/);
@@ -148,14 +149,15 @@ describe("MCP", () => {
     expect((await h.mcp(key, "resources/read", { uri: "file:///etc/passwd" })).json.error.code).toBe(-32002);
   });
 
-  it("uploads a reference by file path or base64 and builds a character from it", async () => {
+  it("uploads a reference by file path or base64 and builds/updates/syncs/deletes a character from it", async () => {
     const h = await setup();
     const { key } = h.key();
+    const reader = h.key(["read"]);
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "fs-mcp-src-"));
-    const file = path.join(outside, "chan-dung.png");
+    const file = path.join(outside, "portrait.png");
     fs.writeFileSync(file, PNG);
     // The app's own folders (other keys' files, profiles, library) are off limits, also through a link.
-    const mine = path.join(h.dataDir, "assets", "khac.png");
+    const mine = path.join(h.dataDir, "assets", "other.png");
     fs.mkdirSync(path.dirname(mine), { recursive: true });
     fs.writeFileSync(mine, PNG);
     const denied = (await callTool(h, key, "flow_upload_reference", { file_path: mine })).json.result;
@@ -164,18 +166,91 @@ describe("MCP", () => {
     const link = path.join(outside, "link.png");
     fs.symlinkSync(mine, link);
     expect((await callTool(h, key, "flow_upload_reference", { file_path: link })).json.result.structuredContent.code).toBe("forbidden_path");
-    expect((await callTool(h, key, "flow_upload_reference", { file_path: "chan-dung.png" })).json.result.structuredContent.code).toBe("invalid");
+    expect((await callTool(h, key, "flow_upload_reference", { file_path: "portrait.png" })).json.result.structuredContent.code).toBe("invalid");
     const byPath = (await callTool(h, key, "flow_upload_reference", { file_path: file })).json.result.structuredContent;
-    expect(byPath).toMatchObject({ kind: "image", name: "chan-dung.png" });
+    expect(byPath).toMatchObject({ kind: "image", name: "portrait.png" });
     const byData = (await callTool(h, key, "flow_upload_reference", { data_base64: PNG.toString("base64") })).json.result.structuredContent;
     expect(byData.ref).toBe(byPath.ref);
     const both = (await callTool(h, key, "flow_upload_reference", {})).json.result;
     expect(both.isError).toBe(true);
-    const ch = (await callTool(h, key, "flow_create_character", { name: "Ông Ba", portrait: byPath.ref })).json.result.structuredContent;
-    expect(ch).toMatchObject({ name: "Ông Ba", voice: { kind: "auto" } });
+    const ch = (await callTool(h, key, "flow_create_character", { name: "陈叔", portrait: byPath.ref })).json.result.structuredContent;
+    expect(ch).toMatchObject({ name: "陈叔", voice: { kind: "auto" } });
     expect((await callTool(h, key, "flow_list_characters", {})).json.result.structuredContent.characters).toHaveLength(1);
-    expect((await callTool(h, key, "flow_list_voices", {})).json.result.structuredContent.voices).toHaveLength(30);
+    const updated = (await callTool(h, key, "flow_update_character", { character_id: ch.id, personality: "沉稳幽默" })).json.result.structuredContent;
+    expect(updated).toMatchObject({ id: ch.id, name: "陈叔", personality: "沉稳幽默" });
+    // Scope enforcement for character mutations.
+    expect((await callTool(h, reader.key, "flow_update_character", { character_id: ch.id, name: "无权" })).json.result.structuredContent.code).toBe("forbidden");
+    expect((await callTool(h, reader.key, "flow_sync_characters", { character_ids: [ch.id] })).json.result.structuredContent.code).toBe("forbidden");
+    expect((await callTool(h, reader.key, "flow_delete_character", { character_id: ch.id })).json.result.structuredContent.code).toBe("forbidden");
+    // Sync creates owner-isolated 0-credit sync job pollable via flow_get_job.
+    const synced = (await callTool(h, key, "flow_sync_characters", { character_ids: [ch.id] })).json.result.structuredContent;
+    expect(synced.jobs).toHaveLength(1);
+    expect(synced.jobs[0]).toMatchObject({ mode: "character_sync", estimate: 0 });
+    expect((await callTool(h, key, "flow_get_job", { job_id: synced.jobs[0].id })).json.result.isError).toBeUndefined();
+    expect((await callTool(h, reader.key, "flow_get_job", { job_id: synced.jobs[0].id })).json.result.structuredContent.code).toBe("not_found");
+    // Delete character.
+    const deleted = (await callTool(h, key, "flow_delete_character", { character_id: ch.id })).json.result.structuredContent;
+    expect(deleted).toEqual({ id: ch.id, deleted: true });
+    expect((await callTool(h, key, "flow_delete_character", { character_id: ch.id })).json.result.structuredContent.code).toBe("not_found");
+    const voices = (await callTool(h, key, "flow_list_voices", {})).json.result.structuredContent.voices;
+    expect(voices).toHaveLength(30);
+    expect(typeof voices[0].descriptionZh).toBe("string");
     expect((await callTool(h, key, "flow_status", {})).json.result.structuredContent.profiles.total).toBe(1);
+  });
+
+  it("supports all new profile, output, and retry MCP tools with scope, owner isolation, and dailyCap enforcement", async () => {
+    const h = await setup();
+    const a = h.key(["read", "generate"], { dailyCap: 10 });
+    const b = h.key(["read", "generate"]);
+    const reader = h.key(["read"]);
+
+    // flow_list_profiles (sanitized).
+    const profs = (await callTool(h, reader.key, "flow_list_profiles", {})).json.result.structuredContent.profiles;
+    expect(profs).toHaveLength(1);
+    expect(profs[0]).toMatchObject({ ready: true, busy: false, held: false, holdReason: null });
+    expect(profs[0].name).toBeUndefined();
+
+    // Outputs for key A.
+    const img = h.doneJob(a.owner, { mode: "image", model: "nano-banana-2.1", prompt: "海边灯塔" }, { kind: "image" });
+    const vid = h.doneJob(a.owner, { prompt: "夜间列车" }, { kind: "video" });
+    h.doneJob(b.owner, { prompt: "他人视频" }, { kind: "video" });
+
+    const listed = (await callTool(h, a.key, "flow_list_outputs", { limit: 10 })).json.result.structuredContent;
+    expect(listed.outputs).toHaveLength(2);
+    expect(listed.outputs[0].downloadUrl).toContain("/v1/outputs/");
+
+    const one = (await callTool(h, a.key, "flow_get_output", { output_id: img.outputId })).json.result.structuredContent;
+    expect(one).toMatchObject({ id: img.outputId, jobId: img.job.id, kind: "image", favorite: false, fileExists: true });
+    // Owner isolation on flow_get_output.
+    expect((await callTool(h, b.key, "flow_get_output", { output_id: img.outputId })).json.result.structuredContent.code).toBe("not_found");
+
+    // Scope check for read-only key.
+    expect((await callTool(h, reader.key, "flow_favorite_output", { output_id: img.outputId, favorite: true })).json.result.structuredContent.code).toBe("forbidden");
+
+    // Favorite + use output as reference (adds asset_owners so key A can generate with it).
+    const faved = (await callTool(h, a.key, "flow_favorite_output", { output_id: img.outputId, favorite: true })).json.result.structuredContent;
+    expect(faved.favorite).toBe(true);
+    const ref = (await callTool(h, a.key, "flow_use_output_as_reference", { output_id: img.outputId })).json.result.structuredContent;
+    expect(ref).toMatchObject({ kind: "image" });
+    expect(h.store.assetOwnedBy(ref.ref, a.owner)).toBe(true);
+    // Video output rejected for flow_use_output_as_reference.
+    expect((await callTool(h, a.key, "flow_use_output_as_reference", { output_id: vid.outputId })).json.result.structuredContent.code).toBe("invalid");
+
+    // Clean logo without engine -> 503 unavailable.
+    expect((await callTool(h, a.key, "flow_clean_logo", { output_id: vid.outputId })).json.result.structuredContent).toMatchObject({ status: 503, code: "unavailable" });
+
+    // Delete + redownload.
+    const del = (await callTool(h, a.key, "flow_delete_output", { output_id: vid.outputId })).json.result.structuredContent;
+    expect(del).toEqual({ id: vid.outputId, deleted: true });
+    const redl = (await callTool(h, a.key, "flow_redownload_output", { output_id: vid.outputId })).json.result.structuredContent;
+    expect(redl).toMatchObject({ id: vid.job.id, status: "queued" });
+
+    // Retry job: dailyCap + force check.
+    const failedJob = h.doneJob(b.owner, {});
+    h.store.updateJob(failedJob.job.id, { status: "failed", updatedAt: Date.now() });
+    expect((await callTool(h, b.key, "flow_retry_job", { job_id: failedJob.job.id })).json.result.structuredContent.code).toBe("confirm_paid");
+    const retried = (await callTool(h, b.key, "flow_retry_job", { job_id: failedJob.job.id, force: true })).json.result.structuredContent;
+    expect(retried).toMatchObject({ id: failedJob.job.id, status: "queued" });
   });
 
   it("TECH-04: a video named by file_path is copied from the checked handle into the app; the temporary copy is removed", async () => {
@@ -196,4 +271,3 @@ describe("MCP", () => {
     expect(fs.readFileSync(file).equals(MP4)).toBe(true); // the caller's file is untouched
   });
 });
-

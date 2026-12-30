@@ -16,17 +16,17 @@ export interface VoiceSample {
 /** Downloads the sample of `voiceId` (a preset id — anything else is refused) into `<dir>/<voiceId>.wav`. */
 export async function fetchVoiceSample(voiceId: string, dir: string, opts: { proxyPort: number | null; timeoutMs?: number; signal?: AbortSignal }): Promise<VoiceSample> {
   const raw = voicePreviewUrl(voiceId);
-  if (!raw) throw new DownloadError("Không có bản nghe thử cho giọng này");
+  if (!raw) throw new DownloadError("此音色暂无试听样本");
   const res = await request(new URL(raw), { proxyPort: opts.proxyPort, timeoutMs: opts.timeoutMs ?? 20_000, ...(opts.signal ? { signal: opts.signal } : {}) });
   // No redirects: the sample lives at one fixed public address.
   if (res.statusCode !== 200) {
     res.resume();
-    throw new DownloadError(`Máy chủ mẫu giọng trả mã ${res.statusCode}`);
+    throw new DownloadError(`音色样本服务器返回错误代码 ${res.statusCode}`);
   }
   const declared = Number(res.headers["content-length"] ?? 0);
   if (declared > VOICE_PREVIEW_MAX_BYTES) {
     res.resume();
-    throw new DownloadError("Bản nghe thử lớn bất thường — em không tải");
+    throw new DownloadError("试听样本文件异常偏大 — 已阻止下载");
   }
   return saveVoiceSample(res, path.join(dir, `${voiceId}.wav`), { declared });
 }
@@ -40,18 +40,18 @@ export async function saveVoiceSample(src: Readable, file: string, opts: { decla
     src.on("data", (c: Buffer) => {
       bytes += c.length;
       if (bytes > max) {
-        src.destroy(new DownloadError("Bản nghe thử lớn bất thường — em dừng tải"));
+        src.destroy(new DownloadError("试听样本文件异常偏大 — 已停止下载"));
         return;
       }
       chunks.push(c);
     });
     src.once("end", () => resolve());
     src.once("error", reject);
-    src.once("aborted", () => reject(new DownloadError("Kết nối bị ngắt giữa chừng")));
+    src.once("aborted", () => reject(new DownloadError("连接中途中断")));
   });
-  if (opts.declared && bytes !== opts.declared) throw new DownloadError(`Tải thiếu (${bytes}/${opts.declared} byte)`);
+  if (opts.declared && bytes !== opts.declared) throw new DownloadError(`下载不完整（${bytes}/${opts.declared} 字节）`);
   const data = Buffer.concat(chunks);
-  if (!isWav(new Uint8Array(data.subarray(0, 12)))) throw new DownloadError("Tệp tải về không phải bản ghi âm WAV");
+  if (!isWav(new Uint8Array(data.subarray(0, 12)))) throw new DownloadError("下载的文件不是 WAV 音频");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const part = `${file}.part`;
   try {
@@ -59,7 +59,7 @@ export async function saveVoiceSample(src: Readable, file: string, opts: { decla
     fs.renameSync(part, file);
   } catch (e) {
     fs.rmSync(part, { force: true });
-    throw new DownloadError(`Không lưu được bản nghe thử (${e instanceof Error ? e.message : String(e)})`);
+    throw new DownloadError(`无法保存试听样本（${e instanceof Error ? e.message : String(e)}）`);
   }
   return { file, bytes };
 }

@@ -13,13 +13,13 @@ describe("validateProfile (AC-PRF-01)", () => {
     expect(validateProfile({ name: "a".repeat(PROFILE_NAME_MAX + 1), avatar: 0 }).ok).toBe(false);
   });
 
-  it("counts Vietnamese characters, not UTF-16 units, and collapses spaces", () => {
-    const r = validateProfile({ name: "  Sương   Mai ", avatar: 3 });
-    expect(r.ok && r.value.name).toBe("Sương Mai");
+  it("counts Unicode characters, not UTF-16 units, and collapses spaces", () => {
+    const r = validateProfile({ name: "  星光   小晨 ", avatar: 3 });
+    expect(r.ok && r.value.name).toBe("星光 小晨");
   });
 
   it("rejects a duplicate name case-insensitively", () => {
-    const r = validateProfile({ name: "mây", avatar: 1 }, ["Mây"]);
+    const r = validateProfile({ name: "云朵 a", avatar: 1 }, ["云朵 A"]);
     expect(r.ok).toBe(false);
   });
 
@@ -87,10 +87,10 @@ describe("plain Chrome for Google sign-in", () => {
     const chrome = (mode: "plain" | "control") => ({ chrome: { state: "running" as const, mode, startedAt: 1, error: null, tabs: [], parked: false } });
     expect(isControllable(chrome("plain"))).toBe(false);
     expect(isControllable(chrome("control"))).toBe(true);
-    expect(chromeChip("running", "plain").label).toBe("Chrome thường đang mở");
-    expect(profileSummary({ ...chrome("plain"), session: { state: "signed_out", checkedAt: 1 }, proxy: null }).label).toBe("Đang đăng nhập");
-    // Chrome closed for the light wait is not "Sẵn sàng": Flow is still making that profile's video.
-    expect(profileSummary({ chrome: { state: "stopped", mode: null, startedAt: null, error: null, tabs: [], parked: false, resting: true }, session: { state: "signed_in", checkedAt: 1 }, proxy: null }).label).toBe("Chrome nghỉ · Flow đang làm");
-    expect(profileSummary({ chrome: { state: "stopped", mode: null, startedAt: null, error: null, tabs: [], parked: false }, session: { state: "signed_in", checkedAt: 1 }, proxy: null }).label).toBe("Sẵn sàng");
+    expect(chromeChip("running", "plain").label).toBe("普通 Chrome 已打开");
+    expect(profileSummary({ ...chrome("plain"), session: { state: "signed_out", checkedAt: 1 }, proxy: null }).label).toBe("正在登录");
+    // Chrome closed for the light wait is not "就绪": Flow is still making that profile's video.
+    expect(profileSummary({ chrome: { state: "stopped", mode: null, startedAt: null, error: null, tabs: [], parked: false, resting: true }, session: { state: "signed_in", checkedAt: 1 }, proxy: null }).label).toBe("Chrome 休眠 · Flow 运行中");
+    expect(profileSummary({ chrome: { state: "stopped", mode: null, startedAt: null, error: null, tabs: [], parked: false }, session: { state: "signed_in", checkedAt: 1 }, proxy: null }).label).toBe("就绪");
   });
 });

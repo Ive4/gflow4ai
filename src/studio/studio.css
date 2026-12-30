@@ -6,7 +6,7 @@
  */
 
 @theme {
-  --font-sans: "Manrope", "Google Sans Flex", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Manrope", "Google Sans Flex", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Google Sans Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
   --color-canvas: oklch(0.995 0.002 160);

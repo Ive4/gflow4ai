@@ -1,17 +1,17 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
-import { translateVi } from "./i18n";
+import { translateZh } from "./i18n";
 
 /**
- * App language. Vietnamese is the source language of every string; English comes either from the second
- * argument of `t(vi, en)` or, for text produced by domain rules / the main process, from the VI→EN dictionary.
+ * App language. Simplified Chinese is the source language of every string; English comes either from the second
+ * argument of `t(zh, en)` or, for text produced by domain rules / the main process, from the ZH→EN dictionary.
  */
-export type StudioLocale = "en" | "vi";
-export const STUDIO_LOCALES: readonly StudioLocale[] = ["vi", "en"];
+export type StudioLocale = "en" | "zh";
+export const STUDIO_LOCALES: readonly StudioLocale[] = ["zh", "en"];
 /** Where the desktop renderer remembers the chosen language (Settings › General). */
 export const LOCALE_STORAGE_KEY = "gflow.locale";
 
 type Ctx = { locale: StudioLocale; setLocale: (l: StudioLocale) => void };
-const LocaleContext = createContext<Ctx>({ locale: "vi", setLocale: () => {} });
+const LocaleContext = createContext<Ctx>({ locale: "zh", setLocale: () => {} });
 
 export function StudioLocaleProvider({ locale, setLocale, children }: { locale: StudioLocale; setLocale?: (l: StudioLocale) => void; children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({ locale, setLocale: setLocale ?? (() => {}) }), [locale, setLocale]);
@@ -27,25 +27,25 @@ export function useSetStudioLocale(): (l: StudioLocale) => void {
 }
 
 /** Pick the text for a locale; with no English given, translate known app/domain text via the dictionary. */
-export function textFor(locale: StudioLocale, vi: string, en?: string): string {
-  if (locale === "vi") return vi;
-  return en ?? translateVi(vi);
+export function textFor(locale: StudioLocale, zh: string, en?: string): string {
+  if (locale === "zh") return zh;
+  return en ?? translateZh(zh);
 }
 
-export type StudioText = (vi: string, en?: string) => string;
+export type StudioText = (zh: string, en?: string) => string;
 
-/** `t('Tiếng Việt', 'English')` for UI copy; `t(domainLabel)` for text produced elsewhere (dictionary). */
+/** `t('简体中文', 'English')` for UI copy; `t(domainLabel)` for text produced elsewhere (dictionary). */
 export function useStudioText(): StudioText {
   const locale = useStudioLocale();
-  return useCallback((vi: string, en?: string) => textFor(locale, vi, en), [locale]);
+  return useCallback((zh: string, en?: string) => textFor(locale, zh, en), [locale]);
 }
 
-/** Read the remembered desktop language; Vietnamese unless English was chosen. */
+/** Read the remembered desktop language; Simplified Chinese unless English was chosen. */
 export function storedLocale(): StudioLocale {
   try {
-    return globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY) === "en" ? "en" : "vi";
+    return globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY) === "en" ? "en" : "zh";
   } catch {
-    return "vi";
+    return "zh";
   }
 }
 

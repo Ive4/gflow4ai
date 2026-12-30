@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { guideArticle, parseBody, parseInline, pick, type GuideArticle, type GuideCode, type GuideLocale, type Inline } from "./index";
+import { guideArticle, parseBody, parseInline, pick, type GuideArticle, type GuideCode, type GuideLocale, type Inline, type L } from "./index";
 
 /**
  * Renders one guide article with neutral `guide-*` classes.
@@ -13,16 +13,16 @@ export type ShotRenderer = (shotId: string, step: number) => ReactNode;
 export const stepAnchor = (n: number) => `step-${n}`;
 
 const T = {
-  before: { en: "Before you start", vi: "Trước khi bắt đầu" },
-  steps: { en: "Steps", vi: "Các bước" },
-  success: { en: "When it worked", vi: "Khi đã xong" },
-  trouble: { en: "If something goes wrong", vi: "Nếu gặp trục trặc" },
-  related: { en: "Related guides", vi: "Bài liên quan" },
-  tip: { en: "Tip", vi: "Mẹo" },
-  warn: { en: "Important", vi: "Lưu ý" },
-  copy: { en: "Copy", vi: "Sao chép" },
-  copied: { en: "Copied", vi: "Đã chép" },
-  copyFail: { en: "Select and copy", vi: "Hãy bôi đen để chép" },
+  before: { en: "Before you start", zh: "开始前准备" },
+  steps: { en: "Steps", zh: "操作步骤" },
+  success: { en: "When it worked", zh: "成功标志" },
+  trouble: { en: "If something goes wrong", zh: "遇到问题怎么办" },
+  related: { en: "Related guides", zh: "相关指南" },
+  tip: { en: "Tip", zh: "提示" },
+  warn: { en: "Important", zh: "注意" },
+  copy: { en: "Copy", zh: "复制" },
+  copied: { en: "Copied", zh: "已复制" },
+  copyFail: { en: "Select and copy", zh: "请选中后复制" },
 } as const;
 
 function CodeBlock({ code, locale, link, base }: { code: GuideCode; locale: GuideLocale; link: LinkRenderer; base: string }) {
@@ -110,7 +110,7 @@ export function GuideBody({ src, link, base = "b" }: { src: string; link: LinkRe
 }
 
 export function GuideArticleBody({ article: a, locale, link, extra, shot }: { article: GuideArticle; locale: GuideLocale; link: LinkRenderer; extra?: ReactNode; shot?: ShotRenderer }) {
-  const p = (l: { en: string; vi: string }) => pick(l, locale);
+  const p = (l: L) => pick(l, locale);
   const related = a.related.map(guideArticle).filter((x): x is GuideArticle => !!x);
   return (
     <div className="guide-article">

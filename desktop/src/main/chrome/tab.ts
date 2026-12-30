@@ -35,7 +35,7 @@ export interface ObservedResponse {
 
 export class TabClosedError extends Error {
   constructor() {
-    super("Tab Flow đã đóng");
+    super("Flow 标签页已关闭");
   }
 }
 
@@ -43,7 +43,7 @@ export class WaitTimeout extends Error {}
 
 export class Aborted extends Error {
   constructor() {
-    super("Đã huỷ");
+    super("已取消");
   }
 }
 
@@ -379,7 +379,7 @@ export class TabControl {
       this.alive();
       const v = await probe().catch(() => null);
       if (v) return v;
-      if (Date.now() >= deadline) throw new WaitTimeout(opts.what ? `Hết thời gian chờ: ${opts.what}` : "Hết thời gian chờ");
+      if (Date.now() >= deadline) throw new WaitTimeout(opts.what ? `等待超时：${opts.what}` : "等待超时");
       await this.sleep(every, opts.signal);
     }
   }
@@ -548,7 +548,7 @@ export class TabControl {
             if (++last.same >= 2) return path.join(dir, name);
           } else last = { name, size, same: 0 };
         }
-        if (Date.now() > deadline) throw new WaitTimeout("Chrome chưa lưu xong tệp Flow xuất ra");
+        if (Date.now() > deadline) throw new WaitTimeout("Chrome 尚未保存完 Flow 导出的文件");
         await this.sleep(500, signal);
       }
     } finally {
@@ -571,7 +571,7 @@ export class TabControl {
       timer = setTimeout(() => resolve(null), replyMs);
     });
     const r = await Promise.race([sent, late]).finally(() => clearTimeout(timer));
-    if (r && r.errorText) throw new Error(`Không mở được Flow (${r.errorText})`);
+    if (r && r.errorText) throw new Error(`无法打开 Flow（${r.errorText}）`);
   }
 
   /** Brings this tab to the front of its window (background tabs pause animations Flow's menus wait for). */
@@ -604,7 +604,7 @@ export class TabControl {
       await Promise.race([
         filled,
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new WaitTimeout("Flow không mở hộp chọn tệp")), timeoutMs);
+          timer = setTimeout(() => reject(new WaitTimeout("Flow 未打开文件选择框")), timeoutMs);
         }),
       ]).finally(() => clearTimeout(timer));
     } finally {

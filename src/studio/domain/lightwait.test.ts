@@ -113,7 +113,7 @@ describe("live-qualified scope (spec §6: unqualified kinds keep the full Flow t
 describe("light wait scope text", () => {
   it("names exactly the qualified kinds, models and counts", () => {
     expect(lightScopeText()).toBe(
-      "Hiện áp dụng cho video từ câu lệnh Omni, Veo Lite, Veo Fast (1–4 bản), Veo Quality (1 bản); khung đầu/cuối Omni (1–2 bản), Veo Lite, Veo Fast (1 bản); thành phần Omni, Veo Lite, Veo Fast (1 bản); sửa video Flow đã làm Omni (1 bản); kéo dài video Veo Lite (1 bản). Việc khác vẫn giữ Flow mở cho chắc.",
+      "当前适用于文生视频 Omni, Veo Lite, Veo Fast (1–4 个输出), Veo Quality (1 个输出)；首尾帧 Omni (1–2 个输出), Veo Lite, Veo Fast (1 个输出)；元素组合 Omni, Veo Lite, Veo Fast (1 个输出)；编辑 Flow 生成的视频 Omni (1 个输出)；延长视频 Veo Lite (1 个输出)。其他任务仍会保持 Flow 页面打开以确保稳妥。",
     );
   });
 });

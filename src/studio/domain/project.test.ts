@@ -53,7 +53,7 @@ describe("AC-PRJ-05: only app projects are touched", () => {
 
 describe("storeTitleFor", () => {
   it("adds the start of the Flow id so two stores in one account never share a title", () => {
-    expect(storeTitleFor("794815be-4802-40fd-bef5-3205a7568927")).toBe("Flow Studio · Kho 794815");
+    expect(storeTitleFor("794815be-4802-40fd-bef5-3205a7568927")).toBe("Flow Studio · 资源库 794815");
     expect(storeTitleFor("8c01d851-6aff-4830-8d28-df24535e7c97")).not.toBe(storeTitleFor("794815be-4802-40fd-bef5-3205a7568927"));
   });
 });

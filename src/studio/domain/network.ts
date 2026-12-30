@@ -171,8 +171,8 @@ export type NetworkErrors = { timezone?: string | undefined; language?: string |
 /** Save-time validation: fixed choices must be real values. */
 export function validateNetworkPrefs(p: NetworkPrefs): NetworkErrors {
   const errors: NetworkErrors = {};
-  if (p.timezone.mode === "fixed" && !isValidTimeZone(p.timezone.value)) errors.timezone = "Chọn một múi giờ hợp lệ, ví dụ America/New_York";
-  if (p.language.mode === "fixed" && !(p.language.value && languagesForTag(p.language.value))) errors.language = "Chọn một ngôn ngữ";
+  if (p.timezone.mode === "fixed" && !isValidTimeZone(p.timezone.value)) errors.timezone = "请选择有效的时区，例如 America/New_York";
+  if (p.language.mode === "fixed" && !(p.language.value && languagesForTag(p.language.value))) errors.language = "请选择一种语言";
   return errors;
 }
 
@@ -191,20 +191,20 @@ export function resolveNetwork(prefs: NetworkPrefs, ctx: { hasProxy: boolean; ch
   let timezone: string | null = null;
   if (prefs.timezone.mode === "fixed") timezone = prefs.timezone.value;
   else if (prefs.timezone.mode === "proxy" && ctx.hasProxy) {
-    if (!exit) return { ok: false, error: "Chưa kiểm được proxy nên chưa biết múi giờ", field: "timezone" };
+    if (!exit) return { ok: false, error: "尚未检查代理，暂时无法确定时区", field: "timezone" };
     // A single-zone country has exactly one right answer (IP services often name a neighbour with the same
     // offset, e.g. Asia/Bangkok for a Vietnamese IP); otherwise trust the service's zone.
     timezone = fallbackTimeZone(exit.countryCode) ?? (isValidTimeZone(exit.timezone) ? exit.timezone : null);
     if (!timezone) {
-      const where = exit.country ?? exit.countryCode ?? "không rõ nước";
-      return { ok: false, error: `Không xác định được múi giờ của IP proxy (${where}) — chọn múi giờ cố định trong Sửa hồ sơ`, field: "timezone" };
+      const where = exit.country ?? exit.countryCode ?? "未知国家/地区";
+      return { ok: false, error: `无法确定代理 IP 的时区（${where}）— 请在编辑配置文件中选择固定时区`, field: "timezone" };
     }
   }
 
   let languages: string[] | null = null;
   if (prefs.language.mode === "fixed") languages = languagesForTag(prefs.language.value!);
   else if (prefs.language.mode === "proxy" && ctx.hasProxy) {
-    if (!exit) return { ok: false, error: "Chưa kiểm được proxy nên chưa biết ngôn ngữ", field: "language" };
+    if (!exit) return { ok: false, error: "尚未检查代理，暂时无法确定语言", field: "language" };
     languages = languagesForCountry(exit.countryCode) ?? ["en-US", "en"];
   }
   if (languages) languages = languages.slice(0, MAX_LANGUAGES);
@@ -241,7 +241,7 @@ export function clockMismatch(a: Pick<AppliedNetwork, "timezone" | "machineClock
   const wanted = zoneOffset(a.wantedTimezone, at);
   const machine = a.timezone ? zoneOffset(a.timezone, at) : "";
   if (wanted && machine && wanted === machine) return null;
-  return { machine: machine || "giờ máy", wanted: wanted || a.wantedTimezone };
+  return { machine: machine || "本机时间", wanted: wanted || a.wantedTimezone };
 }
 
 /**
@@ -277,17 +277,17 @@ export function zoneCity(tz: string): string {
 
 export function languageLabel(tag: string): string {
   try {
-    return new Intl.DisplayNames(["vi"], { type: "language" }).of(tag) ?? tag;
+    return new Intl.DisplayNames(["zh-CN"], { type: "language" }).of(tag) ?? tag;
   } catch {
     return tag;
   }
 }
 
-/** One-line description for cards: "Giờ Los Angeles (UTC−8) · Tiếng Anh (Mỹ)". */
+/** One-line description for cards: "Los Angeles 时间 (UTC−8) · 美国英语". */
 export function describeIdentity(id: NetworkIdentity & { machineClock?: boolean | undefined }, at?: number): string {
   const off = id.timezone ? zoneOffset(id.timezone, at) : "";
-  const tz = id.machineClock ? `Giờ của máy${off ? ` (${off})` : ""}` : id.timezone ? `Giờ ${zoneCity(id.timezone)}${off ? ` (${off})` : ""}` : "Giờ của máy";
-  const lang = id.languages?.[0] ? languageLabel(id.languages[0]) : "ngôn ngữ của Chrome";
+  const tz = id.machineClock ? `本机时间${off ? ` (${off})` : ""}` : id.timezone ? `${zoneCity(id.timezone)} 时间${off ? ` (${off})` : ""}` : "本机时间";
+  const lang = id.languages?.[0] ? languageLabel(id.languages[0]) : "Chrome 默认语言";
   return `${tz} · ${lang}`;
 }
 

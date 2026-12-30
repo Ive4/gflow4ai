@@ -32,7 +32,7 @@ export class LoopbackServer {
     // cannot hold the app's resources. Replies (long-polls) are bounded separately (≤ 50 s).
     const server = http.createServer({ requestTimeout: API_REQUEST_TIMEOUT_MS, headersTimeout: 15_000, keepAliveTimeout: 5_000 }, (req, res) => {
       this.handler(req, res).catch(() => {
-        if (!res.headersSent) sendProblem(res, new ApiProblem(500, "internal", "Lỗi trong Flow Studio"));
+        if (!res.headersSent) sendProblem(res, new ApiProblem(500, "internal", "Flow Studio 内部错误"));
         else res.destroy();
       });
     });
@@ -166,7 +166,7 @@ export function readBody(req: http.IncomingMessage, max: number, idleMs = API_BO
     });
     req.on("aborted", () => {
       idle.stop();
-      reject(new ApiProblem(400, "bad_request", "Kết nối bị ngắt giữa chừng"));
+      reject(new ApiProblem(400, "bad_request", "连接中途断开"));
     });
   });
 }
@@ -193,7 +193,7 @@ function idleTimer(req: http.IncomingMessage, ms: number, onIdle: () => void) {
   };
 }
 
-const stalled = (ms: number) => new ApiProblem(408, "request_timeout", "Nội dung gửi lên bị ngừng giữa chừng", `Không nhận được dữ liệu trong ${Math.round(ms / 1000)} giây.`);
+const stalled = (ms: number) => new ApiProblem(408, "request_timeout", "上传内容中途停止", `${Math.round(ms / 1000)} 秒内未收到数据。`);
 
 /** Streams a request body to a file, refusing past `max` bytes (the partial file is removed). */
 export function bodyToFile(req: http.IncomingMessage, file: string, max: number, idleMs = API_BODY_IDLE_MS): Promise<number> {
@@ -224,7 +224,7 @@ export function bodyToFile(req: http.IncomingMessage, file: string, max: number,
       if (total > max) fail(tooLarge(max));
     });
     req.on("end", () => idle.stop());
-    req.on("aborted", () => fail(new ApiProblem(400, "bad_request", "Kết nối bị ngắt giữa chừng")));
+    req.on("aborted", () => fail(new ApiProblem(400, "bad_request", "连接中途断开")));
     req.on("error", fail);
     out.on("error", fail);
     out.on("finish", () => {
@@ -237,5 +237,5 @@ export function bodyToFile(req: http.IncomingMessage, file: string, max: number,
 
 function tooLarge(max: number) {
   const mb = max >= 1024 * 1024 ? `${Math.round(max / (1024 * 1024))} MB` : `${Math.round(max / 1024)} KB`;
-  return new ApiProblem(413, "too_large", "Nội dung quá lớn", `Tối đa ${mb}.`);
+  return new ApiProblem(413, "too_large", "内容过大", `最大支持 ${mb}。`);
 }

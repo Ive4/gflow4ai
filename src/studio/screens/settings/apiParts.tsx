@@ -7,7 +7,6 @@ import { useStudioText } from "../../ui/Locale";
 import { Button } from "../../ui/primitives";
 
 export function Card({ icon, title, desc, aside, children }: { icon: ReactNode; title: string; desc?: ReactNode; aside?: ReactNode; children: ReactNode }) {
-  const t = useStudioText();
   return (
     <section className="glass-card rounded-panel p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -27,13 +26,13 @@ export function Card({ icon, title, desc, aside, children }: { icon: ReactNode; 
   );
 }
 
-export function CopyButton({ text, label = "Sao chép", size = "sm" }: { text: string; label?: string; size?: "sm" | "md" }) {
+export function CopyButton({ text, label, size = "sm" }: { text: string; label?: string; size?: "sm" | "md" }) {
   const t = useStudioText();
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
-    const t = setTimeout(() => setDone(false), 1600);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDone(false), 1600);
+    return () => clearTimeout(timer);
   }, [done]);
   return (
     <Button
@@ -43,10 +42,10 @@ export function CopyButton({ text, label = "Sao chép", size = "sm" }: { text: s
       onClick={() =>
         void copyText(text)
           .then(() => setDone(true))
-          .catch((e) => toast({ tone: "bad", title: t("Chưa sao chép được", "Could not copy"), body: t(errorMessage(e)) }))
+          .catch((e) => toast({ tone: "bad", title: t("无法复制", "Could not copy"), body: t(errorMessage(e)) }))
       }
     >
-      {done ? t("Đã chép", "Copied") : t(label, label === "Sao chép" ? "Copy" : label)}
+      {done ? t("已复制", "Copied") : label ?? t("复制", "Copy")}
     </Button>
   );
 }

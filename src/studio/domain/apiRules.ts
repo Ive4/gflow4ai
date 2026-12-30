@@ -5,11 +5,11 @@
 
 export type ApiScope = "read" | "generate" | "characters";
 export const API_SCOPES: readonly ApiScope[] = ["read", "generate", "characters"];
-export const SCOPE_LABEL: Record<ApiScope, string> = { read: "đọc", generate: "tạo", characters: "nhân vật" };
+export const SCOPE_LABEL: Record<ApiScope, string> = { read: "读取", generate: "生成", characters: "角色" };
 export const SCOPE_HINT: Record<ApiScope, string> = {
-  read: "Xem trạng thái, model, việc và tải kết quả của chính khoá",
-  generate: "Tải ảnh/video tham chiếu, tạo việc (tốn credit), huỷ việc",
-  characters: "Tạo và sửa nhân vật dùng chung trong app",
+  read: "查看状态、配置文件摘要、模型、任务，以及浏览和下载此密钥的输出",
+  generate: "上传参考素材、创建/重试/取消任务，管理并处理此密钥的输出（生成消耗积分）",
+  characters: "创建、编辑、删除并同步应用内共享的角色",
 };
 
 export const API_PORT_DEFAULT = 47831;
@@ -50,14 +50,14 @@ export const API_REQUEST_TIMEOUT_MS = 10 * 60_000;
  * host, no NTFS alternate data streams (`C:\a.png:secret`), no NUL. Returns why it is refused, or null.
  */
 export function localPathProblem(p: string, platform: string): string | null {
-  if (!p || p.includes("\0")) return "Đường dẫn không hợp lệ";
+  if (!p || p.includes("\0")) return "路径无效";
   if (platform === "win32") {
-    if (/^[\\/]{2}/.test(p)) return "Không nhận đường dẫn mạng hay thiết bị (\\\\…) — chép tệp về ổ đĩa của máy";
-    if (!/^[A-Za-z]:[\\/]/.test(p)) return "file_path phải là đường dẫn tuyệt đối trên ổ đĩa của máy (vd C:\\Users\\…\\anh.png)";
-    if (p.indexOf(":", 2) !== -1) return "Không nhận luồng dữ liệu phụ (dấu : sau ổ đĩa)";
+    if (/^[\\/]{2}/.test(p)) return "不支持网络路径或设备路径（\\\\…）— 请将文件复制到本地磁盘";
+    if (!/^[A-Za-z]:[\\/]/.test(p)) return "file_path 必须是本地磁盘上的绝对路径（例如 C:\\Users\\…\\image.png）";
+    if (p.indexOf(":", 2) !== -1) return "不支持备用数据流（盘符后的冒号 :）";
     return null;
   }
-  if (!p.startsWith("/") || p.startsWith("//")) return "file_path phải là đường dẫn tuyệt đối";
+  if (!p.startsWith("/") || p.startsWith("//")) return "file_path 必须是绝对路径";
   return null;
 }
 
@@ -65,8 +65,8 @@ export const ownerOfKey = (keyId: string) => `key:${keyId}`;
 export const keyIdOfOwner = (owner: string): string | null => (owner.startsWith("key:") ? owner.slice(4) : null);
 
 export function checkPort(port: unknown): string | null {
-  if (typeof port !== "number" || !Number.isInteger(port)) return "Cổng phải là số nguyên";
-  if (port < API_PORT_MIN || port > API_PORT_MAX) return `Cổng từ ${API_PORT_MIN} đến ${API_PORT_MAX}`;
+  if (typeof port !== "number" || !Number.isInteger(port)) return "端口必须是整数";
+  if (port < API_PORT_MIN || port > API_PORT_MAX) return `端口须在 ${API_PORT_MIN} 到 ${API_PORT_MAX} 之间`;
   return null;
 }
 
@@ -86,11 +86,11 @@ export interface GuardResult {
  */
 export function guardRequest(headers: { origin?: string | undefined; host?: string | undefined }, port: number): GuardResult | null {
   if (headers.origin !== undefined) {
-    return { status: 403, code: "origin_forbidden", title: "Không nhận yêu cầu từ trang web", detail: "API chỉ dành cho ứng dụng trên máy này; yêu cầu có header Origin bị từ chối." };
+    return { status: 403, code: "origin_forbidden", title: "不接受来自网页的请求", detail: "API 仅限本机应用使用；包含 Origin 请求头的请求将被拒绝。" };
   }
   const host = (headers.host ?? "").trim().toLowerCase();
   if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) {
-    return { status: 421, code: "host_mismatch", title: "Sai địa chỉ máy chủ", detail: `Gọi qua http://127.0.0.1:${port} hoặc http://localhost:${port}.` };
+    return { status: 421, code: "host_mismatch", title: "服务器地址错误", detail: `请通过 http://127.0.0.1:${port} 或 http://localhost:${port} 调用。` };
   }
   return null;
 }
@@ -113,14 +113,14 @@ export type KeyDraftCheck = { ok: true; value: ApiKeyDraft } | { ok: false; erro
 export function validateKeyDraft(raw: { name: unknown; scopes: unknown; dailyCap: unknown; remote?: unknown }, existingNames: readonly string[] = []): KeyDraftCheck {
   const errors: Partial<Record<keyof ApiKeyDraft, string>> = {};
   const name = typeof raw.name === "string" ? raw.name.replace(/\s+/g, " ").trim() : "";
-  if (!name) errors.name = "Đặt tên để biết khoá dùng cho đâu";
-  else if (name.length > API_KEY_NAME_MAX) errors.name = `Tên tối đa ${API_KEY_NAME_MAX} ký tự`;
-  else if (existingNames.some((n) => n.toLowerCase() === name.toLowerCase())) errors.name = "Đã có khoá cùng tên";
+  if (!name) errors.name = "请为密钥命名以便区分用途";
+  else if (name.length > API_KEY_NAME_MAX) errors.name = `名称最多 ${API_KEY_NAME_MAX} 个字符`;
+  else if (existingNames.some((n) => n.toLowerCase() === name.toLowerCase())) errors.name = "已存在同名密钥";
   const scopes = Array.isArray(raw.scopes) ? [...new Set(raw.scopes)] : [];
-  if (!scopes.length) errors.scopes = "Chọn ít nhất một quyền";
-  else if (!scopes.every((s) => (API_SCOPES as readonly unknown[]).includes(s))) errors.scopes = "Quyền không hợp lệ";
+  if (!scopes.length) errors.scopes = "请至少选择一项权限";
+  else if (!scopes.every((s) => (API_SCOPES as readonly unknown[]).includes(s))) errors.scopes = "权限无效";
   const cap = raw.dailyCap;
-  if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 0 || cap > API_DAILY_CAP_MAX) errors.dailyCap = `Trần từ 0 đến ${API_DAILY_CAP_MAX.toLocaleString("vi-VN")} credit/ngày`;
+  if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 0 || cap > API_DAILY_CAP_MAX) errors.dailyCap = `每日上限须在 0 到 ${API_DAILY_CAP_MAX.toLocaleString("zh-CN")} 积分/天之间`;
   if (Object.keys(errors).length) return { ok: false, errors };
   const ordered = API_SCOPES.filter((s) => scopes.includes(s));
   return { ok: true, value: { name, scopes: ordered, dailyCap: cap as number, remote: raw.remote === true } };
@@ -199,12 +199,13 @@ export function routeTemplate(pathname: string): string {
   const tpl = p
     .replace(/^\/v1\/jobs\/[^/]+/, "/v1/jobs/{id}")
     .replace(/^\/v1\/outputs\/[^/]+/, "/v1/outputs/{id}")
-    .replace(/^\/v1\/characters\/[^/]+/, "/v1/characters/{id}");
-  const known = /^\/v1\/(health|openapi\.json|status|models|references|jobs|jobs\/\{id\}(\/(wait|cancel))?|outputs\/\{id\}\/(extend|edit|upscale|content)|characters|characters\/\{id\}|voices)$|^\/mcp$|^\/oauth\/(register|authorize|token|revoke)$|^\/\.well-known\/(oauth-protected-resource(\/mcp)?|oauth-authorization-server|openid-configuration)$/;
-  return known.test(tpl) ? tpl : "(khác)";
+    .replace(/^\/v1\/characters\/(?!sync$)[^/]+/, "/v1/characters/{id}");
+  const known =
+    /^\/v1\/(health|openapi\.json|status|profiles|models|references|jobs|jobs\/\{id\}(\/(wait|cancel|retry))?|outputs|outputs\/\{id\}(\/(extend|edit|upscale|content|reference|redownload|clean-logo))?|characters|characters\/sync|characters\/\{id\}|voices)$|^\/mcp$|^\/oauth\/(register|authorize|token|revoke)$|^\/\.well-known\/(oauth-protected-resource(\/mcp)?|oauth-authorization-server|openid-configuration)$/;
+  return known.test(tpl) ? tpl : "(其他)";
 }
 
-/** What Settings → "Kết nối MCP" shows (the key only when it was just created; otherwise a placeholder). */
+/** What Settings → "连接 MCP" shows for Streamable HTTP (the key only when it was just created; otherwise a placeholder). */
 export function mcpClientConfig(port: number, key?: string): string {
   return JSON.stringify(
     {
@@ -219,4 +220,31 @@ export function mcpClientConfig(port: number, key?: string): string {
     null,
     2,
   );
+}
+
+/** Standard MCP stdio bridge config (`mcpServers["flow-studio"]`); key goes in `env`, never `args`. */
+export function mcpStdioConfig(opts: { port: number; scriptPath?: string | null | undefined; key?: string | undefined }): string {
+  return JSON.stringify(
+    {
+      mcpServers: {
+        "flow-studio": {
+          command: "node",
+          args: [opts.scriptPath || "<path-to>/mcp-stdio.mjs"],
+          env: {
+            GFLOW_API_URL: apiBaseUrl(opts.port),
+            GFLOW_API_KEY: opts.key ?? "fsk_…",
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+
+/** Claude Code CLI command registering Flow Studio over stdio (key passed via `-e`, never positional args). */
+export function mcpClaudeCodeStdioCommand(opts: { port: number; scriptPath?: string | null | undefined; key?: string | undefined }): string {
+  const script = opts.scriptPath || "<path-to>/mcp-stdio.mjs";
+  const q = (s: string) => (/\s/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s);
+  return `claude mcp add flow-studio -e GFLOW_API_URL=${apiBaseUrl(opts.port)} -e GFLOW_API_KEY=${opts.key ?? "fsk_…"} -- node ${q(script)}`;
 }

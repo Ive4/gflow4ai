@@ -18,6 +18,17 @@ const common = { ...MAIN_BUNDLE_OPTIONS, define: { "process.env.FLOW_STUDIO_VERS
 
 await esbuild({ ...common, entryPoints: [path.join(root, "src/main/index.ts")], outfile: path.join(out, "main.cjs") });
 await esbuild({ ...common, entryPoints: [path.join(root, "src/preload/index.ts")], outfile: path.join(out, "preload.cjs") });
+const stdioOut = path.join(out, "mcp-stdio.mjs");
+await esbuild({
+  entryPoints: [path.join(root, "src/main/api/stdioCli.ts")],
+  outfile: stdioOut,
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  banner: { js: "#!/usr/bin/env node" },
+});
+if (process.platform !== "win32") fs.chmodSync(stdioOut, 0o755);
 await vite({ configFile: path.join(root, "vite.config.ts"), logLevel: "warn" });
 
 // Minimal runtime package.json: everything is bundled, so no node_modules ship with the app.

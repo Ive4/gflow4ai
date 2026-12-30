@@ -10,15 +10,15 @@ import { useStudioText } from '../ui/Locale';
 
 export type { ScreenId } from "../nav";
 
-export const NAV: { id: ScreenId; label: string; icon: typeof Users; key: string }[] = [
-  { id: "studio", label: "Studio", icon: Sparkles, key: "1" },
-  { id: "queue", label: "Hàng chờ", icon: ListVideo, key: "2" },
-  { id: "library", label: "Thư viện", icon: FolderHeart, key: "3" },
-  { id: "characters", label: "Nhân vật", icon: UserRound, key: "4" },
-  { id: "profiles", label: "Hồ sơ", icon: Users, key: "5" },
-  { id: "screens", label: "Màn hình", icon: MonitorPlay, key: "6" },
-  { id: "settings", label: "Cài đặt", icon: SettingsIcon, key: "7" },
-  { id: "guide", label: "Hướng dẫn", icon: BookOpen, key: "8" },
+export const NAV: { id: ScreenId; label: string; en: string; icon: typeof Users; key: string }[] = [
+  { id: "studio", label: "工作室", en: "Studio", icon: Sparkles, key: "1" },
+  { id: "queue", label: "队列", en: "Queue", icon: ListVideo, key: "2" },
+  { id: "library", label: "素材库", en: "Library", icon: FolderHeart, key: "3" },
+  { id: "characters", label: "角色", en: "Characters", icon: UserRound, key: "4" },
+  { id: "profiles", label: "配置文件", en: "Profiles", icon: Users, key: "5" },
+  { id: "screens", label: "浏览器", en: "Browsers", icon: MonitorPlay, key: "6" },
+  { id: "settings", label: "设置", en: "Settings", icon: SettingsIcon, key: "7" },
+  { id: "guide", label: "指南", en: "Guide", icon: BookOpen, key: "8" },
 ];
 
 export function Sidebar({
@@ -43,18 +43,16 @@ export function Sidebar({
   onToggle: () => void;
   onPickProfile: (p: Profile) => void;
 }) {
-  const text=useStudioText();
-  const t = text;
-  const english:Record<string,string>={Studio:'Studio','Hàng chờ':'Queue','Thư viện':'Library','Nhân vật':'Characters','Hồ sơ':'Profiles','Màn hình':'Browsers','Cài đặt':'Settings','Hướng dẫn':'Guide'};
+  const t = useStudioText();
   const live = profiles.filter((p) => p.chrome.state === "running");
   const counts: Partial<Record<ScreenId, number>> = { profiles: profiles.length, queue: activeJobs, screens: live.length, characters, library: outputs };
-  // "Hồ sơ đang chạy" first, then the rest (S02 concept), at most 8.
+  // Running profiles first, then the rest (S02 concept), at most 8.
   const ordered = [...live, ...profiles.filter((p) => p.chrome.state !== "running")];
   const shown = ordered.slice(0, 8);
   const more = profiles.length - shown.length;
 
   return (
-    <nav aria-label={t("Điều hướng chính", "Main navigation")} className={cx("glass relative z-20 m-3 mr-0 flex shrink-0 flex-col rounded-panel pt-3 transition-[width] duration-200 ease-out", collapsed ? "w-[76px] items-center" : "w-[256px]")}>
+    <nav aria-label={t("主导航", "Main navigation")} className={cx("glass relative z-20 m-3 mr-0 flex shrink-0 flex-col rounded-panel pt-3 transition-[width] duration-200 ease-out", collapsed ? "w-[76px] items-center" : "w-[256px]")}>
       <div className={cx("drag flex h-12 items-center gap-2.5", collapsed ? "justify-center px-2" : "px-5")}>
         <LogoMark size={32} />
         {!collapsed && (
@@ -77,9 +75,9 @@ export function Sidebar({
                 type="button"
                 onClick={() => onNavigate(n.id)}
                 aria-current={on ? "page" : undefined}
-                aria-label={collapsed ? text(n.label, english[n.label]) : undefined}
+                aria-label={collapsed ? t(n.label, n.en) : undefined}
                 aria-keyshortcuts={`Control+${n.key}`}
-                title={collapsed ? `${text(n.label, english[n.label])} (Ctrl+${n.key})` : `Ctrl+${n.key}`}
+                title={collapsed ? `${t(n.label, n.en)} (Ctrl+${n.key})` : `Ctrl+${n.key}`}
                 className={cx(
                   "relative flex h-11 items-center gap-3 rounded-[14px] text-sm transition-colors duration-150",
                   collapsed ? "w-11 justify-center" : "w-full px-3.5",
@@ -87,7 +85,7 @@ export function Sidebar({
                 )}
               >
                 <Icon className={cx("size-[19px] shrink-0", on && n.id === "studio" && "text-brand")} aria-hidden />
-                {!collapsed && <span className="flex-1 text-left">{text(n.label,english[n.label]??n.label)}</span>}
+                {!collapsed && <span className="flex-1 text-left">{t(n.label, n.en)}</span>}
                 {!collapsed && count != null && count > 0 && (
                   <span className={cx("tabular min-w-6 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold", liveBadge ? "bg-live-soft text-brand-ink" : "bg-ink/6 text-ink-2")}>{count}</span>
                 )}
@@ -101,8 +99,8 @@ export function Sidebar({
       <div className={cx("mt-5 h-px bg-line", collapsed ? "mx-3 w-10" : "mx-5")} />
 
       <div className={cx("scroll-area mt-4 min-h-0 flex-1 overflow-x-hidden", collapsed ? "px-2" : "px-3")}>
-        {!collapsed && <div className="mb-2 px-2 text-[13px] font-medium text-ink-2">{live.length ? text(`Hồ sơ đang chạy · ${live.length}`,`Active profiles · ${live.length}`) : text('Hồ sơ','Profiles')}</div>}
-        {profiles.length === 0 && !collapsed && <p className="px-2 py-1 text-[13px] text-ink-3">{text('Chưa có hồ sơ','No profiles yet')}</p>}
+        {!collapsed && <div className="mb-2 px-2 text-[13px] font-medium text-ink-2">{live.length ? t(`运行中的配置文件 · ${live.length}`, `Active profiles · ${live.length}`) : t("配置文件", "Profiles")}</div>}
+        {profiles.length === 0 && !collapsed && <p className="px-2 py-1 text-[13px] text-ink-3">{t("暂无配置文件", "No profiles yet")}</p>}
         <ul className={cx("flex flex-col", collapsed ? "items-center gap-2" : "gap-0.5")}>
           {shown.map((p) => {
             const st = profileSummary(p);
@@ -129,7 +127,7 @@ export function Sidebar({
         </ul>
         {more > 0 && (
           <button type="button" onClick={() => onNavigate("profiles")} className={cx("mt-1 rounded-[14px] py-1.5 text-[13px] font-medium text-ink-2 hover:bg-surface/60", collapsed ? "w-11" : "w-full px-2 text-left")}>
-            +{more} {t("hồ sơ", "profiles")}
+            +{more} {t("个配置文件", "profiles")}
           </button>
         )}
       </div>
@@ -137,8 +135,8 @@ export function Sidebar({
       <SidebarCredit collapsed={collapsed} />
 
       <div className={cx("flex items-center gap-2 pb-4 pt-2", collapsed ? "justify-center" : "px-5")}>
-        {!collapsed && <p className="flex-1 text-[12px] leading-snug text-ink-3">{text('Mỗi hồ sơ một Chrome, một proxy, một thế giới riêng.','One profile, one Chrome, one proxy. Your own world.')}</p>}
-        <IconButton label={collapsed ? t("Mở rộng thanh bên", "Expand sidebar") : t("Thu gọn thanh bên", "Collapse sidebar")} size="sm" variant="quiet" onClick={onToggle}>
+        {!collapsed && <p className="flex-1 text-[12px] leading-snug text-ink-3">{t("每个配置文件独立 Chrome、独立代理，互不干扰。", "One profile, one Chrome, one proxy. Your own world.")}</p>}
+        <IconButton label={collapsed ? t("展开侧边栏", "Expand sidebar") : t("收起侧边栏", "Collapse sidebar")} size="sm" variant="quiet" onClick={onToggle}>
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </IconButton>
       </div>

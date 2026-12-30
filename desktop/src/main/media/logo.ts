@@ -1,7 +1,7 @@
 /**
- * "Xoá logo Gemini": cleans downloaded Flow videos one at a time with the bundled engine and keeps the original.
+ * "去除 Gemini 水印": cleans downloaded Flow videos one at a time with the bundled engine and keeps the original.
  * The cleaned copy takes the output's place in the library only after it checks out (same length, sane size);
- * the original moves to the "Bản gốc có logo" folder next to it. Any doubt leaves the original untouched.
+ * the original moves to the "含水印原文件" folder next to it. Any doubt leaves the original untouched.
  * No Electron here: the engine is injected (media/logoEngine.ts in the app, a fake in tests).
  */
 import { createHash } from "node:crypto";
@@ -77,17 +77,21 @@ export class LogoCleaner {
     try {
       await this.cleanOne(id);
     } catch (e) {
+      if (this.stopped) return;
       this.deps.log("error", "logo cleaner crashed", { output: id, error: e instanceof Error ? e.stack : String(e) });
-      this.finish(id, "failed", "Chưa xoá được logo — giữ nguyên bản gốc");
+      this.finish(id, "failed", "未能去除水印 — 已保留原文件");
     } finally {
       this.running = null;
       this.abort = null;
-      this.deps.changed();
-      void this.pump();
+      if (!this.stopped) {
+        this.deps.changed();
+        void this.pump();
+      }
     }
   }
 
   private finish(id: string, state: "none" | "failed", note: string) {
+    if (this.stopped) return;
     if (this.deps.store.getOutput(id)) this.deps.store.setOutputLogo(id, state, note);
   }
 
@@ -95,12 +99,14 @@ export class LogoCleaner {
     const { store, engine, log, probe } = this.deps;
     const out = store.getOutput(id);
     if (!out || out.deletedAt !== null || out.originalFile) return;
-    if (!engine) return this.finish(id, "failed", "Bản app này chưa có bộ xoá logo — giữ nguyên bản gốc");
+    if (!engine) return this.finish(id, "failed", "此应用版本未内置去水印引擎 — 已保留原文件");
     const st = await fs.stat(out.file).catch(() => null);
-    if (!st?.isFile()) return this.finish(id, "failed", "Tệp kết quả không còn trên máy");
+    if (this.stopped) return;
+    if (!st?.isFile()) return this.finish(id, "failed", "结果文件已不在本机");
     const sourceMs = out.kind === "video" ? out.durationMs ?? (await probe(out.file).catch(() => null)) : null;
     const sourceImage = out.kind === "image" ? await this.deps.probeImage?.(out.file).catch(() => null) ?? null : null;
-    if (out.kind === "image" && !sourceImage) return this.finish(id, "failed", "Không đọc được ảnh gốc — giữ nguyên bản gốc");
+    if (this.stopped) return;
+    if (out.kind === "image" && !sourceImage) return this.finish(id, "failed", "无法读取原图 — 已保留原文件");
     const started = Date.now();
     this.abort = new AbortController();
     const timer = setTimeout(() => this.abort?.abort(), this.deps.timeoutMs ?? 20 * 60_000);
@@ -116,6 +122,7 @@ export class LogoCleaner {
     } finally {
       clearTimeout(timer);
     }
+    if (this.stopped) return;
     const dir = path.dirname(out.file);
     const base = path.basename(out.file);
     const part = path.join(dir, `.${base}.logo-${id.slice(0, 8)}.part`);
@@ -123,10 +130,14 @@ export class LogoCleaner {
     const check = out.kind === "image"
       ? acceptCleanedImage({ source: sourceImage, cleaned: await this.deps.probeImage?.(part).catch(() => null) ?? null, cleanedBytes: data.byteLength })
       : acceptCleaned({ sourceMs, cleanedMs: await probe(part).catch(() => null), cleanedBytes: data.byteLength, sourceBytes: st.size });
+    if (this.stopped) {
+      await fs.rm(part, { force: true });
+      return;
+    }
     if (!check.ok) {
       await fs.rm(part, { force: true });
       log("warn", "logo cleaned copy refused", { output: id, reason: check.reason });
-      return this.finish(id, "failed", `${check.reason} — giữ nguyên bản gốc`);
+      return this.finish(id, "failed", `${check.reason} — 已保留原文件`);
     }
     // The output may have been deleted or downloaded again meanwhile: then the cleaned copy is dropped.
     const now = store.getOutput(id);

@@ -3,7 +3,7 @@ import { estimateCredits, validateSpec, planEdit, planExtend, planUpscale, type 
 import { parsePrefs, specChips } from "./composer";
 import { isLightQualified } from "./lightwait";
 
-const spec = (durationSec: Duration, resolution: "360p" | "720p" = "360p"): JobSpec => ({ mode: "video_text", model: "omni-1.2-flash", prompt: "Vietnamese adult vlogger", aspect: "16:9", count: 1, durationSec, resolution });
+const spec = (durationSec: Duration, resolution: "360p" | "720p" = "360p"): JobSpec => ({ mode: "video_text", model: "omni-1.2-flash", prompt: "Chinese adult vlogger", aspect: "16:9", count: 1, durationSec, resolution });
 describe("Omni 1.2 verified rules", () => {
   it("accepts the requested 15 seconds without shortening", () => {
     expect(validateSpec(spec(15))).toMatchObject({ ok: true, value: { durationSec: 15, model: "omni-1.2-flash" } });
@@ -23,7 +23,7 @@ describe("Omni 1.2 verified rules", () => {
   it("round trips a saved 15-second choice", () => {
     const prefs = parsePrefs(JSON.stringify({ videoModel: "omni-1.2-flash", durationSec: 15 }));
     expect(prefs.durationSec).toBe(15);
-    expect(specChips(spec(15))).toContain("15 giây");
+    expect(specChips(spec(15))).toContain("15 秒");
   });
   it("does not inherit light-wait qualification", () => expect(isLightQualified(spec(15))).toBe(false));
   const job = { id: "test", status: "done" as const, spec: spec(3), flow: { projectId: "12345678-1234-1234-1234-123456789012", outputs: [{ mediaId: "22345678-1234-1234-1234-123456789012", itemId: "32345678-1234-1234-1234-123456789012" }] } };

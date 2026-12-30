@@ -15,7 +15,7 @@ import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as UpdateDotjsonRouteImport } from './routes/update[.]json'
-import { Route as ViRouteImport } from './routes/vi'
+import { Route as ZhRouteImport } from './routes/zh'
 import { Route as Char123LocaleChar125RouteRouteImport } from './routes/{-$locale}/route'
 import { Route as Char123LocaleChar125AboutRouteImport } from './routes/{-$locale}/about'
 import { Route as Char123LocaleChar125ChangelogRouteImport } from './routes/{-$locale}/changelog'
@@ -62,9 +62,9 @@ const UpdateDotjsonRoute = UpdateDotjsonRouteImport.update({
   path: '/update.json',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ViRoute = ViRouteImport.update({
-  id: '/vi',
-  path: '/vi',
+const ZhRoute = ZhRouteImport.update({
+  id: '/zh',
+  path: '/zh',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char123LocaleChar125RouteRoute =
@@ -166,7 +166,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
   '/update.json': typeof UpdateDotjsonRoute
-  '/vi': typeof ViRoute
+  '/zh': typeof ZhRoute
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute
   '/{-$locale}/changelog': typeof Char123LocaleChar125ChangelogRoute
   '/{-$locale}/download': typeof Char123LocaleChar125DownloadRoute
@@ -190,7 +190,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
   '/update.json': typeof UpdateDotjsonRoute
-  '/vi': typeof ViRoute
+  '/zh': typeof ZhRoute
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute
   '/{-$locale}/changelog': typeof Char123LocaleChar125ChangelogRoute
   '/{-$locale}/download': typeof Char123LocaleChar125DownloadRoute
@@ -215,7 +215,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/studio': typeof StudioRoute
   '/update.json': typeof UpdateDotjsonRoute
-  '/vi': typeof ViRoute
+  '/zh': typeof ZhRoute
   '/{-$locale}/about': typeof Char123LocaleChar125AboutRoute
   '/{-$locale}/changelog': typeof Char123LocaleChar125ChangelogRoute
   '/{-$locale}/download': typeof Char123LocaleChar125DownloadRoute
@@ -241,7 +241,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/studio'
     | '/update.json'
-    | '/vi'
+    | '/zh'
     | '/{-$locale}/about'
     | '/{-$locale}/changelog'
     | '/{-$locale}/download'
@@ -265,7 +265,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/studio'
     | '/update.json'
-    | '/vi'
+    | '/zh'
     | '/{-$locale}/about'
     | '/{-$locale}/changelog'
     | '/{-$locale}/download'
@@ -289,7 +289,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/studio'
     | '/update.json'
-    | '/vi'
+    | '/zh'
     | '/{-$locale}/about'
     | '/{-$locale}/changelog'
     | '/{-$locale}/download'
@@ -314,7 +314,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StudioRoute: typeof StudioRoute
   UpdateDotjsonRoute: typeof UpdateDotjsonRoute
-  ViRoute: typeof ViRoute
+  ZhRoute: typeof ZhRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -361,11 +361,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UpdateDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vi': {
-      id: '/vi'
-      path: '/vi'
-      fullPath: '/vi'
-      preLoaderRoute: typeof ViRouteImport
+    '/zh': {
+      id: '/zh'
+      path: '/zh'
+      fullPath: '/zh'
+      preLoaderRoute: typeof ZhRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/{-$locale}': {
@@ -528,7 +528,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StudioRoute: StudioRoute,
   UpdateDotjsonRoute: UpdateDotjsonRoute,
-  ViRoute: ViRoute,
+  ZhRoute: ZhRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

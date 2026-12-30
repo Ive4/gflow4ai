@@ -1,4 +1,4 @@
-// "Xoá logo Gemini": copies the pinned engine files of @pilio/gemini-watermark-remover into out/logo-engine,
+// "去除 Gemini 水印": copies the pinned engine files of @pilio/gemini-watermark-remover into out/logo-engine,
 // refusing any file whose SHA-256 differs from the version reviewed and tested (1.0.48).
 import { createHash } from "node:crypto";
 import fs from "node:fs";

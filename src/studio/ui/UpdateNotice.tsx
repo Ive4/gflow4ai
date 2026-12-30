@@ -9,7 +9,7 @@ const KEY = "gflow.update.dismissed";
 
 /** Offers a newer version from the website; the user decides — nothing is downloaded or installed by itself. */
 export function UpdateNotice({ api, current }: { api: StudioApi; current: string }) {
-  const vi = useStudioLocale() === "vi";
+  const zh = useStudioLocale() === "zh";
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   useEffect(() => {
@@ -27,14 +27,14 @@ export function UpdateNotice({ api, current }: { api: StudioApi; current: string
     <div role="status" className="glass fixed bottom-4 right-4 z-40 flex max-w-sm items-start gap-3 rounded-2xl p-4">
       <Download className="mt-0.5 size-5 shrink-0 text-brand-ink" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">{vi ? `Có bản mới ${info.version}` : `Version ${info.version} is available`}</p>
-        <p className="mt-0.5 text-[12px] text-ink-2">{vi ? `Bạn đang dùng ${current}. Cài đè lên, hồ sơ và thư viện được giữ nguyên.` : `You have ${current}. Install over it; profiles and library are kept.`}</p>
+        <p className="text-[13px] font-semibold text-ink">{zh ? `有新版本 ${info.version} 可用` : `Version ${info.version} is available`}</p>
+        <p className="mt-0.5 text-[12px] text-ink-2">{zh ? `你当前版本为 ${current}。覆盖安装即可，配置文件和素材库都会保留。` : `You have ${current}. Install over it; profiles and library are kept.`}</p>
         <div className="mt-3 flex gap-2">
-          <Button size="sm" variant="primary" onClick={() => window.open(info.page, "_blank")}>{vi ? "Tải bản mới" : "Get update"}</Button>
-          <Button size="sm" variant="ghost" onClick={later}>{vi ? "Để sau" : "Later"}</Button>
+          <Button size="sm" variant="primary" onClick={() => window.open(info.page, "_blank")}>{zh ? "获取更新" : "Get update"}</Button>
+          <Button size="sm" variant="ghost" onClick={later}>{zh ? "稍后" : "Later"}</Button>
         </div>
       </div>
-      <IconButton label={vi ? "Đóng" : "Close"} onClick={later}><X className="size-4" /></IconButton>
+      <IconButton label={zh ? "关闭" : "Close"} onClick={later}><X className="size-4" /></IconButton>
     </div>
   );
 }

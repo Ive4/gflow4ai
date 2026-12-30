@@ -1,5 +1,5 @@
 /**
- * "Dùng làm khung đầu" on a video: the app takes the last frame itself, as a PNG at the video's own size
+ * "用作首帧" on a video: the app takes the last frame itself, as a PNG at the video's own size
  * (AC-STU-09). Images (and the web preview's sample stills) are drawn as they are.
  */
 const PNG = "image/png";
@@ -8,7 +8,7 @@ function toPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob) return reject(new Error("Không lấy được ảnh khung hình"));
+        if (!blob) return reject(new Error("无法截取画面帧"));
         void blob.arrayBuffer().then((b) => resolve(new Uint8Array(b)), reject);
       },
       PNG,
@@ -21,7 +21,7 @@ function draw(source: CanvasImageSource, width: number, height: number): Promise
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return Promise.reject(new Error("Máy không vẽ được khung hình"));
+  if (!ctx) return Promise.reject(new Error("此电脑无法绘制画面帧"));
   ctx.drawImage(source, 0, 0, width, height);
   return toPng(canvas);
 }
@@ -34,7 +34,7 @@ export function captureLastFrame(url: string, timeoutMs = 15_000): Promise<{ dat
     v.muted = true;
     v.preload = "auto";
     v.playsInline = true;
-    const timer = setTimeout(() => fail(new Error("Video tải quá lâu — thử lại")), timeoutMs);
+    const timer = setTimeout(() => fail(new Error("视频加载超时 — 请重试")), timeoutMs);
     const done = () => {
       clearTimeout(timer);
       v.removeAttribute("src");
@@ -44,7 +44,7 @@ export function captureLastFrame(url: string, timeoutMs = 15_000): Promise<{ dat
       done();
       reject(e);
     };
-    v.onerror = () => fail(new Error("Không mở được video để lấy khung cuối"));
+    v.onerror = () => fail(new Error("无法打开视频以获取最后一帧"));
     v.onloadedmetadata = () => {
       const end = Number.isFinite(v.duration) ? Math.max(0, v.duration - 0.05) : 0;
       v.currentTime = end;
@@ -52,7 +52,7 @@ export function captureLastFrame(url: string, timeoutMs = 15_000): Promise<{ dat
     v.onseeked = () => {
       const w = v.videoWidth;
       const h = v.videoHeight;
-      if (!w || !h) return fail(new Error("Video không có hình"));
+      if (!w || !h) return fail(new Error("视频没有画面"));
       draw(v, w, h).then(
         (data) => {
           done();
@@ -71,7 +71,7 @@ export function captureImage(url: string): Promise<{ data: Uint8Array; width: nu
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => draw(img, img.naturalWidth, img.naturalHeight).then((data) => resolve({ data, width: img.naturalWidth, height: img.naturalHeight }), reject);
-    img.onerror = () => reject(new Error("Không mở được ảnh"));
+    img.onerror = () => reject(new Error("无法打开图片"));
     img.src = url;
   });
 }

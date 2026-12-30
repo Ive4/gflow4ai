@@ -73,7 +73,7 @@ export const modifiersOf = (e: { altKey: boolean; ctrlKey: boolean; metaKey: boo
 
 /**
  * What a key press in the view becomes: a forwarded key (special keys, editing shortcuts) or null when the
- * character should arrive as typed text instead (so Vietnamese input methods work).
+ * character should arrive as typed text instead (so CJK/IME input methods work).
  */
 export function keyFromEvent(e: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): { key: LiveKey; modifiers: LiveModifiers } | null {
   const modifiers = modifiersOf(e);

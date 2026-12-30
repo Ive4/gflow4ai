@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProxyCheck } from "../api";
 import { chromeUiLocale, clockMismatch, countryDrift, DEFAULT_NETWORK_PREFS, describeIdentity, languagesForTag, resolveNetwork, resolvePlainNetwork, sanitizeNetworkPrefs, validateNetworkPrefs, type NetworkPrefs } from "./network";
 
-const us: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.7", countryCode: "US", country: "Hoa Kỳ", city: "San Jose", timezone: "America/Los_Angeles" };
+const us: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.7", countryCode: "US", country: "美国", city: "San Jose", timezone: "America/Los_Angeles" };
 const prefs = (tz: NetworkPrefs["timezone"], lang: NetworkPrefs["language"]): NetworkPrefs => ({ timezone: tz, language: lang });
 
 describe("resolveNetwork — time zone and languages follow the proxy", () => {
@@ -26,7 +26,7 @@ describe("resolveNetwork — time zone and languages follow the proxy", () => {
   });
 
   it("refuses to open when a multi-zone country gives no zone (fail closed)", () => {
-    const noZone: ProxyCheck = { ok: true, checkedAt: 1, countryCode: "US", country: "Hoa Kỳ", timezone: "Not/AZone" };
+    const noZone: ProxyCheck = { ok: true, checkedAt: 1, countryCode: "US", country: "美国", timezone: "Not/AZone" };
     const r = resolveNetwork(DEFAULT_NETWORK_PREFS, { hasProxy: true, check: noZone });
     expect(r).toMatchObject({ ok: false, field: "timezone" });
   });
@@ -84,10 +84,10 @@ describe("network prefs validation", () => {
     expect(chromeUiLocale(null)).toBeNull();
   });
 
-  it("describes the identity in Vietnamese", () => {
+  it("describes the identity in Simplified Chinese", () => {
     const winter = Date.UTC(2026, 0, 15);
-    expect(describeIdentity({ timezone: "America/Los_Angeles", languages: ["en-US", "en"] }, winter)).toBe("Giờ Los Angeles (UTC−8) · Tiếng Anh (Mỹ)");
-    expect(describeIdentity({ timezone: null, languages: null })).toBe("Giờ của máy · ngôn ngữ của Chrome");
+    expect(describeIdentity({ timezone: "America/Los_Angeles", languages: ["en-US", "en"] }, winter)).toBe("Los Angeles 时间 (UTC−8) · 美国英语");
+    expect(describeIdentity({ timezone: null, languages: null })).toBe("本机时间 · Chrome 默认语言");
   });
 });
 
@@ -100,7 +100,7 @@ describe("plain Chrome (sign-in without a control connection)", () => {
   });
 
   it("does not block a plain launch when the proxy's zone is unknown (the clock is not changed there)", () => {
-    const noZone: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.8", countryCode: "US", country: "Hoa Kỳ" };
+    const noZone: ProxyCheck = { ok: true, checkedAt: 1, ip: "203.0.113.8", countryCode: "US", country: "美国" };
     const r = resolvePlainNetwork(DEFAULT_NETWORK_PREFS, { hasProxy: true, check: noZone }, "Asia/Saigon");
     expect(r.ok && r.value).toEqual({ timezone: "Asia/Saigon", languages: ["en-US", "en"], machineClock: true });
   });
@@ -123,14 +123,14 @@ describe("plain Chrome (sign-in without a control connection)", () => {
   });
 
   it("describes the machine's clock as such", () => {
-    expect(describeIdentity({ timezone: "Asia/Saigon", languages: ["en-US"], machineClock: true }, JAN)).toMatch(/^Giờ của máy \(UTC\+7\) · /);
+    expect(describeIdentity({ timezone: "Asia/Saigon", languages: ["en-US"], machineClock: true }, JAN)).toMatch(/^本机时间 \(UTC\+7\) · /);
   });
 });
 
 describe("countryDrift — warn when a rotating proxy lands in another country", () => {
   it("flags a check whose country differs from the one Chrome was opened with", () => {
-    const drift = countryDrift({ countryCode: "US" }, { ok: true, checkedAt: 1, countryCode: "DE", country: "Đức" });
-    expect(drift).toEqual({ from: "US", to: "DE", toName: "Đức" });
+    const drift = countryDrift({ countryCode: "US" }, { ok: true, checkedAt: 1, countryCode: "DE", country: "德国" });
+    expect(drift).toEqual({ from: "US", to: "DE", toName: "德国" });
   });
 
   it("stays quiet for the same country, a failed check, or missing data", () => {

@@ -219,7 +219,7 @@ export async function runSelfTest(o: {
     });
 
     if (o.logoDir) {
-      // Optional: real Flow videos (logo included) cleaned by the bundled engine in its hidden window ("Xoá logo Gemini").
+      // Optional: real Flow videos (logo included) cleaned by the bundled engine in its hidden window ("去除 Gemini 水印").
       const store = (svc as unknown as { deps: { store: Store } }).deps.store;
       const work = path.join(reportDir, "logo");
       fs.mkdirSync(work, { recursive: true });
@@ -288,7 +288,7 @@ export async function runSelfTest(o: {
 
   await step("create profile with authenticated proxy", async () => {
     const p = await svc.createProfile({
-      name: "Kiểm thử A",
+      name: "测试 A",
       avatar: 1,
       note: "self-test",
       proxy: { mode: "set", raw: `http://${user}:${pass}@127.0.0.1:${upPort}` },
@@ -395,7 +395,7 @@ export async function runSelfTest(o: {
     return { candidates: candidates.length };
   });
 
-  await step("Kiểm danh tính: the page sees the proxy's IP, country, clock and language, WebRTC shows nothing", async () => {
+  await step("身份检查: the page sees the proxy's IP, country, clock and language, WebRTC shows nothing", async () => {
     const tabsBefore = prof(A)?.chrome.tabs.length ?? 0;
     const r = await svc.checkIdentity(A);
     const rows = Object.fromEntries(r.rows.map((x) => [x.key, x.status]));
@@ -473,10 +473,10 @@ export async function runSelfTest(o: {
     await click(0.5, 0.2);
     const fresh = await waitFor(() => (svc.getFrame(A)?.at ?? 0) > before && svc.getFrame(A), 1500);
     assert(fresh, "the picture did not refresh right after the click");
-    await svc.sendInput(A, { kind: "text", tabId, text: "Xin chào ă" });
+    await svc.sendInput(A, { kind: "text", tabId, text: "你好世界啊" });
     await svc.sendInput(A, { kind: "key", tabId, key: "Backspace", modifiers: 0 });
     const typed = String(await svc.debugEvaluate(A, "document.activeElement && document.activeElement.id + '|' + document.activeElement.value"));
-    assert(typed === "t|Xin chào ", `typing did not reach the box (${typed})`);
+    assert(typed === "t|你好世界", `typing did not reach the box (${typed})`);
     await svc.sendInput(A, { kind: "key", tabId, key: "a", modifiers: 2 });
     await svc.sendInput(A, { kind: "text", tabId, text: "OK" });
     const replaced = String(await svc.debugEvaluate(A, "document.getElementById('t').value"));
@@ -520,7 +520,7 @@ export async function runSelfTest(o: {
     return { token: asset.token.slice(0, 8), width };
   });
 
-  await step("Nghe thử: Flow's sample of a preset voice comes through the profile's proxy, plays in the app, then plays from disk (AC-VOI-04)", async () => {
+  await step("试听音色: Flow's sample of a preset voice comes through the profile's proxy, plays in the app, then plays from disk (AC-VOI-04)", async () => {
     const before = seen.ok;
     const first = await svc.previewVoice("Sulafat");
     assert(!first.cached && first.url === "fsmedia://voice/Sulafat", `first preview ${JSON.stringify(first)}`);
@@ -545,7 +545,7 @@ export async function runSelfTest(o: {
     return { seconds: Math.round(duration * 100) / 100, cachedSecond: again.cached };
   });
 
-  await step("Studio inputs: a frame drawn on a canvas from fsmedia:// becomes an asset (Dùng làm khung đầu)", async () => {
+  await step("Studio inputs: a frame drawn on a canvas from fsmedia:// becomes an asset (用作首帧)", async () => {
     const shot = path.join(reportDir, "frame-profile-a.jpg");
     const [asset] = await svc.stageImages([shot]);
     assert(asset, "no staged image");
@@ -554,7 +554,7 @@ export async function runSelfTest(o: {
     )) as string;
     assert(dataUrl.startsWith("data:image/png;base64,"), `canvas read refused: ${dataUrl.slice(0, 40)}`);
     const png = new Uint8Array(Buffer.from(dataUrl.slice("data:image/png;base64,".length), "base64"));
-    const frame = await svc.stageImageData("khung-cuoi.png", png);
+    const frame = await svc.stageImageData("last-frame.png", png);
     assert(/^[0-9a-f]{32}$/.test(frame.token) && frame.bytes === png.length, "frame not staged");
     return { pngBytes: png.length };
   });
@@ -581,7 +581,7 @@ export async function runSelfTest(o: {
     const [ej] = await svc.addJobs(edit);
     assert(ej && ej.status === "queued" && ej.origin === "studio" && ej.estimate === EDIT_PRICE_UPLOAD, `edit job ${ej?.status} ${ej?.estimate}`);
     const [img] = await svc.stageImages([path.join(reportDir, "frame-profile-a.jpg")]);
-    const c = await svc.saveCharacter({ name: "Kiểm thử Bà Tư", personality: "self-test", portrait: img!.token, body: null, voice: { kind: "preset", preset: "Sulafat" } });
+    const c = await svc.saveCharacter({ name: "测试角色", personality: "self-test", portrait: img!.token, body: null, voice: { kind: "preset", preset: "Sulafat" } });
     const [sj] = await svc.syncCharacters([c.id], [A]);
     assert(sj && sj.status === "queued" && sj.estimate === 0 && sj.pinned && sj.spec.mode === "character_sync", `sync job ${sj?.status}`);
     await wait(2000);
@@ -623,7 +623,7 @@ export async function runSelfTest(o: {
     return { titles: tabs.map((t) => t.title) };
   });
 
-  await step("Mở trong Flow: the item opens in a new tab of the profile's parked Chrome, shown in the app's view (AC-PRJ-06)", async () => {
+  await step("在 Flow 中打开: the item opens in a new tab of the profile's parked Chrome, shown in the app's view (AC-PRJ-06)", async () => {
     const store = (svc as unknown as { deps: { store: Store } }).deps.store;
     const jobId = randomUUID();
     const outId = randomUUID();
@@ -750,17 +750,17 @@ export async function runSelfTest(o: {
     const r = await inWindow<{ tips: number; text: string; box: string | null; turns: number }>(`(async () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", ctrlKey: true }));
       await new Promise((res) => setTimeout(res, 800));
-      const tips = [...document.querySelectorAll("button")].filter((b) => b.textContent.includes("Gợi ý ·"));
+      const tips = [...document.querySelectorAll("button")].filter((b) => b.textContent.includes("推荐 ·"));
       const text = tips[0] ? tips[0].querySelector("span:last-child").textContent : "";
       tips[0] && tips[0].click();
       await new Promise((res) => setTimeout(res, 400));
-      const box = document.querySelector('textarea[aria-label^="Câu lệnh"]');
-      return { tips: tips.length, text, box: box ? box.value : null, turns: document.querySelectorAll('article[aria-label^="Lượt "]').length };
+      const box = document.querySelector('textarea[aria-label^="提示词"]');
+      return { tips: tips.length, text, box: box ? box.value : null, turns: document.querySelectorAll('article[aria-label^="轮次 "]').length };
     })()`);
     await wait(800);
     assert(r.tips === 3 && r.text && r.box === r.text && r.turns === 0, JSON.stringify(r));
     assert(snap().jobs.length === jobsBefore, "a suggestion made a job");
-    await inWindow(`(() => { const b = document.querySelector('textarea[aria-label^="Câu lệnh"]'); if (b) { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; set.call(b, ""); b.dispatchEvent(new Event("input", { bubbles: true })); } return true; })()`);
+    await inWindow(`(() => { const b = document.querySelector('textarea[aria-label^="提示词"]'); if (b) { const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; set.call(b, ""); b.dispatchEvent(new Event("input", { bubbles: true })); } return true; })()`);
     return { tips: r.tips, filled: r.box?.slice(0, 40) };
   });
 
@@ -776,7 +776,7 @@ export async function runSelfTest(o: {
         const n = chunk * 100 + k;
         const id = randomUUID();
         ids.push(id);
-        return { id, batchId: randomUUID(), profileId: A, pool: [A], pinned: false, spec: { mode: "image" as const, model: "nano-banana-2.1" as const, aspect: "16:9" as const, count: 1 as const, prompt: `Kiểm thử 1000 lượt #${n}` }, estimate: 0, origin: "studio" as const };
+        return { id, batchId: randomUUID(), profileId: A, pool: [A], pinned: false, spec: { mode: "image" as const, model: "nano-banana-2.1" as const, aspect: "16:9" as const, count: 1 as const, prompt: `测试 1000 轮次 #${n}` }, estimate: 0, origin: "studio" as const };
       });
       jobs.forEach((j, k) => {
         const at = base + (chunk * 100 + k) * 60_000;
@@ -791,7 +791,7 @@ export async function runSelfTest(o: {
       const runs = await inWindow<{ out: number[]; first: number; more: number }>(`(async () => {
         // Polls with a short timer (not animation frames) so a stalled window fails instead of waiting forever.
         const until = (f) => new Promise((res, rej) => { const t0 = performance.now(); const tick = () => f() ? res() : performance.now() - t0 > 15000 ? rej(new Error("timeout")) : setTimeout(tick, 4); tick(); });
-        const turns = () => document.querySelectorAll('article[aria-label^="Lượt "]').length;
+        const turns = () => document.querySelectorAll('article[aria-label^="轮次 "]').length;
         const out = [];
         for (let i = 0; i < 5; i++) {
           window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", ctrlKey: true }));
@@ -806,7 +806,7 @@ export async function runSelfTest(o: {
         }
         // Scrolling to the top loads the next 30 turns above.
         const first = turns();
-        const area = document.querySelector('article[aria-label^="Lượt "]').closest(".scroll-area");
+        const area = document.querySelector('article[aria-label^="轮次 "]').closest(".scroll-area");
         area.scrollTop = 0;
         area.dispatchEvent(new Event("scroll"));
         await until(() => turns() >= first + 30);
@@ -829,7 +829,7 @@ export async function runSelfTest(o: {
   let plainOk = false;
   await step("plain Chrome for sign-in: no control connection, still only through the proxy", async () => {
     const p = await svc.createProfile({
-      name: "Kiểm thử E",
+      name: "测试 E",
       avatar: 4,
       note: "self-test plain",
       proxy: { mode: "set", raw: `http://${user}:${pass}@127.0.0.1:${upPort}` },
@@ -915,7 +915,7 @@ export async function runSelfTest(o: {
     });
   }
 
-  await step("chờ nhẹ: real Chrome hands over its wire headers, rests, and the job keeps the proxy route until it lets go (AC-DHT-05/06/12)", async () => {
+  await step("轻量等待: real Chrome hands over its wire headers, rests, and the job keeps the proxy route until it lets go (AC-DHT-05/06/12)", async () => {
     if (prof(A)?.chrome.state !== "running") await svc.startChrome(A, { url: "https://example.com/" });
     // 1. The page's own POST with the headers Chrome really sent (ExtraInfo: cookies included), in memory only.
     const tab = await (svc as unknown as { workTab(id: string): Promise<import("./chrome/tab").TabControl> }).workTab(A);
@@ -998,7 +998,7 @@ export async function runSelfTest(o: {
 
   await step("dead proxy never opens Chrome", async () => {
     const p = await svc.createProfile({
-      name: "Kiểm thử B",
+      name: "测试 B",
       avatar: 2,
       note: "",
       proxy: { mode: "set", raw: "127.0.0.1:9" },
@@ -1018,7 +1018,7 @@ export async function runSelfTest(o: {
 
   await step("closing the Chrome window is detected", async () => {
     const p = await svc.createProfile({
-      name: "Kiểm thử C",
+      name: "测试 C",
       avatar: 3,
       note: "",
       proxy: { mode: "none" },
@@ -1083,7 +1083,7 @@ export async function runSelfTest(o: {
         `real proxy ${n + 1}/${lines.length}: exit IP, time zone and language in the page`,
         async () => {
           const p = await svc.createProfile({
-            name: "Kiểm thử proxy thật",
+            name: "真实代理测试",
             avatar: 4,
             note: "",
             proxy: { mode: "set", raw: line },

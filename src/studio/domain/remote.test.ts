@@ -1,6 +1,6 @@
 /** Remote access rules (docs/build-2.3/spec.md AC-RMT-*, AC-OAU-*). */
 import { describe, expect, it } from "vitest";
-import { translateVi } from "../ui/i18n";
+import { translateZh } from "../ui/i18n";
 import {
   checkRemotePort,
   cleanClientName,
@@ -32,7 +32,7 @@ describe("hostname (AC-RMT-15)", () => {
   });
   it("refuses IPs, ports, paths, single labels and quick-link addresses", () => {
     for (const bad of ["", "localhost", "1.2.3.4", "flow.example.com:8443", "flow.example.com/mcp", "-a.example.com", "a..example.com", "x.trycloudflare.com", "user@flow.example.com", "flow.example.123"]) expect(validateHostname(bad).ok, bad).toBe(false);
-    expect(validateHostname("x.trycloudflare.com")).toMatchObject({ error: "Địa chỉ trycloudflare.com là đường tạm — chọn chế độ Đường tạm" });
+    expect(validateHostname("x.trycloudflare.com")).toMatchObject({ error: "trycloudflare.com 地址属于临时链接 — 请选择 Cloudflare 临时链接模式" });
   });
 });
 
@@ -44,7 +44,7 @@ describe("tunnel token (AC-RMT-03/15)", () => {
     expect(parseTunnelToken(`"${GOOD}"`)).toMatchObject({ ok: true, token: GOOD });
   });
   it("refuses anything that is not a connector token", () => {
-    expect(parseTunnelToken("")).toMatchObject({ ok: false, error: "Dán token đường hầm từ Cloudflare" });
+    expect(parseTunnelToken("")).toMatchObject({ ok: false, error: "请粘贴来自 Cloudflare 的隧道令牌" });
     for (const bad of ["abc", tok({ a: "x", t: "not-a-uuid", s: "y" }), tok({ a: "x", t: "6ff42ae2-765d-4adf-8112-31c55c1551ef" }), "eyJ<script>", "x".repeat(5000)]) expect(parseTunnelToken(bad).ok, bad.slice(0, 20)).toBe(false);
   });
 });
@@ -53,7 +53,7 @@ describe("ports and timings", () => {
   it("the receiving port defaults to 47832 and never equals the API port", () => {
     expect(REMOTE_PORT_DEFAULT).toBe(47832);
     expect(checkRemotePort(47832, 47831)).toBeNull();
-    expect(checkRemotePort(47831, 47831)).toBe("Cổng nhận từ xa phải khác cổng API");
+    expect(checkRemotePort(47831, 47831)).toBe("远程接收端口必须与 API 端口不同");
     expect(checkRemotePort(80, 47831)).not.toBeNull();
   });
   it("restarts back off 2/5/15/30/60 s, five attempts (AC-RMT-05)", () => {
@@ -110,7 +110,7 @@ describe("OAuth rules (AC-OAU-03/05/07)", () => {
   });
   it("client names are one plain line", () => {
     expect(cleanClientName('Claude <img src=x onerror="a">')).toBe("Claude img src=x onerror= a");
-    expect(cleanClientName("")).toBe("Ứng dụng agent");
+    expect(cleanClientName("")).toBe("Agent 应用");
     expect(cleanClientName("x".repeat(100))).toHaveLength(60);
   });
 });
@@ -127,8 +127,9 @@ describe("snippets", () => {
 describe("English for every remote message", () => {
   it("translates labels and tunnel messages", () => {
     const all = [...Object.values(REMOTE_STATE_LABEL), ...Object.values(REMOTE_MODE_LABEL), ...Object.values(REMOTE_MODE_HINT), ...Object.values(TUNNEL_MSG)];
-    for (const vi of all) expect(translateVi(vi), vi).not.toBe(vi);
-    expect(translateVi(`${TUNNEL_MSG.gaveUp} (${TUNNEL_MSG.noEdge})`)).toBe("The connection stopped 5 times in a row — click Try again (Could not reach Cloudflare — the network may block outgoing connections (port 7844))");
-    expect(translateVi(`${TUNNEL_MSG.portBusy} (47832)`)).toBe("The remote receiving port is busy — choose another port (47832)");
+    for (const zh of all) expect(translateZh(zh), zh).not.toBe(zh);
+    expect(translateZh(`${TUNNEL_MSG.gaveUp} (${TUNNEL_MSG.noEdge})`)).toBe("The connection stopped 5 times in a row — click Try again (Could not reach Cloudflare — the network may block outgoing connections (port 7844))");
+    expect(translateZh(`${TUNNEL_MSG.portBusy} (47832)`)).toBe("The remote receiving port is busy — choose another port (47832)");
+    expect(translateZh(TUNNEL_MSG.verify.replace("<接收端口>", "47832"))).toBe("The tunnel is running but the public address does not answer as this app — check that the Public Hostname points to http://127.0.0.1:47832");
   });
 });

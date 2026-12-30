@@ -44,16 +44,16 @@ describe("parseProxy (AC-PRF-03)", () => {
   it("rejects unknown schemes, bad ports, bad hosts and empty input", () => {
     expect(err("ftp://h.io:21")).toMatch(/ftp/);
     expect(err("socks4://h.io:1080")).toMatch(/socks4/);
-    expect(err("h.io:0")).toMatch(/Cổng/);
-    expect(err("h.io:65536")).toMatch(/Cổng/);
-    expect(err("h.io:80a")).toMatch(/Cổng/);
-    expect(err("bad_host!:80")).toMatch(/không hợp lệ/);
-    expect(err("   ")).toMatch(/Chưa nhập/);
+    expect(err("h.io:0")).toMatch(/端口/);
+    expect(err("h.io:65536")).toMatch(/端口/);
+    expect(err("h.io:80a")).toMatch(/端口/);
+    expect(err("bad_host!:80")).toMatch(/无效/);
+    expect(err("   ")).toMatch(/请输入代理/);
     expect(err("h.io")).toMatch(/host:port/);
   });
 
   it("rejects mixing user@ and :user:pass", () => {
-    expect(err("a:b@h.io:80:c:d")).toMatch(/một kiểu/);
+    expect(err("a:b@h.io:80:c:d")).toMatch(/一种格式/);
   });
 });
 

@@ -3,6 +3,9 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "bin": {
+    "gflow-mcp": "./desktop/out/mcp-stdio.mjs"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -11,7 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "mcp:stdio": "node desktop/out/mcp-stdio.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

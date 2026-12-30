@@ -77,11 +77,11 @@ describe("Store (AC-PRF-01/02)", () => {
 
   it("keeps profiles across an app restart (AC-PRF-01)", () => {
     const { store, file } = open();
-    store.insert({ id: ID, name: "Mây Sớm", avatar: 3, note: "chính", proxy: null }, 1000);
+    store.insert({ id: ID, name: "晨云", avatar: 3, note: "主账号", proxy: null }, 1000);
     store.setSession(ID, "signed_in", 2000);
     store.close();
     const reopened = new Store(file, fakeVault());
-    expect(reopened.list()).toMatchObject([{ id: ID, name: "Mây Sớm", avatar: 3, note: "chính", session: { state: "signed_in", checkedAt: 2000 } }]);
+    expect(reopened.list()).toMatchObject([{ id: ID, name: "晨云", avatar: 3, note: "主账号", session: { state: "signed_in", checkedAt: 2000 } }]);
     reopened.close();
   });
 
@@ -94,12 +94,12 @@ describe("Store (AC-PRF-01/02)", () => {
       CREATE TABLE profiles (id TEXT PRIMARY KEY, name TEXT NOT NULL, avatar INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
         last_opened_at INTEGER, proxy_scheme TEXT, proxy_host TEXT, proxy_port INTEGER, proxy_username TEXT, proxy_secret BLOB, proxy_check TEXT,
         session_state TEXT NOT NULL DEFAULT 'unknown', session_checked_at INTEGER);
-      INSERT INTO profiles (id, name, avatar, created_at, updated_at, session_state) VALUES ('${ID}', 'Cũ', 2, 1, 1, 'signed_in');
+      INSERT INTO profiles (id, name, avatar, created_at, updated_at, session_state) VALUES ('${ID}', '旧配置', 2, 1, 1, 'signed_in');
       PRAGMA user_version = 1;`);
     old.close();
     const store = new Store(file, fakeVault());
-    expect(store.get(ID)).toMatchObject({ name: "Cũ", session: { state: "signed_in" }, network: { prefs: { timezone: { mode: "proxy" }, language: { mode: "proxy" } }, applied: null } });
-    store.update(ID, { name: "Cũ", avatar: 2, note: "" }, undefined, 2, { timezone: { mode: "fixed", value: "Asia/Tokyo" }, language: { mode: "system", value: null } });
+    expect(store.get(ID)).toMatchObject({ name: "旧配置", session: { state: "signed_in" }, network: { prefs: { timezone: { mode: "proxy" }, language: { mode: "proxy" } }, applied: null } });
+    store.update(ID, { name: "旧配置", avatar: 2, note: "" }, undefined, 2, { timezone: { mode: "fixed", value: "Asia/Tokyo" }, language: { mode: "system", value: null } });
     store.setNetworkApplied(ID, { at: 3, timezone: "Asia/Tokyo", languages: null });
     store.close();
     const again = new Store(file, fakeVault());
@@ -131,11 +131,11 @@ describe("Store (AC-PRF-01/02)", () => {
     store.insert({ id: ID, name: "A", avatar: 0, note: "", proxy: null }, 1);
     store.setFlowCredits(ID, 960, 5);
     store.setFlowProject(ID, "proj-1");
-    const spec = { mode: "video_text" as const, prompt: "Mèo đi dạo", model: "omni-1.1-flash" as const, aspect: "16:9" as const, count: 1 as const, resolution: "360p" as const, durationSec: 4 as const };
+    const spec = { mode: "video_text" as const, prompt: "散步的小猫", model: "omni-1.1-flash" as const, aspect: "16:9" as const, count: 1 as const, resolution: "360p" as const, durationSec: 4 as const };
     store.insertJobs(
       [
         { id: "j1", batchId: "b", profileId: ID, pool: [ID], pinned: true, spec, estimate: 4 },
-        { id: "j2", batchId: "b", profileId: null, pool: [ID], pinned: false, spec: { ...spec, prompt: "Hai" }, estimate: 4 },
+        { id: "j2", batchId: "b", profileId: null, pool: [ID], pinned: false, spec: { ...spec, prompt: "第二条" }, estimate: 4 },
       ],
       10,
     );
@@ -145,7 +145,7 @@ describe("Store (AC-PRF-01/02)", () => {
     const again = new Store(file, fakeVault());
     expect(again.get(ID)?.flow).toEqual({ projectId: "proj-1", credits: 960, creditsAt: 5 });
     expect(again.queuedJobs().map((j) => j.id)).toEqual(["j2"]);
-    expect(again.getJob("j1")).toMatchObject({ status: "done", charged: 4, flow: { outputs: [{ mediaId: "m1" }] }, spec: { prompt: "Mèo đi dạo" } });
+    expect(again.getJob("j1")).toMatchObject({ status: "done", charged: 4, flow: { outputs: [{ mediaId: "m1" }] }, spec: { prompt: "散步的小猫" } });
     expect(again.submittedSince(0)).toEqual([{ profileId: ID, charged: 4, submittedAt: 20 }]);
     expect(again.outputsFor(["j1"]).map((o) => o.mediaId)).toEqual(["m1"]);
     again.delete(ID);

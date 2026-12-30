@@ -21,7 +21,7 @@ export function SidebarCredit({ collapsed }: { collapsed: boolean }) {
       data-maker-credit
       onClick={() => nav.go("settings", "about")}
       title={collapsed ? MAKER_SIGNATURE : undefined}
-      aria-label={`${MAKER_SIGNATURE} · ${t("Giới thiệu", "About")}`}
+      aria-label={`${MAKER_SIGNATURE} · ${t("关于", "About")}`}
       className={cx(
         "group flex items-center rounded-[12px] text-ink-3 opacity-80 transition-[opacity,background-color] duration-200 hover:bg-surface/60 hover:opacity-100",
         collapsed ? "mx-auto size-10 justify-center" : "mx-3 gap-2.5 px-2 py-1.5",
@@ -43,7 +43,7 @@ export function MakerCard() {
   return (
     <section data-maker-card className="glass-card overflow-hidden rounded-panel">
       <div className="flex flex-col items-center px-6 pb-7 pt-8 text-center">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-3">{t("Thiết kế và phát triển bởi", "Designed and built by")}</p>
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-3">{t("设计与开发", "Designed and built by")}</p>
         <img src={logoFull} alt={MAKER_NAME} draggable={false} width={360} height={213} className="mt-5 h-auto w-[264px] select-none" />
         <p className="mt-4 text-sm text-ink-3">© 2026 {MAKER_NAME}</p>
       </div>

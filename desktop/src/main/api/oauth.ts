@@ -1,7 +1,7 @@
 /**
  * OAuth 2.1 authorization server for remote MCP clients (docs/build-2.3 AC-OAU-01…09): metadata documents,
  * dynamic registration of public clients, authorization code + PKCE S256, rotating refresh tokens and
- * revocation. The approval gate is an API key with "Dùng từ xa" pasted on the consent page: a connection acts
+ * revocation. The approval gate is an API key with "Remote use" pasted on the consent page: a connection acts
  * as that key (owner, scopes ≤ key, daily cap) and dies with it. Codes, tokens and keys are stored as SHA-256.
  */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -148,14 +148,14 @@ export interface OAuthDeps {
   changed(): void;
 }
 
-const MSG: Record<string, { vi: string; en: string }> = {
-  badKey: { vi: "Khoá không đúng, đã thu hồi, hoặc chưa bật “Dùng từ xa”.", en: "The key is wrong, revoked, or does not have “Remote use” turned on." },
-  noScope: { vi: "Khoá này không có quyền mà ứng dụng xin.", en: "This key does not have the permissions the app asked for." },
-  expired: { vi: "Trang cho phép đã hết hạn — quay lại ứng dụng và bấm kết nối lại.", en: "This approval page expired — go back to the app and connect again." },
-  tooMany: { vi: "Sai quá nhiều lần — quay lại ứng dụng và bấm kết nối lại.", en: "Too many wrong attempts — go back to the app and connect again." },
-  badClient: { vi: "Ứng dụng này chưa đăng ký với GFlow4AI hoặc địa chỉ quay về không khớp.", en: "This app is not registered with GFlow4AI, or its return address does not match." },
-  badRequest: { vi: "Yêu cầu kết nối thiếu thông tin (cần PKCE S256).", en: "The connection request is incomplete (PKCE S256 is required)." },
-  origin: { vi: "Biểu mẫu phải gửi từ chính trang này.", en: "The form must be sent from this page." },
+const MSG: Record<string, { zh: string; en: string }> = {
+  badKey: { zh: "密钥错误、已吊销，或未开启“远程使用”。", en: "The key is wrong, revoked, or does not have “Remote use” turned on." },
+  noScope: { zh: "此密钥缺少该应用请求的权限。", en: "This key does not have the permissions the app asked for." },
+  expired: { zh: "授权页面已过期 — 请返回应用重新点击连接。", en: "This approval page expired — go back to the app and connect again." },
+  tooMany: { zh: "错误次数过多 — 请返回应用重新点击连接。", en: "Too many wrong attempts — go back to the app and connect again." },
+  badClient: { zh: "此应用未在 GFlow4AI 注册，或回调地址不匹配。", en: "This app is not registered with GFlow4AI, or its return address does not match." },
+  badRequest: { zh: "连接请求缺少必要参数（需要 PKCE S256）。", en: "The connection request is incomplete (PKCE S256 is required)." },
+  origin: { zh: "表单必须从当前页面提交。", en: "The form must be sent from this page." },
 };
 const msg = (k: keyof typeof MSG, l: ConsentLocale) => MSG[k]![l];
 
@@ -228,7 +228,7 @@ export class OAuthServer {
         default:
           req.resume();
           sendJson(res, 404, { error: "not_found", error_description: "Unknown OAuth endpoint" }, CORS);
-          return "(khác)";
+          return "(其他)";
       }
     } catch (e) {
       if (e instanceof OAuthFail) {

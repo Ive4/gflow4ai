@@ -381,7 +381,7 @@ export const menuItemUpscale = (items: readonly MenuItemState[], to: "1080p" | "
 export const menuItem1080 = (items: readonly MenuItemState[]) => menuItemUpscale(items, "1080p");
 
 /**
- * Credits a Flow menu entry states next to its label (e.g. "4K · 50 credits", "… 20 tín dụng"); null when it
+ * Credits a Flow menu entry states next to its label (e.g. "4K · 50 credits", "… 20 积分"); null when it
  * states none — the free 1080p/720p entries observed on 03/11/2026 show no number (AC-UPS-02).
  */
 export function menuItemPrice(item: Pick<MenuItemState, "label" | "text">): number | null {
@@ -405,7 +405,7 @@ export const radioByIcon = (s: SettingsState, icon: string) => s.radios.find((r)
 /** Radio whose label (icons removed) is exactly `label` — for language-free labels like `720p`, `x2`. */
 export const radioByLabel = (s: SettingsState, label: string) => s.radios.find((r) => r.text === label) ?? null;
 
-/** Duration radio: `4s`, `4 giây`, `4 sec` … → the leading number; only labels that are a number plus a unit word. */
+/** Duration radio: `4s`, `4 秒`, `4 sec` … → the leading number; only labels that are a number plus a unit word. */
 export const radioByDuration = (s: SettingsState, sec: number) => s.radios.find((r) => new RegExp(`^${sec}\\s*\\p{L}{0,8}$`, "u").test(r.text)) ?? null;
 
 /** Flow's extend entry of the timeline "+" menu (icon, language-free). */

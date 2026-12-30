@@ -111,7 +111,7 @@ describe.skipIf(!CHROME)("real Chrome: plain sign-in mode", () => {
     cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
 
     await prepareChromePrefs(dir, { languages: ["ja-JP", "ja"], uiLocale: "ja", proxied: true });
-    const args = buildChromeArgs({ userDataDir: dir, proxyServer: `127.0.0.1:${(proxy.address() as AddressInfo).port}`, startUrl: "http://plain-signin.invalid/", lang: "ja", control: false, windowName: "Kiểm thử" });
+    const args = buildChromeArgs({ userDataDir: dir, proxyServer: `127.0.0.1:${(proxy.address() as AddressInfo).port}`, startUrl: "http://plain-signin.invalid/", lang: "ja", control: false, windowName: "测试" });
     args.splice(-1, 0, "--headless=new", ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []));
     if (!CHROME) throw new Error("FS_CHROME is required");
     const c = new PlainChrome({ chromePath: CHROME, args, spawn, exec: (f, a, o, cb) => execFile(f, a, { ...o, encoding: "utf8" }, (e, out, err) => cb(e, String(out), String(err))), env: { LANGUAGE: "ja" }, settleMs: 1500 });

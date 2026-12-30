@@ -177,20 +177,20 @@ describe("characters (AC-CHR-03, AC-CHR-04, AC-OPT-08)", () => {
     const flow = new FakeFlow({ price: 8 });
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fs-char-"));
     dirs.push(tmp);
-    const chars: DriverCharacter[] = [{ id: "c-batu", name: "Bà Tư", ref: null, staleRef: null, build: { name: "Bà Tư", personality: "Hiền, hay cười", portraitFile: portrait(tmp), voice: { kind: "preset", preset: "Sulafat" } } }];
-    const h = harness(flow, { spec: omni("@Bà Tư bưng tô phở", { mode: "video_ingredients", characters: ["c-batu"] }), characters: chars });
+    const chars: DriverCharacter[] = [{ id: "c-lin", name: "林奶奶", ref: null, staleRef: null, build: { name: "林奶奶", personality: "和蔼，爱笑", portraitFile: portrait(tmp), voice: { kind: "preset", preset: "Sulafat" } } }];
+    const h = harness(flow, { spec: omni("@林奶奶 端着一碗面", { mode: "video_ingredients", characters: ["c-lin"] }), characters: chars });
     await h.driver.run();
 
     const store = h.calls.projects.find((p) => p.role === "store")!;
     expect(store).toMatchObject({ created: true, title: storeTitleFor(store.id) });
     expect(flow.projects.get(store.id)!.title).toBe(storeTitleFor(store.id));
     const inFlow = flow.charactersIn(store.id);
-    expect(inFlow).toEqual([{ ref: h.calls.built[0]!.ref, name: "Bà Tư", personality: "Hiền, hay cười", voice: "sulafat" }]);
-    expect(h.calls.built).toEqual([{ id: "c-batu", ref: inFlow[0]!.ref, store: store.id }]);
+    expect(inFlow).toEqual([{ ref: h.calls.built[0]!.ref, name: "林奶奶", personality: "和蔼，爱笑", voice: "sulafat" }]);
+    expect(h.calls.built).toEqual([{ id: "c-lin", ref: inFlow[0]!.ref, store: store.id }]);
     // Building cost nothing: the only press is the generation itself (8 credits).
     expect(flow.log.filter((l) => l.startsWith("press:"))).toEqual(["press:MZZa6b"]);
     expect(flow.credits).toBe(960 - 8);
-    expect(h.calls.stages).toContain("assets:Dựng nhân vật Bà Tư");
+    expect(h.calls.stages).toContain("assets:正在创建角色 林奶奶");
     const work = h.calls.projects.find((p) => p.role === "work")!;
     expect(h.calls.submitted[0]!.projectId).toBe(work.id);
     expect(work.id).not.toBe(store.id);
@@ -201,12 +201,12 @@ describe("characters (AC-CHR-03, AC-CHR-04, AC-OPT-08)", () => {
     flow.selectAllIgnoredInName = true;
     const STORE = "22222222-0000-4000-8000-000000000002";
     const HALF = "33333333-0000-4000-8000-000000000009";
-    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "Bà Tư F", personality: "", voice: null });
+    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "林奶奶 F", personality: "", voice: null });
     flow.addProject(P, "w");
-    const chars: DriverCharacter[] = [{ id: "c-batu", name: "Bà Tư FS", ref: null, resumeRef: HALF, staleRef: null, build: { name: "Bà Tư FS", personality: "Hiền", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Sulafat" } } }];
-    const h = harness(flow, { spec: omni("@Bà Tư FS cười", { mode: "video_ingredients", characters: ["c-batu"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
+    const chars: DriverCharacter[] = [{ id: "c-lin", name: "林奶奶 FS", ref: null, resumeRef: HALF, staleRef: null, build: { name: "林奶奶 FS", personality: "和蔼", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Sulafat" } } }];
+    const h = harness(flow, { spec: omni("@林奶奶 FS 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
     await h.driver.run();
-    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "Bà Tư FS", personality: "Hiền", voice: "sulafat" }]);
+    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "林奶奶 FS", personality: "和蔼", voice: "sulafat" }]);
   });
 
   it("a preset Flow takes on click (dialog closes) still counts as set", async () => {
@@ -214,37 +214,37 @@ describe("characters (AC-CHR-03, AC-CHR-04, AC-OPT-08)", () => {
     flow.voiceAppliesOnClick = true;
     const STORE = "22222222-0000-4000-8000-000000000002";
     const HALF = "33333333-0000-4000-8000-000000000009";
-    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "Bà Tư", personality: "", voice: null });
+    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "林奶奶", personality: "", voice: null });
     flow.addProject(P, "w");
-    const chars: DriverCharacter[] = [{ id: "c-batu", name: "Bà Tư", ref: null, resumeRef: HALF, staleRef: null, build: { name: "Bà Tư", personality: "Hiền", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Sulafat" } } }];
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
+    const chars: DriverCharacter[] = [{ id: "c-lin", name: "林奶奶", ref: null, resumeRef: HALF, staleRef: null, build: { name: "林奶奶", personality: "和蔼", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Sulafat" } } }];
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
     await h.driver.run();
-    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "Bà Tư", personality: "Hiền", voice: "sulafat" }]);
+    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "林奶奶", personality: "和蔼", voice: "sulafat" }]);
   });
 
   it("a build that stopped half way is finished on the same Flow character, not made again", async () => {
     const flow = new FakeFlow();
     const STORE = "22222222-0000-4000-8000-000000000002";
     const HALF = "33333333-0000-4000-8000-000000000009";
-    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "Bà Tư", personality: "", voice: null });
+    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(HALF, { name: "林奶奶", personality: "", voice: null });
     flow.addProject(P, "w");
-    const chars: DriverCharacter[] = [{ id: "c-batu", name: "Bà Tư", ref: null, resumeRef: HALF, staleRef: null, build: { name: "Bà Tư", personality: "Hiền", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Achernar" } } }];
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
+    const chars: DriverCharacter[] = [{ id: "c-lin", name: "林奶奶", ref: null, resumeRef: HALF, staleRef: null, build: { name: "林奶奶", personality: "和蔼", portraitFile: "/nope.jpg", voice: { kind: "preset", preset: "Achernar" } } }];
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
     await h.driver.run();
     expect(flow.log.some((l) => l.startsWith("upload:portrait"))).toBe(false);
     expect(h.calls.created).toEqual([]);
-    expect(h.calls.built).toEqual([{ id: "c-batu", ref: HALF, store: STORE }]);
-    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "Bà Tư", personality: "Hiền", voice: "achernar" }]);
+    expect(h.calls.built).toEqual([{ id: "c-lin", ref: HALF, store: STORE }]);
+    expect(flow.charactersIn(STORE)).toEqual([{ ref: HALF, name: "林奶奶", personality: "和蔼", voice: "achernar" }]);
   });
 
   it("a character already built in this profile is not built again", async () => {
     const flow = new FakeFlow();
     const STORE = "22222222-0000-4000-8000-000000000002";
     const REF = "33333333-0000-4000-8000-000000000003";
-    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(REF, { name: "Bà Tư", personality: "", voice: "sulafat" });
+    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(REF, { name: "林奶奶", personality: "", voice: "sulafat" });
     flow.addProject(P, "Flow Studio · 03/11 · #1");
-    const chars: DriverCharacter[] = [{ id: "c-batu", name: "Bà Tư", ref: REF, staleRef: null, build: { name: "Bà Tư", personality: "", portraitFile: "/nope.jpg", voice: { kind: "auto" } } }];
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
+    const chars: DriverCharacter[] = [{ id: "c-lin", name: "林奶奶", ref: REF, staleRef: null, build: { name: "林奶奶", personality: "", portraitFile: "/nope.jpg", voice: { kind: "auto" } } }];
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars });
     await h.driver.run();
     expect(h.calls.built).toEqual([]);
     expect(flow.log.some((l) => l.includes("/character"))).toBe(false);
@@ -256,10 +256,10 @@ describe("characters (AC-CHR-03, AC-CHR-04, AC-OPT-08)", () => {
     const flow = new FakeFlow({ rejectIngredients: true });
     const STORE = "22222222-0000-4000-8000-000000000002";
     const REF = "33333333-0000-4000-8000-000000000003";
-    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(REF, { name: "Minh", personality: "", voice: null });
+    flow.addProject(STORE, STORE_PROJECT_TITLE).characters.set(REF, { name: "小明", personality: "", voice: null });
     flow.addProject(P, "w");
-    const chars: DriverCharacter[] = [{ id: "c-minh", name: "Minh", ref: REF, staleRef: null, build: { name: "Minh", personality: "", portraitFile: "/x.jpg", voice: { kind: "auto" } } }];
-    const h = harness(flow, { spec: omni("@Minh chạy", { mode: "video_ingredients", model: "veo-3.1-quality", resolution: undefined, durationSec: undefined, characters: ["c-minh"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars, cap: 200 });
+    const chars: DriverCharacter[] = [{ id: "c-ming", name: "小明", ref: REF, staleRef: null, build: { name: "小明", personality: "", portraitFile: "/x.jpg", voice: { kind: "auto" } } }];
+    const h = harness(flow, { spec: omni("@小明 奔跑", { mode: "video_ingredients", model: "veo-3.1-quality", resolution: undefined, durationSec: undefined, characters: ["c-ming"] }), project: { kind: "work", use: P, title: "" }, store: STORE, characters: chars, cap: 200 });
     await expect(h.driver.run()).rejects.toMatchObject({ kind: "content", code: "ingredient_rejected" });
     expect(h.calls.pressed).toEqual([]);
     expect(flow.log.some((l) => l.startsWith("press:"))).toBe(false);
@@ -365,7 +365,7 @@ describe("build 2.0 driver rules that stop before generating (live-safe, 0 credi
     return f;
   };
   const char = (dir: string, over: Partial<DriverCharacter["build"]> = {}): DriverCharacter[] => [
-    { id: "c-batu", name: "Bà Tư", ref: null, staleRef: null, build: { name: "Bà Tư", personality: "Hiền", portraitFile: portrait(dir), voice: { kind: "preset", preset: "Sulafat" }, ...over } },
+    { id: "c-lin", name: "林奶奶", ref: null, staleRef: null, build: { name: "林奶奶", personality: "和蔼", portraitFile: portrait(dir), voice: { kind: "preset", preset: "Sulafat" }, ...over } },
   ];
   const tmp = () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "fs-rule-"));
@@ -384,10 +384,10 @@ describe("build 2.0 driver rules that stop before generating (live-safe, 0 credi
   it("AC-PRJ-05: a project the user made is never opened, renamed or added to", async () => {
     const flow = new FakeFlow();
     const MINE = "99999999-0000-4000-8000-000000000009";
-    flow.addProject(MINE, "Dự án của anh");
+    flow.addProject(MINE, "个人项目");
     const h = harness(flow, { spec: omni("Night market") });
     await h.driver.run();
-    expect(flow.projects.get(MINE)!.title).toBe("Dự án của anh");
+    expect(flow.projects.get(MINE)!.title).toBe("个人项目");
     expect(flow.projects.get(MINE)!.items.size).toBe(0);
     expect(flow.log.filter((l) => l.includes(MINE))).toEqual([]);
     expect(h.calls.submitted[0]!.projectId).not.toBe(MINE);
@@ -396,31 +396,31 @@ describe("build 2.0 driver rules that stop before generating (live-safe, 0 credi
   it("AC-CHR-07: a same-name character the user made is ignored — the app builds and mentions its own", async () => {
     const flow = new FakeFlow();
     const MINE = "99999999-0000-4000-8000-000000000009";
-    const mine = flow.addProject(MINE, "Dự án của anh");
-    mine.characters.set("88888888-0000-4000-8000-000000000008", { name: "Bà Tư", personality: "của anh", voice: null });
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), characters: char(tmp()) });
+    const mine = flow.addProject(MINE, "个人项目");
+    mine.characters.set("88888888-0000-4000-8000-000000000008", { name: "林奶奶", personality: "用户的", voice: null });
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), characters: char(tmp()) });
     await h.driver.run();
     const built = h.calls.built[0]!;
     expect(built.ref).not.toBe("88888888-0000-4000-8000-000000000008");
     expect(built.store).not.toBe(MINE);
-    expect(flow.lastMentions()).toEqual([{ id: built.ref, name: "Bà Tư" }]);
-    expect(mine.characters.get("88888888-0000-4000-8000-000000000008")).toMatchObject({ name: "Bà Tư", personality: "của anh" });
+    expect(flow.lastMentions()).toEqual([{ id: built.ref, name: "林奶奶" }]);
+    expect(mine.characters.get("88888888-0000-4000-8000-000000000008")).toMatchObject({ name: "林奶奶", personality: "用户的" });
   });
 
   it("AC-CHR-09: a balance drop while building a character stops the job before generating", async () => {
     const flow = new FakeFlow({ characterPrice: 5, creditsOnLoad: true });
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), characters: char(tmp()) });
-    await expect(h.driver.run()).rejects.toMatchObject({ kind: "price", code: "character_price", message: "Flow trừ 5 credit khi dựng nhân vật Bà Tư — em dừng, không tạo video" });
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), characters: char(tmp()) });
+    await expect(h.driver.run()).rejects.toMatchObject({ kind: "price", code: "character_price", message: "创建角色 林奶奶 时 Flow 扣除了 5 积分 — 已停止，未生成视频" });
     expect(h.calls.pressed).toEqual([]);
-    expect(h.calls.failed).toEqual(["c-batu"]);
+    expect(h.calls.failed).toEqual(["c-lin"]);
     expect(h.calls.built).toEqual([]);
   });
 
   it("AC-VOI-03: a voice Flow no longer has fails the build and the job before anything is sent", async () => {
     const flow = new FakeFlow({ voices: ["Achernar", "Puck"] });
-    const h = harness(flow, { spec: omni("@Bà Tư cười", { mode: "video_ingredients", characters: ["c-batu"] }), characters: char(tmp()) });
-    await expect(h.driver.run()).rejects.toMatchObject({ code: "voice_missing", message: "Flow không còn giọng Sulafat cho tài khoản này" });
-    expect(h.calls.failed).toEqual(["c-batu"]);
+    const h = harness(flow, { spec: omni("@林奶奶 微笑", { mode: "video_ingredients", characters: ["c-lin"] }), characters: char(tmp()) });
+    await expect(h.driver.run()).rejects.toMatchObject({ code: "voice_missing", message: "此账号在 Flow 中不再提供音色 Sulafat" });
+    expect(h.calls.failed).toEqual(["c-lin"]);
     expect(h.calls.pressed).toEqual([]);
     expect(flow.log.filter((l) => l.startsWith("press:"))).toEqual([]);
   });
@@ -428,7 +428,7 @@ describe("build 2.0 driver rules that stop before generating (live-safe, 0 credi
   it("AC-OPT-05: an Omni option Flow does not offer is a temporary error before generating", async () => {
     const flow = new FakeFlow({ durations: [4, 6, 8] });
     const h = harness(flow, { spec: omni("Waves", { durationSec: 10 }) });
-    await expect(h.driver.run()).rejects.toMatchObject({ kind: "transient", code: "option_missing", message: "Flow không có tuỳ chọn 10 giây" });
+    await expect(h.driver.run()).rejects.toMatchObject({ kind: "transient", code: "option_missing", message: "Flow 不提供选项 10 秒" });
     expect(h.calls.pressed).toEqual([]);
     expect(h.calls.submitted).toEqual([]);
   });
@@ -465,13 +465,13 @@ describe("upscale (AC-UPS-02, AC-UPS-04)", () => {
     const flow = new FakeFlow({ upscaleLabel: "1080p Upscaled · 20 credits" });
     seed(flow);
     const h = harness(flow, { spec: up(), project: { kind: "source", projectId: P } });
-    await expect(h.driver.run()).rejects.toMatchObject({ kind: "price", code: "upscale_price", message: "Flow tính credit cho bản nâng (20 credit) — em không bấm" });
+    await expect(h.driver.run()).rejects.toMatchObject({ kind: "price", code: "upscale_price", message: "Flow 对高清放大版本收取积分（20 积分）— 未点击" });
     expect(flow.log).not.toContain("press:p0UkFb");
     expect(h.calls.submitted).toEqual([]);
   });
 });
 
-describe("chờ nhẹ through the real driver (docs/build-2.1 AC-DHT-01/03/04)", () => {
+describe("轻量等待 through the real driver (docs/build-2.1 AC-DHT-01/03/04)", () => {
   const light = (h: ReturnType<typeof harness>, mode: "light" | "closed", over: Partial<ConstructorParameters<typeof LightWatch>[0]> = {}, flow?: FakeFlow) => {
     const events: string[] = [];
     h.ctx.light = new LightWatch({
@@ -505,7 +505,7 @@ describe("chờ nhẹ through the real driver (docs/build-2.1 AC-DHT-01/03/04)",
     expect(flow.pageReads[0]).toMatch(/^jwpduf:/);
     expect(flow.pageReads.every((r) => /^(jwpduf|as29s):/.test(r))).toBe(true);
     expect(h.calls.outputs).toHaveLength(1);
-    expect(ev).toContain("note:Chrome nghỉ nhẹ");
+    expect(ev).toContain("note:轻量 Chrome");
     expect(h.ctx.light!.tracking).toBe("light");
   });
 
@@ -546,7 +546,7 @@ describe("chờ nhẹ through the real driver (docs/build-2.1 AC-DHT-01/03/04)",
     const ok = h.ctx.download;
     h.ctx.download = async (url, dest, signal) => {
       tried.push(url);
-      if (!url.includes("Signature=s2")) throw new Error("Máy chủ từ chối tải (403)");
+      if (!url.includes("Signature=s2")) throw new Error("结果链接被拒绝 (403)");
       return ok(url, dest, signal);
     };
     await h.driver.run();
@@ -567,7 +567,7 @@ describe("chờ nhẹ through the real driver (docs/build-2.1 AC-DHT-01/03/04)",
       },
     }, flow);
     h.ctx.download = async () => {
-      throw new Error("Máy chủ từ chối tải (403)");
+      throw new Error("结果链接被拒绝 (403)");
     };
     const e = await h.driver.run().catch((x: unknown) => x);
     expect((e as FlowError).code).toBe("light_recover");
@@ -609,7 +609,7 @@ describe("chờ nhẹ through the real driver (docs/build-2.1 AC-DHT-01/03/04)",
   });
 });
 
-describe("Flow remembers \"Tác nhân\" mode (live 04/11/2026, casapartment)", () => {
+describe("Flow remembers Agent mode (live 04/11/2026, casapartment)", () => {
   it("a new project in agent mode counts as ready; the agent is turned off before settings; one press", async () => {
     const flow = new FakeFlow({ agentMode: true });
     const h = harness(flow, { spec: omni("Agent account") });

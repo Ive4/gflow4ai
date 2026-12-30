@@ -1,5 +1,5 @@
 /**
- * Read-only Flow requests for "chờ nhẹ" (docs/build-2.1/spec.md). The app never builds a generation request:
+ * Read-only Flow requests for "轻量等待" (docs/build-2.1/spec.md). The app never builds a generation request:
  * it only replays a status read the Flow page itself sent (same URL, body and Chrome's own wire headers) or the
  * page's own media lookup shape, and nothing else is let through. Reads go either through the profile's Chrome
  * (fetch in a tiny same-origin tab) or — with Chrome closed — over HTTP/2 through the profile's own route.

@@ -13,7 +13,7 @@ function fakeService() {
     startChrome: vi.fn(async () => {}),
     openUrl: vi.fn(async () => {}),
     createProfile: vi.fn(async () => {
-      throw new StudioError("Đã có hồ sơ cùng tên", "invalid", { name: "Đã có hồ sơ cùng tên" });
+      throw new StudioError("已存在同名配置文件", "invalid", { name: "已存在同名配置文件" });
     }),
     deleteProfile: vi.fn(async () => {
       throw new Error("disk exploded at C:\\secret\\path");
@@ -47,7 +47,7 @@ describe("IPC boundary (AC-IPC-01)", () => {
     expect(await handleInvoke(svc, extras, "chrome:start", APP, { id: ID })).toEqual({ ok: true, value: null });
     expect(svc.startChrome).toHaveBeenCalledWith(ID, undefined);
     const r = await handleInvoke(svc, extras, "profile:create", APP, { name: "A", avatar: 0, note: "", proxy: { mode: "none" } });
-    expect(r).toEqual({ ok: false, error: { message: "Đã có hồ sơ cùng tên", code: "invalid", fields: { name: "Đã có hồ sơ cùng tên" } } });
+    expect(r).toEqual({ ok: false, error: { message: "已存在同名配置文件", code: "invalid", fields: { name: "已存在同名配置文件" } } });
   });
 
   it("passes the plain sign-in mode through and refuses unknown modes", async () => {
@@ -70,10 +70,10 @@ describe("IPC boundary (AC-IPC-01)", () => {
 
   it("P4 channels: frame bytes, characters and sync are validated before the service sees them", async () => {
     const svc = { ...fakeService(), stageImageData: vi.fn(async () => ({ token: "t" })), saveCharacter: vi.fn(async () => ({ id: "c-1" })), syncCharacters: vi.fn(async () => []), addJobs: vi.fn(async () => []) } as unknown as StudioService & Record<string, ReturnType<typeof vi.fn>>;
-    expect(await handleInvoke(svc, extras, "assets:stageData", APP, { name: "khung.png", data: new Uint8Array([137, 80, 78, 71]) })).toEqual({ ok: true, value: { token: "t" } });
-    expect(await handleInvoke(svc, extras, "assets:stageData", APP, { name: "khung.png", data: "not bytes" })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
+    expect(await handleInvoke(svc, extras, "assets:stageData", APP, { name: "frame.png", data: new Uint8Array([137, 80, 78, 71]) })).toEqual({ ok: true, value: { token: "t" } });
+    expect(await handleInvoke(svc, extras, "assets:stageData", APP, { name: "frame.png", data: "not bytes" })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     expect(await handleInvoke(svc, extras, "assets:stageData", APP, { name: "x.png", data: new Uint8Array(0) })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
-    const input = { name: "Bà Tư", personality: "", portrait: "0".repeat(32), body: null, voice: { kind: "preset", preset: "Sulafat" } };
+    const input = { name: "林奶奶", personality: "", portrait: "0".repeat(32), body: null, voice: { kind: "preset", preset: "Sulafat" } };
     expect(await handleInvoke(svc, extras, "character:save", APP, { input })).toMatchObject({ ok: true });
     expect(await handleInvoke(svc, extras, "character:save", APP, { input: { ...input, voice: { kind: "clone", file: "C:/x.wav" } } })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     expect(await handleInvoke(svc, extras, "character:save", APP, { input: { ...input, portrait: "../../etc/passwd" } })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
@@ -81,7 +81,7 @@ describe("IPC boundary (AC-IPC-01)", () => {
     expect(await handleInvoke(svc, extras, "character:sync", APP, { characterIds: [], profileIds: [ID] })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     // Studio sends characters and an uploaded video to edit; follow-up modes still only come from the library.
     const base = { mode: "video_edit", model: "omni-1.1-flash", aspect: "16:9", count: 1, editVideo: "a".repeat(32) };
-    expect(await handleInvoke(svc, extras, "jobs:add", APP, { base, prompts: ["đổi nền"], profileIds: [ID], distribute: "spread", origin: "studio" })).toMatchObject({ ok: true });
+    expect(await handleInvoke(svc, extras, "jobs:add", APP, { base, prompts: ["更换背景"], profileIds: [ID], distribute: "spread", origin: "studio" })).toMatchObject({ ok: true });
     expect(await handleInvoke(svc, extras, "jobs:add", APP, { base: { ...base, mode: "video_extend" }, prompts: ["x"], profileIds: [ID], distribute: "spread" })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     expect(await handleInvoke(svc, extras, "jobs:add", APP, { base: { ...base, mode: "character_sync" }, prompts: ["x"], profileIds: [ID], distribute: "spread" })).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     expect(svc.saveCharacter).toHaveBeenCalledTimes(1);

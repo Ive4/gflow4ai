@@ -487,7 +487,7 @@ export class Store {
   private migrate() {
     const row = this.db.prepare("PRAGMA user_version").get() as { user_version: number } | undefined;
     const v = row?.user_version ?? 0;
-    if (v > SCHEMA_VERSION) throw new Error(`Dữ liệu được tạo bởi bản Flow Studio mới hơn (schema ${v})`);
+    if (v > SCHEMA_VERSION) throw new Error(`数据由更新版本的 Flow Studio 创建（schema ${v}）`);
     // An existing database is copied (consistently, WAL included) before it is upgraded.
     if (v >= 1 && v < SCHEMA_VERSION && this.file !== ":memory:") this.backup(`${this.file}.v${v}-${Date.now()}.bak`);
     if (v < 1) {
@@ -700,7 +700,7 @@ export class Store {
       `);
     }
     if (v < 6) {
-      // "Xoá logo Gemini" (build 2.1): cleaned videos keep the original file Flow gave next to them.
+      // "去除 Gemini 水印" (build 2.1): cleaned videos keep the original file Flow gave next to them.
       this.db.exec(`
         BEGIN;
         ALTER TABLE outputs ADD COLUMN logo_state TEXT;
@@ -1074,7 +1074,7 @@ export class Store {
     };
   }
 
-  /** "Xoá logo Gemini": where this output stands; `null` state clears it. */
+  /** "去除 Gemini 水印": where this output stands; `null` state clears it. */
   setOutputLogo(id: string, state: LogoState | null, note: string | null) {
     this.db.prepare("UPDATE outputs SET logo_state = ?, logo_note = ? WHERE id = ?").run(state, note, id);
   }
@@ -1107,6 +1107,35 @@ export class Store {
     return rows.map((r) => this.toOutput(r));
   }
 
+  /** Library outputs owned by a given API key (newest first, removed files excluded). */
+  outputsOfOwner(
+    owner: string,
+    opts: { limit: number; before?: { createdAt: number; id: string } | undefined; kind?: FlowKind | undefined; favorite?: boolean | undefined; jobId?: string | undefined },
+  ): OutputRecord[] {
+    const where = ["j.owner = ?", "o.deleted_at IS NULL"];
+    const args: (string | number)[] = [owner];
+    if (opts.kind) {
+      where.push("o.kind = ?");
+      args.push(opts.kind);
+    }
+    if (opts.favorite !== undefined) {
+      where.push("o.favorite = ?");
+      args.push(opts.favorite ? 1 : 0);
+    }
+    if (opts.jobId) {
+      where.push("o.job_id = ?");
+      args.push(opts.jobId);
+    }
+    if (opts.before) {
+      where.push("(o.created_at < ? OR (o.created_at = ? AND o.id < ?))");
+      args.push(opts.before.createdAt, opts.before.createdAt, opts.before.id);
+    }
+    const rows = this.db
+      .prepare(`SELECT o.* FROM outputs o JOIN jobs j ON j.id = o.job_id WHERE ${where.join(" AND ")} ORDER BY o.created_at DESC, o.id DESC LIMIT ?`)
+      .all(...args, opts.limit) as OutputRow[];
+    return rows.map((r) => this.toOutput(r));
+  }
+
   setOutputFavorite(id: string, favorite: boolean) {
     this.db.prepare("UPDATE outputs SET favorite = ? WHERE id = ?").run(favorite ? 1 : 0, id);
   }
@@ -1117,7 +1146,7 @@ export class Store {
   }
 
   /**
-   * "Tải lại từ Flow": a removed file of this job/index comes back under its old row (same id, so follow-ups keep
+   * "从 Flow 重新下载": a removed file of this job/index comes back under its old row (same id, so follow-ups keep
    * their link). Returns false when there is no such removed row (a new one is inserted instead).
    */
   reviveOutput(o: Pick<OutputRecord, "jobId" | "index" | "mediaId" | "file" | "bytes" | "sha256" | "mime" | "createdAt">): boolean {
@@ -1127,7 +1156,7 @@ export class Store {
     return Number(r.changes) > 0;
   }
 
-  /** "Tôi có quyền dùng video này" for a staged asset (kept once set). */
+  /** "我有权使用此视频" for a staged asset (kept once set). */
   confirmAssetRights(token: string, at: number): boolean {
     const r = this.db.prepare("UPDATE assets SET rights_confirmed_at = COALESCE(rights_confirmed_at, ?) WHERE token = ?").run(at, token);
     return Number(r.changes) > 0;

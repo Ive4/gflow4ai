@@ -14,15 +14,15 @@ GFlow4AI is a free, open-source Windows app that turns your own Google Flow acco
 [**Guide**](https://gflow4ai.andrewbabo.com/docs) ·
 [**For agents**](https://gflow4ai.andrewbabo.com/agents) ·
 [Changelog](CHANGELOG.md) ·
-[Tiếng Việt](docs/README-vi.md)
+[简体中文](docs/README-zh.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-0C8054?style=flat-square)
 ![version 0.5.15 · public beta](https://img.shields.io/badge/version-0.5.15%20%C2%B7%20public%20beta-E0704F?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 [![CI](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-babo/gflow4ai/actions/workflows/ci.yml)
-![MCP 14 tools](https://img.shields.io/badge/MCP-14%20tools-0C8054?style=flat-square)
+![MCP 26 tools](https://img.shields.io/badge/MCP-26%20tools-0C8054?style=flat-square)
 ![tests 700+](https://img.shields.io/badge/tests-700%2B-0C8054?style=flat-square)
-![interface English · Tiếng Việt](https://img.shields.io/badge/interface-English%20%C2%B7%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-5F5A52?style=flat-square)
+![interface English · 简体中文](https://img.shields.io/badge/interface-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-5F5A52?style=flat-square)
 
 </div>
 
@@ -42,7 +42,7 @@ You describe a scene — or your agent does. The request becomes a job in a queu
 2. **Add a profile.** Open **Profiles → Add profile**, give it a name and, if you want, a proxy. One profile = one Google account = its own Chrome. [Add a profile](https://gflow4ai.andrewbabo.com/docs/add-profile).
 3. **Sign in to Google.** Click **Sign in to Google**, sign in inside the normal Chrome window that opens, then click **Done**. The app checks the session and closes Chrome. [Sign in](https://gflow4ai.andrewbabo.com/docs/sign-in-google).
 4. **Create something.** In **Studio**, type a prompt, choose Image or Video and the model, and send. [Create a video](https://gflow4ai.andrewbabo.com/docs/create-video).
-5. **Connect your agent (optional).** Open **Settings → API & agent**, turn the server on and create a key (`fsk_…`, shown once). Point an MCP agent at the address below, or use REST. [Setup for each agent](https://gflow4ai.andrewbabo.com/agents).
+5. **Connect your agent (optional).** Open **Settings → API & agent**, turn the server on and create a key (`fsk_…`, shown once). Copy either the **Streamable HTTP** (`/mcp`) or **local `stdio`** (`mcp-stdio.mjs` / `gflow-mcp`) config snippet from Settings, or use REST. [Setup for each agent](https://gflow4ai.andrewbabo.com/agents).
 
 ```json
 {
@@ -51,6 +51,23 @@ You describe a scene — or your agent does. The request becomes a job in a queu
       "type": "http",
       "url": "http://127.0.0.1:47831/mcp",
       "headers": { "Authorization": "Bearer fsk_…" }
+    }
+  }
+}
+```
+
+Or over **local `stdio`** (for stdio-only clients such as Claude Desktop; pass the key in `env`, never in `args`; on Windows without Node.js you can also run `FlowStudio.exe` with `"ELECTRON_RUN_AS_NODE": "1"`):
+
+```json
+{
+  "mcpServers": {
+    "flow-studio": {
+      "command": "node",
+      "args": ["<path-to>/mcp-stdio.mjs"],
+      "env": {
+        "GFLOW_API_URL": "http://127.0.0.1:47831",
+        "GFLOW_API_KEY": "fsk_…"
+      }
     }
   }
 }
@@ -67,7 +84,7 @@ Check GFlow4AI's status, then make a 3-second 360p video of a paper boat floatin
 
 ```text
   You ──▶ your agent (Claude · ChatGPT · Cursor · Codex · n8n · a script)
-                 │   MCP · REST                 asks in plain words
+                 │   MCP (HTTP / stdio) · REST  asks in plain words
                  ▼
         ┌────────────────────────────┐   profiles, queue, characters, library,
         │  GFlow4AI on your Windows  │   keys and logs stay on your disk
@@ -93,7 +110,7 @@ There is no GFlow4AI account, no server of ours in the middle and no telemetry �
 | **Characters and voices** | Keep portraits and voice choices on your computer; the app rebuilds the character in each profile's Flow when it is first needed. |
 | **Credit guards** | An estimate before you send, Flow's own price read back just before the click, and a cap per job and per day. Over the cap, the job stops with 0 credits spent. |
 | **Logo removal** | Optionally removes the visible Gemini logo from downloaded files on your own PC; the original is always kept. |
-| **English and Vietnamese** | Full interface and a built-in offline guide in both. Flow itself is recognised by icons and layout, not words, so accounts in other languages work too. |
+| **English and Simplified Chinese** | Full interface and a built-in offline guide in both. Flow itself is recognised by icons and layout, not words, so accounts in other languages work too. |
 
 [All features →](https://gflow4ai.andrewbabo.com/features)
 
@@ -113,21 +130,20 @@ Twenty signed-in accounts should not mean twenty open browsers.
 
 The API is off until you turn it on, listens only on `127.0.0.1`, and every agent gets its own key. A key sees only the jobs, files and references it created, can carry a daily credit cap, and is limited to 60 requests a minute. Websites calling from a browser are always rejected.
 
-Two ways in: [MCP](https://gflow4ai.andrewbabo.com/docs/mcp-setup) at `/mcp` with 14 tools, and [REST](https://gflow4ai.andrewbabo.com/docs/rest-api) under `/v1` with an OpenAPI 3.1 file at `/v1/openapi.json`.
+Two ways in: [MCP](https://gflow4ai.andrewbabo.com/docs/mcp-setup) with **26 tools** over **Streamable HTTP** (`/mcp`) or the **local `stdio` bridge** (`mcp-stdio.mjs` / `gflow-mcp`, configured with `GFLOW_API_URL` and `GFLOW_API_KEY`), and [REST](https://gflow4ai.andrewbabo.com/docs/rest-api) under `/v1` with an OpenAPI 3.1 file at `/v1/openapi.json`.
 
-Scopes build on each other: `read` (see and download) → `generate` (upload references, create and cancel) → `characters` (create and edit shared characters).
+Scopes build on each other: `read` (inspect status, sanitized profiles, models, voices, jobs and outputs) → `generate` (upload/reuse references, create, retry, cancel, and manage your own library outputs & logo removal) → `characters` (create, update, delete and sync shared characters).
 
-| To do this | MCP | REST |
+| To do this | MCP (26 tools) | REST |
 | --- | --- | --- |
-| See profiles, queue and credits | `flow_status` | `GET /v1/status` |
+| See status, queue, credits & sanitized profiles | `flow_status` · `flow_list_profiles` | `GET /v1/status` · `GET /v1/profiles` |
 | List models and measured prices | `flow_models` | `GET /v1/models` |
-| Upload a reference image or video | `flow_upload_reference` | `POST /v1/references` |
+| Upload a reference or reuse an image output | `flow_upload_reference` · `flow_use_output_as_reference` | `POST /v1/references` · `POST /v1/outputs/{id}/reference` |
 | Make an image or a video | `flow_generate` | `POST /v1/jobs` |
-| Wait for the result | `flow_wait_job` | `GET /v1/jobs/{id}/wait` |
+| Inspect, list, wait, retry or cancel jobs | `flow_get_job` · `flow_list_jobs` · `flow_wait_job` · `flow_retry_job` · `flow_cancel_job` | `GET /v1/jobs` · `{id}` · `wait` · `POST retry` · `cancel` |
 | Extend, edit or upscale a video | `flow_extend_video` · `flow_edit_video` · `flow_upscale` | `POST /v1/outputs/{id}/extend` · `edit` · `upscale` |
-| Download a result | — (the job result carries the file) | `GET /v1/outputs/{id}/content` |
-| Use a character with a voice | `flow_list_characters` · `flow_create_character` · `flow_list_voices` | `GET /v1/characters` · `GET /v1/voices` |
-| Cancel | `flow_cancel_job` | `POST /v1/jobs/{id}/cancel` |
+| Manage library outputs & remove Gemini logo | `flow_list_outputs` · `flow_get_output` · `flow_favorite_output` · `flow_delete_output` · `flow_redownload_output` · `flow_clean_logo` | `GET/PATCH/DELETE /v1/outputs/{id}` · `content` · `redownload` · `clean-logo` |
+| Manage characters & preset voices | `flow_list_characters` · `flow_create_character` · `flow_update_character` · `flow_delete_character` · `flow_sync_characters` · `flow_list_voices` | `GET/POST/PATCH/DELETE /v1/characters` · `sync` · `GET /v1/voices` |
 
 Every create call carries a `request_id` (MCP) or an `Idempotency-Key` (REST): retrying with the same key returns the same job instead of spending credits again.
 
@@ -230,12 +246,14 @@ Intentions, not promises; no dates.
 ## Build it yourself
 
 ```bash
-# the Windows app
-cd desktop            # Node.js 22+ and bun
-bun install           # ELECTRON_SKIP_BINARY_DOWNLOAD=1 if you only run tests
+# the desktop app (Windows / macOS)
+cd desktop               # Node.js 22+ and bun (or npm)
+bun install              # ELECTRON_SKIP_BINARY_DOWNLOAD=1 if you only run tests
 bun run typecheck
 bun run test
-bun run package:win   # Windows folder + ZIP (needs a zip tool)
+bun run package:win      # Windows folder + ZIP (needs a zip tool)
+bun run package:mac      # macOS .app + ZIP (defaults to host arch; pass -- --arch=arm64|x64|universal)
+bun run package:mac:dmg  # macOS .app + ZIP + DMG (run on macOS)
 
 # the website and the shared Studio UI (sample data at /studio)
 cd ..
@@ -244,17 +262,19 @@ bun run test
 bun run dev
 ```
 
+For an unsigned local macOS build (`package:mac` / `package:mac:dmg`), clear the quarantine attribute if Gatekeeper blocks first launch: `xattr -cr FlowStudio.app`. The standalone MCP `stdio` bridge sits at `FlowStudio.app/Contents/Resources/mcp-stdio.mjs`.
+
 | Folder | What it is |
 | --- | --- |
 | `desktop/` | The Electron app: Chrome sessions, per-profile proxy forwarder, queue, Flow driver, local store, REST/MCP server, tunnel. Its own package and tests — see [`desktop/README.md`](desktop/README.md). |
 | `src/studio/` | Every app screen, written once in React and used by both the desktop app and the `/studio` web sample; pure rules in `src/studio/domain/`, the user guide in `src/studio/guide/`. |
-| `src/site/`, `src/routes/` | The website (TanStack Start), English and Vietnamese. |
+| `src/site/`, `src/routes/` | The website (TanStack Start), English and Simplified Chinese. |
 
 On every push, GitHub Actions runs the tests, a type check and a build; every day it also audits dependencies, scans for secrets and smoke-tests the live website, and opens an issue if anything fails.
 
 ## Community
 
-Bugs and ideas: [open an issue](https://github.com/andrew-babo/gflow4ai/issues/new/choose) in English or Vietnamese. To help: [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md). Security reports, privately: [SECURITY.md](SECURITY.md).
+Bugs and ideas: [open an issue](https://github.com/andrew-babo/gflow4ai/issues/new/choose) in English or Chinese. To help: [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md). Security reports, privately: [SECURITY.md](SECURITY.md).
 
 Also by the same author: [Muse4AI](https://github.com/andrew-babo/muse4ai).
 

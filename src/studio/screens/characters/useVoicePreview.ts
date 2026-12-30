@@ -5,7 +5,7 @@ import { errorMessage, toast, useApi } from "../../context";
 export type VoicePreviewState = { voiceId: string; phase: "loading" | "playing" } | null;
 
 /**
- * One shared player for "Nghe thử" (AC-VOI-04): a click plays a preset voice's sample, a second click on the same
+ * One shared player for "试听音色" (AC-VOI-04): a click plays a preset voice's sample, a second click on the same
  * voice stops it, another voice replaces it. Late answers of an earlier click are ignored.
  */
 export function useVoicePreview() {
@@ -58,7 +58,7 @@ export function useVoicePreview() {
       } catch (e) {
         if (mine !== turn.current) return;
         show(null);
-        toast({ tone: "bad", title: t("Chưa nghe thử được", "Couldn't preview voice"), body: t(errorMessage(e)) }, 6000);
+        toast({ tone: "bad", title: t("无法试听音色", "Couldn't preview voice"), body: t(errorMessage(e)) }, 6000);
       }
     },
     [api, stop, t],

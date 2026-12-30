@@ -55,7 +55,7 @@ export interface ComposerPrefs {
   /** "auto" = any signed-in profile; otherwise the profiles picked by hand. */
   profiles: "auto" | string[];
   distribute: Distribute;
-  /** "Nhiều câu lệnh": one prompt per line. */
+  /** "批量提示词": one prompt per line. */
   multi: boolean;
 }
 
@@ -120,11 +120,11 @@ export interface ComposerAsset {
 export interface ComposerVideo extends ComposerAsset {
   bytes: number;
   durationMs: number | null;
-  /** "Tôi có quyền dùng video này" ticked (AC-EDT-03). */
+  /** "我有权使用此视频" ticked (AC-EDT-03). */
   rights: boolean;
 }
 
-/** A follow-up on a finished Flow video: the box carries "Tiếp từ …" and Flow's model is locked. */
+/** A follow-up on a finished Flow video: the box carries "接续自 …" and Flow's model is locked. */
 export interface ComposerContext {
   kind: "extend" | "edit";
   jobId: string;
@@ -159,10 +159,10 @@ export interface ComposerProfile {
 
 /** Whether the queue can give this profile work (signed out / signing in by hand cannot). */
 export function readyForJobs(p: Pick<ComposerProfile, "session" | "chrome">): { ok: boolean; label: string } {
-  if (p.session.state === "signed_out") return { ok: false, label: "Chưa đăng nhập Google" };
-  if (p.chrome.state === "running" && p.chrome.mode === "plain") return { ok: false, label: "Đang đăng nhập (Chrome thường)" };
-  if (p.chrome.state === "running") return { ok: true, label: "Chrome đang mở" };
-  return { ok: true, label: p.session.state === "signed_in" ? "Sẵn sàng — app tự mở Chrome" : "Chưa rõ phiên — app sẽ kiểm khi chạy" };
+  if (p.session.state === "signed_out") return { ok: false, label: "尚未登录 Google" };
+  if (p.chrome.state === "running" && p.chrome.mode === "plain") return { ok: false, label: "正在登录（普通 Chrome）" };
+  if (p.chrome.state === "running") return { ok: true, label: "Chrome 已打开" };
+  return { ok: true, label: p.session.state === "signed_in" ? "就绪 — 应用将自动打开 Chrome" : "会话状态未知 — 应用将在运行时检查" };
 }
 
 export type ComposerSubmit =
@@ -170,7 +170,7 @@ export type ComposerSubmit =
   | { kind: "followUp"; jobId: string; index: number; followUp: "extend" | "edit"; prompt: string };
 
 export interface ComposerPlan {
-  /** Why "Gửi" is off; null = it can send. */
+  /** Why "发送" is off; null = it can send. */
   reason: string | null;
   submit: ComposerSubmit | null;
   mode: JobMode;
@@ -195,10 +195,10 @@ export interface PlanInput {
   jobCreditCap: number;
 }
 
-/** "≈ 24 credit" / "0 credit" (AC-STU-06). */
-export const creditLabel = (n: number) => (n === 0 ? "0 credit" : `≈ ${n.toLocaleString("vi-VN")} credit`);
+/** "≈ 24 积分" / "0 积分" (AC-STU-06). */
+export const creditLabel = (n: number) => (n === 0 ? "0 积分" : `≈ ${n.toLocaleString("zh-CN")} 积分`);
 
-/** The first 40 characters of a prompt for "Tiếp từ: …" (AC-STU-08). */
+/** The first 40 characters of a prompt for "接续自：…" (AC-STU-08). */
 export const contextLabel = (prompt: string) => {
   const t = prompt.trim().replace(/\s+/g, " ");
   return [...t].length > 40 ? `${[...t].slice(0, 40).join("")}…` : t;
@@ -214,7 +214,7 @@ export function modeOf(prefs: Pick<ComposerPrefs, "kind" | "way">, draft: Pick<C
 }
 
 /**
- * Everything "Gửi" needs: the jobs it would add, their estimate and, when it cannot send, the one reason shown
+ * Everything "发送" needs: the jobs it would add, their estimate and, when it cannot send, the one reason shown
  * on the disabled button. Never throws; the main process validates again.
  */
 export function planComposer(input: PlanInput): ComposerPlan {
@@ -245,8 +245,8 @@ export function planComposer(input: PlanInput): ComposerPlan {
   if (ctx) {
     const shape = sourceShape({ model: ctx.model ?? "veo-3.1-lite", resolution: ctx.resolution, durationSec: ctx.durationSec });
     const perJob = unitPrice({ mode, model, resolution: shape.resolution, durationSec: ctx.kind === "extend" ? 4 : shape.durationSec, source: { jobId: ctx.jobId, index: ctx.index, mediaId: "", itemId: "", projectId: "" } });
-    if (!prompts.length) return out(ctx.kind === "extend" ? "Nhập điều xảy ra tiếp theo" : "Mô tả cách sửa video", null, perJob, 1);
-    return out(null, { kind: "followUp", jobId: ctx.jobId, index: ctx.index, followUp: ctx.kind, prompt: prompts[0]! }, perJob, 1, ctx.kind === "extend" ? "Flow kéo dài bằng Omni 1.2 Flash, thêm 4 giây" : "Flow sửa video bằng Omni 1.2 Flash; đọc lại giá trước khi tạo");
+    if (!prompts.length) return out(ctx.kind === "extend" ? "请输入接下来发生的内容" : "请描述如何编辑视频", null, perJob, 1);
+    return out(null, { kind: "followUp", jobId: ctx.jobId, index: ctx.index, followUp: ctx.kind, prompt: prompts[0]! }, perJob, 1, ctx.kind === "extend" ? "Flow 使用 Omni 1.2 Flash 延长视频，增加 4 秒" : "Flow 使用 Omni 1.2 Flash 编辑视频；生成前会重新核对积分");
   }
 
   const aspect = prefs.kind === "image" ? prefs.imageAspect : prefs.videoAspect;
@@ -270,35 +270,35 @@ export function planComposer(input: PlanInput): ComposerPlan {
   let reason: string | null = null;
   if (prefs.profiles === "auto") {
     profileIds = known.filter((p) => readyForJobs(p).ok).map((p) => p.id);
-    if (!known.length) reason = "Chưa có hồ sơ — thêm hồ sơ và đăng nhập Google trước";
-    else if (!profileIds.length) reason = "Chưa có hồ sơ nào đăng nhập Google";
+    if (!known.length) reason = "暂无配置文件 — 请先添加配置文件并登录 Google";
+    else if (!profileIds.length) reason = "暂无已登录 Google 的配置文件";
   } else {
     const picked = prefs.profiles.map((id) => known.find((p) => p.id === id)).filter((p): p is ComposerProfile => !!p);
     profileIds = picked.map((p) => p.id);
     const notReady = picked.find((p) => !readyForJobs(p).ok);
-    if (!picked.length) reason = "Chọn ít nhất 1 hồ sơ";
-    else if (notReady) reason = notReady.session.state === "signed_out" ? `Hồ sơ ${notReady.name} chưa đăng nhập Google` : `Hồ sơ ${notReady.name}: ${readyForJobs(notReady).label}`;
+    if (!picked.length) reason = "请至少选择 1 个配置文件";
+    else if (notReady) reason = notReady.session.state === "signed_out" ? `配置文件 ${notReady.name} 尚未登录 Google` : `配置文件 ${notReady.name}：${readyForJobs(notReady).label}`;
   }
   const jobCount = prefs.distribute === "each" && multi ? prompts.length * Math.max(1, profileIds.length) : prompts.length;
 
   const firstReason = (): string | null => {
-    if (multi && prompts.length > BATCH_MAX) return `Tối đa ${BATCH_MAX} câu lệnh mỗi lần`;
-    if (isOmni(model) && !modelById(model)?.durations?.includes(prefs.durationSec)) return "Chọn lại độ dài hợp với model";
-    if (!prompts.length) return mode === "video_edit" ? "Mô tả cách sửa video" : "Nhập câu lệnh";
-    if (mode === "video_frames" && !draft.start) return "Thêm khung đầu";
-    if (mode === "video_frames" && characters.length) return "Khung hình không dùng nhân vật — bỏ khung hình hoặc bỏ @nhân vật";
+    if (multi && prompts.length > BATCH_MAX) return `单次最多 ${BATCH_MAX} 条提示词`;
+    if (isOmni(model) && !modelById(model)?.durations?.includes(prefs.durationSec)) return "请重新选择与模型匹配的时长";
+    if (!prompts.length) return mode === "video_edit" ? "请描述如何编辑视频" : "请输入提示词";
+    if (mode === "video_frames" && !draft.start) return "请添加首帧图片";
+    if (mode === "video_frames" && characters.length) return "首尾帧模式不能使用角色 — 请移除帧图片或移除 @角色";
     if (mode === "video_edit") {
       const v = draft.editVideo!;
       const c = checkEditVideo({ name: v.name, bytes: v.bytes, durationMs: v.durationMs });
       if (!c.ok) return c.error;
-      if (!v.rights) return "Tick “Tôi có quyền dùng video này” để gửi";
+      if (!v.rights) return "请勾选“我有权使用此视频”后再发送";
     }
-    if (mode === "image" && draft.refs.length + characters.length > MAX_REF_IMAGES) return `Ảnh nhận tối đa ${MAX_REF_IMAGES} tham chiếu (ảnh + nhân vật)`;
+    if (mode === "image" && draft.refs.length + characters.length > MAX_REF_IMAGES) return `图片最多支持 ${MAX_REF_IMAGES} 个参考项（图片 + 角色）`;
     if (mode === "video_ingredients") {
       const e = ingredientError(model, draft.refs.length, characters.length);
       if (e) return e;
     }
-    if (prefs.distribute === "each" && multi && jobCount > BATCH_MAX) return `Một lần thêm tối đa ${BATCH_MAX} việc (đang là ${jobCount})`;
+    if (prefs.distribute === "each" && multi && jobCount > BATCH_MAX) return `单次最多添加 ${BATCH_MAX} 个任务（当前为 ${jobCount} 个）`;
     return reason;
   };
   const why = firstReason();
@@ -307,13 +307,13 @@ export function planComposer(input: PlanInput): ComposerPlan {
     const c = checkEditVideo({ name: draft.editVideo.name, bytes: draft.editVideo.bytes, durationMs: draft.editVideo.durationMs });
     if (c.ok && c.note) notes.push(c.note);
   }
-  if (perJob > input.jobCreditCap) notes.push(`Mỗi việc ~${perJob} credit, cao hơn trần ${input.jobCreditCap} — app sẽ dừng trước khi bấm tạo`);
+  if (perJob > input.jobCreditCap) notes.push(`每个任务约 ${perJob} 积分，超出上限 ${input.jobCreditCap} — 应用将在点击生成前暂停`);
   return out(why, { kind: "batch", base, prompts, profileIds, distribute: multi ? prefs.distribute : "spread" }, perJob, jobCount, notes.join(" · ") || null);
 }
 
 /**
  * Picking a character with @: the box moves to Ingredients. With frames attached the screen first asks
- * "Bỏ khung hình để dùng nhân vật?" (AC-STU-10).
+ * "移除首尾帧以使用角色？" (AC-STU-10).
  */
 export function onCharacterPicked(prefs: ComposerPrefs, draft: ComposerDraft): { prefs: ComposerPrefs; askDropFrames: boolean } {
   if (prefs.kind === "image") return { prefs, askDropFrames: false };
@@ -321,18 +321,18 @@ export function onCharacterPicked(prefs: ComposerPrefs, draft: ComposerDraft): {
   return { prefs: { ...prefs, way: "ingredients" }, askDropFrames: false };
 }
 
-/** `@Ba` right before the caret → "Ba" (the mention being typed), else null. */
+/** `@林` right before the caret → "林" (the mention being typed), else null. */
 export function mentionQuery(text: string, caret: number): { query: string; start: number } | null {
   const before = text.slice(0, caret);
   const at = before.lastIndexOf("@");
   if (at < 0) return null;
-  if (at > 0 && !/\s|[(“"']/.test(before[at - 1]!)) return null;
+  if (at > 0 && !/\s|[(（“"']/.test(before[at - 1]!)) return null;
   const q = before.slice(at + 1);
   if (q.length > 40 || /[\n@]/.test(q) || /\s{2}/.test(q)) return null;
   return { query: q, start: at };
 }
 
-/** Replaces the mention being typed with `@Tên ` and returns the new text and caret. */
+/** Replaces the mention being typed with `@名称 ` and returns the new text and caret. */
 export function insertMention(text: string, at: { start: number; query: string }, name: string): { text: string; caret: number } {
   const inserted = `@${name} `;
   const end = at.start + 1 + at.query.length;
@@ -370,13 +370,13 @@ export interface OutputAction {
 export function outputActions(output: { kind: FlowKind; followUps?: FollowUps | undefined; inFlow?: boolean | undefined }): OutputAction[] {
   const f = output.followUps ?? { extend: false, edit: false, upscale: null };
   const out: OutputAction[] = [];
-  if (f.extend) out.push({ id: "extend", label: "Kéo dài" });
-  if (f.edit) out.push({ id: "edit", label: "Sửa video" });
-  if (f.upscale) out.push({ id: "upscale", label: `Bản ${f.upscale} · 0 credit` });
-  out.push({ id: "useStart", label: "Dùng làm khung đầu" });
-  if (output.kind === "image") out.push({ id: "useIngredient", label: "Dùng làm thành phần" });
-  out.push({ id: "download", label: "Hiện trong thư mục" });
-  if (output.inFlow) out.push({ id: "openInFlow", label: "Mở trong Flow" });
+  if (f.extend) out.push({ id: "extend", label: "延长" });
+  if (f.edit) out.push({ id: "edit", label: "编辑视频" });
+  if (f.upscale) out.push({ id: "upscale", label: `${f.upscale} 高清版 · 0 积分` });
+  out.push({ id: "useStart", label: "用作首帧" });
+  if (output.kind === "image") out.push({ id: "useIngredient", label: "用作元素" });
+  out.push({ id: "download", label: "在文件夹中显示" });
+  if (output.inFlow) out.push({ id: "openInFlow", label: "在 Flow 中打开" });
   return out;
 }
 
@@ -419,7 +419,7 @@ export const TURN_PAGE = 30;
 /**
  * How many of the newest jobs the app keeps in the snapshot (every queued/running job is always included).
  * Studio and the library ask for 200 more at a time from the machine when the user scrolls past the oldest one
- * ("Tải thêm từ máy"); the window resets when the app restarts so the snapshot stays small.
+ * ("从本地加载更多"); the window resets when the app restarts so the snapshot stays small.
  */
 export const JOB_WINDOW_DEFAULT = 400;
 export const JOB_WINDOW_STEP = 200;
@@ -455,33 +455,33 @@ export function turnStatus(jobs: readonly Pick<TurnJob, "status" | "stage" | "st
   const queued = by("queued");
   if (running.length) {
     const first = running[0]!;
-    const label = n === 1 ? STAGE_LABEL[first.stage ?? "opening"] : `${done}/${n} xong · ${running.length} đang chạy`;
+    const label = n === 1 ? STAGE_LABEL[first.stage ?? "opening"] : `${done}/${n} 已完成 · ${running.length} 运行中`;
     return { label, tone: "live", elapsed: n === 1 && first.startedAt ? formatElapsed(now - first.startedAt) : null };
   }
-  if (queued) return { label: n === 1 ? "Đang chờ" : `${done}/${n} xong · ${queued} đang chờ`, tone: "idle", elapsed: null };
-  if (done === n) return { label: "Đã hoàn thành", tone: "ok", elapsed: null };
-  if (failed && !done) return { label: n === 1 ? "Lỗi" : `${failed} việc lỗi`, tone: "bad", elapsed: null };
-  if (cancelled === n) return { label: "Đã huỷ", tone: "idle", elapsed: null };
-  return { label: `${done}/${n} xong${failed ? ` · ${failed} lỗi` : ""}${cancelled ? ` · ${cancelled} huỷ` : ""}`, tone: "warn", elapsed: null };
+  if (queued) return { label: n === 1 ? "等待中" : `${done}/${n} 已完成 · ${queued} 等待中`, tone: "idle", elapsed: null };
+  if (done === n) return { label: "已完成", tone: "ok", elapsed: null };
+  if (failed && !done) return { label: n === 1 ? "出错" : `${failed} 个任务失败`, tone: "bad", elapsed: null };
+  if (cancelled === n) return { label: "已取消", tone: "idle", elapsed: null };
+  return { label: `${done}/${n} 已完成${failed ? ` · ${failed} 失败` : ""}${cancelled ? ` · ${cancelled} 已取消` : ""}`, tone: "warn", elapsed: null };
 }
 
 /** Chips under a turn's prompt: way, model, quality, length, aspect, outputs (as the concept S02 shows). */
 export function specChips(spec: { mode: JobMode; model: FlowModelId; aspect: Aspect; count: OutputCount; resolution?: Resolution | undefined; durationSec?: Duration | undefined; upscaleTo?: string | undefined }): string[] {
   const way: Record<JobMode, string> = {
-    image: "Ảnh",
-    video_text: "Video · Từ chữ",
-    video_frames: "Video · Khung hình",
-    video_ingredients: "Video · Thành phần",
-    video_upscale: `Bản ${spec.upscaleTo ?? "1080p"}`,
-    video_extend: "Kéo dài",
-    video_edit: "Sửa video",
-    character_sync: "Đồng bộ nhân vật",
+    image: "图片",
+    video_text: "视频 · 文生视频",
+    video_frames: "视频 · 首尾帧",
+    video_ingredients: "视频 · 元素组合",
+    video_upscale: `${spec.upscaleTo ?? "1080p"} 高清版`,
+    video_extend: "延长",
+    video_edit: "编辑视频",
+    character_sync: "同步角色",
   };
   const chips = [way[spec.mode], modelById(spec.model)?.label ?? spec.model];
   if (spec.mode === "video_upscale") return chips;
   if (spec.mode !== "image") {
-    if (isOmni(spec.model) && spec.mode !== "video_edit") chips.push(spec.resolution ?? "360p", `${spec.durationSec ?? durationDefault(spec.model)} giây`);
-    else if (spec.mode !== "video_edit") chips.push("720p", "8 giây");
+    if (isOmni(spec.model) && spec.mode !== "video_edit") chips.push(spec.resolution ?? "360p", `${spec.durationSec ?? durationDefault(spec.model)} 秒`);
+    else if (spec.mode !== "video_edit") chips.push("720p", "8 秒");
   }
   chips.push(spec.aspect);
   if (spec.count > 1) chips.push(`x${spec.count}`);
@@ -489,7 +489,7 @@ export function specChips(spec: { mode: JobMode; model: FlowModelId; aspect: Asp
 }
 
 export const SUGGESTIONS: readonly { kind: FlowKind; text: string }[] = [
-  { kind: "video", text: "Cận cảnh ly cà phê trứng bốc khói trên bàn gỗ, nắng sớm Hà Nội, máy quay lia chậm" },
-  { kind: "image", text: "Áp phích phong cách màu nước: thuyền giấy trôi trên phố mưa Hội An, đèn lồng vàng" },
-  { kind: "video", text: "Bà cụ bán phở bưng tô phở nóng, cười nói “Phở nóng đây, ăn cho ngon nha!”" },
+  { kind: "video", text: "特写镜头：木桌上一杯热气腾腾的拿铁咖啡，清晨阳光洒入窗边，镜头缓缓平移" },
+  { kind: "image", text: "水彩风格海报：纸船顺着雨夜江南古镇的河道漂流，岸边暖黄灯笼倒映水面" },
+  { kind: "video", text: "面馆老奶奶端着一碗热腾腾的拉面，笑着说：“热面来啦，趁热吃！”" },
 ];

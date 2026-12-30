@@ -38,8 +38,8 @@ import { voicePreviewUrl } from "../domain/character";
 
 const FLOW_FRAMES = [mountain, city, gallery];
 /** The sample machine's own clock (what a plain Chrome shows). */
-const DEMO_MACHINE_TZ = "Asia/Ho_Chi_Minh";
-const PLAIN_ONLY = (t: (s: string) => string) => t("Chrome thường không điều khiển được từ app — anh thao tác trực tiếp trong cửa sổ Chrome");
+const DEMO_MACHINE_TZ = "Asia/Shanghai";
+const PLAIN_ONLY = (t: (s: string) => string) => t("普通 Chrome 无法通过应用控制 — 请直接在 Chrome 窗口中操作");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function hash(s: string): number {
@@ -49,15 +49,15 @@ function hash(s: string): number {
 }
 
 const countries = (t: (s: string) => string) => [
-  { country: t("Việt Nam"), countryCode: "VN", city: t("TP. Hồ Chí Minh"), timezone: "Asia/Ho_Chi_Minh" },
-  { country: t("Hoa Kỳ"), countryCode: "US", city: "Los Angeles", timezone: "America/Los_Angeles" },
-  { country: "Singapore", countryCode: "SG", city: "Singapore", timezone: "Asia/Singapore" },
-  { country: t("Nhật Bản"), countryCode: "JP", city: "Tokyo", timezone: "Asia/Tokyo" },
+  { country: t("中国"), countryCode: "CN", city: t("上海"), timezone: "Asia/Shanghai" },
+  { country: t("美国"), countryCode: "US", city: "Los Angeles", timezone: "America/Los_Angeles" },
+  { country: t("新加坡"), countryCode: "SG", city: t("新加坡"), timezone: "Asia/Singapore" },
+  { country: t("日本"), countryCode: "JP", city: t("东京"), timezone: "Asia/Tokyo" },
 ];
 
 function fakeCheck(p: ParsedProxy, t: (s: string) => string): ProxyCheck {
   const h = hash(`${p.host}:${p.port}`);
-  if (p.host.includes("fail") || p.port === 9) return { ok: false, checkedAt: Date.now(), error: t("Proxy từ chối kết nối (407) — kiểm lại user/pass") };
+  if (p.host.includes("fail") || p.port === 9) return { ok: false, checkedAt: Date.now(), error: t("代理拒绝连接（407）— 请检查用户名和密码") };
   const COUNTRIES = countries(t);
   const c = COUNTRIES[h % COUNTRIES.length];
   return { ok: true, checkedAt: Date.now(), ip: `203.0.113.${(h % 250) + 2}`, latencyMs: 40 + (h % 160), ...c };
@@ -105,22 +105,22 @@ function seed(t: (s: string) => string): Profile[] {
       flow: session === "signed_in" ? { credits: [960, 1046, 412, 0, 780, 0][i] ?? null, creditsAt: now - (i + 1) * 9 * min } : { credits: null, creditsAt: null },
     };
   };
-  // Sample: Flow is making this profile's video while its Chrome rests ("Tắt Chrome" wait mode).
+  // Sample: Flow is making this profile's video while its Chrome rests ("关闭 Chrome" wait mode).
   const resting = (p: Profile): Profile => ({ ...p, chrome: { ...p.chrome, resting: true } });
   return [
-    mk(0, t("Mây Sớm"), 7, t("Kênh phong cảnh — tài khoản chính"), "running", "signed_in", "http://may01:demo@gate.sample-proxy.net:8001", [
-      tab(FLOW_URL, t("Flow — Dự án Bình minh"), true),
-      tab("https://flow.google.com/project/sample", t("Flow — Cảnh 02")),
-      tab("https://myaccount.google.com/", t("Tài khoản Google")),
+    mk(0, t("晨云"), 7, t("风景频道 — 主账号"), "running", "signed_in", "http://cloud01:demo@gate.sample-proxy.net:8001", [
+      tab(FLOW_URL, t("Flow — 日出项目"), true),
+      tab("https://flow.google.com/project/sample", t("Flow — 场景 02")),
+      tab("https://myaccount.google.com/", t("Google 账号")),
     ]),
-    mk(1, t("Studio Biển"), 0, t("Video ngắn 8 giây"), "running", "signed_in", "socks5://bien:demo@sg.sample-proxy.net:7002", [
-      tab(FLOW_URL, t("Flow — Thành phố mưa"), true),
-      tab("https://flow.google.com/project/sample/edit/scene", t("Flow — Dựng cảnh")),
+    mk(1, t("海风工作室"), 0, t("8 秒短视频"), "running", "signed_in", "socks5://ocean:demo@sg.sample-proxy.net:7002", [
+      tab(FLOW_URL, t("Flow — 雨夜都市"), true),
+      tab("https://flow.google.com/project/sample/edit/scene", t("Flow — 场景编辑")),
     ]),
-    mk(2, t("Kênh Ẩm Thực"), 6, "", "running", "signed_in", "jp.sample-proxy.net:8003:amthuc:demo", [tab(FLOW_URL, t("Flow — Thư viện"), true)]),
-    mk(3, t("Phim Ngắn 01"), 1, t("Mới thêm, đang đăng nhập"), "running", "signed_out", "us.sample-proxy.net:8004:phim01:demo", [], null, "plain"),
-    resting(mk(4, t("Review Đồ Chơi"), 5, "", "stopped", "signed_in", "vn.sample-proxy.net:8005")),
-    mk(5, t("Du Lịch Chill"), 4, t("Proxy cũ hết hạn"), "error", "unknown", "fail.sample-proxy.net:8006:dulich:demo", [], t("Proxy không kết nối được — Chrome đã dừng để không lộ IP thật")),
+    mk(2, t("美食频道"), 6, "", "running", "signed_in", "jp.sample-proxy.net:8003:food:demo", [tab(FLOW_URL, t("Flow — 素材库"), true)]),
+    mk(3, t("短片 01"), 1, t("刚添加，正在登录"), "running", "signed_out", "us.sample-proxy.net:8004:film01:demo", [], null, "plain"),
+    resting(mk(4, t("玩具测评"), 5, "", "stopped", "signed_in", "cn.sample-proxy.net:8005")),
+    mk(5, t("漫游旅行"), 4, t("旧代理已过期"), "error", "unknown", "fail.sample-proxy.net:8006:travel:demo", [], t("代理无法连接 — Chrome 已停止以防止泄露真实 IP")),
   ];
 }
 
@@ -133,12 +133,12 @@ function frameFor(p: Profile): string | null {
 
 /**
  * Preview-only states (sample data either way): `?demo=slow` holds the first load for 2 s and `?demo=fail` makes
- * it fail so "Thử lại" can be tried (AC-UI-01); `?demo=history` adds older jobs beyond the snapshot window.
+ * it fail so "重试" can be tried (AC-UI-01); `?demo=history` adds older jobs beyond the snapshot window.
  */
 export interface DemoOptions {
-  locale?: "en" | "vi";
+  locale?: "en" | "zh";
   firstLoad?: "ok" | "slow" | "fail" | undefined;
-  /** `?demo=history`: 450 older sample jobs, so Studio and the library offer "Tải thêm … từ máy". */
+  /** `?demo=history`: 450 older sample jobs, so Studio and the library offer "从本机加载更多历史…". */
   history?: number | undefined;
 }
 
@@ -183,7 +183,8 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     chrome: { found: true, path: settings.chromePath, version: null },
     vault: { available: true },
     dataDir: null,
-    libraryDir: t("C:\\Users\\(mẫu)\\Documents\\Flow Studio"),
+    libraryDir: t("C:\\Users\\(示例)\\Documents\\Flow Studio"),
+    mcpStdioPath: null,
   };
   const proxySecrets = new Map<string, ParsedProxy>();
   for (const p of profiles) if (p.proxy) proxySecrets.set(p.id, { scheme: p.proxy.scheme, host: p.proxy.host, port: p.proxy.port, username: p.proxy.username });
@@ -223,7 +224,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
   };
   const get = (id: string) => {
     const p = profiles.find((x) => x.id === id);
-    if (!p) throw new DemoError(t("Không tìm thấy hồ sơ"), "not_found");
+    if (!p) throw new DemoError(t("未找到配置文件"), "not_found");
     return p;
   };
 
@@ -282,7 +283,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
         const how = firstLoad;
         firstAttempt = wait(how === "slow" ? 2000 : 600).then(() => {
           firstLoad = "ok";
-          if (how === "fail") throw new DemoError(t("Không đọc được cơ sở dữ liệu trên máy (mẫu)"), "io");
+          if (how === "fail") throw new DemoError(t("无法读取本机数据库（示例）"), "io");
         });
       }
       if (firstAttempt) {
@@ -302,7 +303,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     async createProfile(input) {
       await wait(250);
       const v = validateProfile(input, profiles.map((p) => p.name));
-      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("Thông tin chưa hợp lệ"), "invalid", v.errors as Record<string, string>);
+      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("信息无效"), "invalid", v.errors as Record<string, string>);
       const proxy = proxyFromInput(input, undefined) ?? null;
       const network = networkFrom(input) ?? DEFAULT_NETWORK_PREFS;
       const id = `demo-${Date.now().toString(36)}`;
@@ -327,7 +328,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
       await wait(200);
       const cur = get(id);
       const v = validateProfile(input, profiles.filter((p) => p.id !== id).map((p) => p.name));
-      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("Thông tin chưa hợp lệ"), "invalid", v.errors as Record<string, string>);
+      if (!v.ok) throw new DemoError(Object.values(v.errors)[0] ?? t("信息无效"), "invalid", v.errors as Record<string, string>);
       const proxy = proxyFromInput(input, proxySecrets.get(id));
       const network = networkFrom(input);
       if (proxy) proxySecrets.set(id, proxy);
@@ -338,7 +339,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     },
     async deleteProfile(id) {
       const p = get(id);
-      if (!canDelete(p.chrome.state)) throw new DemoError(t("Đóng Chrome của hồ sơ này trước khi xoá"), "running");
+      if (!canDelete(p.chrome.state)) throw new DemoError(t("请先关闭此配置文件的 Chrome 再删除"), "running");
       await wait(200);
       profiles = profiles.filter((x) => x.id !== id);
       proxySecrets.delete(id);
@@ -355,7 +356,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
       } else {
         get(target.profileId);
         parsed = proxySecrets.get(target.profileId);
-        if (!parsed) throw new DemoError(t("Hồ sơ này chưa có proxy"), "no_proxy");
+        if (!parsed) throw new DemoError(t("此配置文件尚未配置代理"), "no_proxy");
       }
       await wait(700 + (hash(parsed.host) % 600));
       const result = fakeCheck(parsed, t);
@@ -367,27 +368,27 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
       const p = get(id);
       if (!canStart(p.chrome.state)) return;
       const running = profiles.filter((x) => x.chrome.state === "running" || x.chrome.state === "starting").length;
-      if (running >= settings.maxRunning) throw new DemoError(t(`Đang mở ${running}/${settings.maxRunning} Chrome — đóng bớt hoặc tăng giới hạn trong Cài đặt`), "limit");
+      if (running >= settings.maxRunning) throw new DemoError(t(`已打开 ${running}/${settings.maxRunning} 个 Chrome — 请关闭部分窗口或在设置中调高上限`), "limit");
       const mode: ChromeMode = opts?.mode === "plain" ? "plain" : "control";
       patch(id, (x) => ({ ...x, chrome: { ...x.chrome, state: "starting", mode, error: null } }));
       await wait(900);
       const secret = proxySecrets.get(id);
       const check = secret ? fakeCheck(secret, t) : null;
       if (check && !check.ok) {
-        patch(id, (x) => ({ ...x, chrome: { state: "error", mode: null, startedAt: null, error: t("Proxy không kết nối được — Chrome đã dừng để không lộ IP thật"), tabs: [], parked: false } }));
-        throw new DemoError(t("Proxy không kết nối được nên em chưa mở Chrome"), "proxy");
+        patch(id, (x) => ({ ...x, chrome: { state: "error", mode: null, startedAt: null, error: t("代理无法连接 — Chrome 已停止以防止泄露真实 IP"), tabs: [], parked: false } }));
+        throw new DemoError(t("代理无法连接，因此未打开 Chrome"), "proxy");
       }
       const ctx = { hasProxy: !!secret, check };
       const net = mode === "plain" ? resolvePlainNetwork(p.network.prefs, ctx, DEMO_MACHINE_TZ) : resolveNetwork(p.network.prefs, ctx);
       if (!net.ok) {
-        patch(id, (x) => ({ ...x, chrome: { state: "error", mode: null, startedAt: null, error: t("Không khớp được giờ/ngôn ngữ với IP — Chrome chưa mở"), tabs: [], parked: false } }));
-        throw new DemoError(t(`${net.error}. Em chưa mở Chrome để giờ/ngôn ngữ không lệch với IP.`), "network", { [net.field]: net.error });
+        patch(id, (x) => ({ ...x, chrome: { state: "error", mode: null, startedAt: null, error: t("无法将时间/语言与 IP 匹配 — 未打开 Chrome"), tabs: [], parked: false } }));
+        throw new DemoError(t(`${net.error}。未打开 Chrome 以避免时间/语言与 IP 不一致。`), "network", { [net.field]: net.error });
       }
       const applied = { ...net.value, at: Date.now(), countryCode: check?.countryCode };
       const signedIn = p.session.state === "signed_in";
       const url = opts?.url ?? (signedIn && mode === "control" ? FLOW_URL : GOOGLE_SIGNIN_URL);
       // A plain Chrome has no control connection: no tabs, no frames.
-      const tabs = mode === "plain" ? [] : [tab(url, url.includes("accounts.google.com") ? t("Đăng nhập – Tài khoản Google") : "Flow", true)];
+      const tabs = mode === "plain" ? [] : [tab(url, url.includes("accounts.google.com") ? t("登录 – Google 账号") : "Flow", true)];
       patch(id, (x) => ({ ...x, lastOpenedAt: Date.now(), network: { ...x.network, applied }, chrome: { state: "running", mode, startedAt: Date.now(), error: null, tabs, parked: mode === "control" && settings.parkChrome } }));
       emitFrame(get(id));
     },
@@ -403,27 +404,27 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     },
     async focusChrome(id) {
       const p = get(id);
-      if (p.chrome.state !== "running") throw new DemoError(t("Chrome của hồ sơ này đang tắt"), "stopped");
+      if (p.chrome.state !== "running") throw new DemoError(t("此配置文件的 Chrome 已关闭"), "stopped");
       await wait(120);
       if (p.chrome.parked) patch(id, (x) => ({ ...x, chrome: { ...x.chrome, parked: false } }));
     },
     async parkChrome(id) {
       const p = get(id);
-      if (p.chrome.state !== "running") throw new DemoError(t("Chrome của hồ sơ này đang tắt"), "stopped");
-      if (p.chrome.mode === "plain") throw new DemoError(t("Chrome thường (đang đăng nhập) không cất vào app được — đăng nhập xong rồi bấm Xong"), "plain");
+      if (p.chrome.state !== "running") throw new DemoError(t("此配置文件的 Chrome 已关闭"), "stopped");
+      if (p.chrome.mode === "plain") throw new DemoError(t("普通 Chrome（登录中）无法收纳到应用内 — 请完成登录后点击“完成”"), "plain");
       await wait(120);
       patch(id, (x) => ({ ...x, chrome: { ...x.chrome, parked: true } }));
     },
     // Sample data: the pictures are drawings, so inputs are only checked, not acted on.
     async sendInput(id, input) {
       const p = get(id);
-      if (p.chrome.state !== "running" || p.chrome.mode !== "control") throw new DemoError(t("Chrome của hồ sơ này đang tắt"), "stopped");
-      if (!parseLiveInput(input)) throw new DemoError(t("Thao tác không hợp lệ"), "invalid");
+      if (p.chrome.state !== "running" || p.chrome.mode !== "control") throw new DemoError(t("此配置文件的 Chrome 已关闭"), "stopped");
+      if (!parseLiveInput(input)) throw new DemoError(t("操作无效"), "invalid");
     },
     async checkIdentity(id) {
       const p = get(id);
-      if (p.chrome.state !== "running") throw new DemoError(t("Chrome của hồ sơ này đang tắt"), "stopped");
-      if (p.chrome.mode === "plain") throw new DemoError(t("Chrome thường không gắn điều khiển — đăng nhập xong bấm Xong, mở để làm việc rồi kiểm"), "plain");
+      if (p.chrome.state !== "running") throw new DemoError(t("此配置文件的 Chrome 已关闭"), "stopped");
+      if (p.chrome.mode === "plain") throw new DemoError(t("普通 Chrome 未附加应用控制 — 请先登录并点击“完成”，再以工作模式打开后检查"), "plain");
       await wait(1400);
       const exit = p.proxy ? (p.proxy.lastCheck ?? { ok: true, checkedAt: Date.now(), ip: "203.0.113.24", countryCode: "US" }) : null;
       const applied = p.network.applied;
@@ -433,19 +434,19 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
         { proxied: !!p.proxy, exit, applied },
         {
           ip: exit?.ip ?? "198.51.100.40",
-          countryCode: exit?.countryCode ?? "VN",
+          countryCode: exit?.countryCode ?? "CN",
           timezone: pageZone,
           expectedTimezone: applied?.timezone ? pageZone : null,
-          languages: applied?.languages ?? ["vi-VN", "vi"],
+          languages: applied?.languages ?? ["zh-CN", "zh"],
           candidates: p.proxy ? [] : ["candidate:1 1 udp 1686052607 198.51.100.40 54321 typ srflx raddr 0.0.0.0 rport 0"],
         },
       );
     },
     async openUrl(id, url, opts) {
       const p = get(id);
-      if (p.chrome.state !== "running") throw new DemoError(t("Mở Chrome trước"), "stopped");
+      if (p.chrome.state !== "running") throw new DemoError(t("请先打开 Chrome"), "stopped");
       if (p.chrome.mode === "plain") throw new DemoError(PLAIN_ONLY(t), "plain");
-      const title = url.includes("accounts.google.com") ? t("Đăng nhập – Tài khoản Google") : url.includes("flow.google.com") ? "Flow" : url;
+      const title = url.includes("accounts.google.com") ? t("登录 – Google 账号") : url.includes("flow.google.com") ? "Flow" : url;
       patch(id, (x) => {
         const tabs = opts?.newTab ? [...x.chrome.tabs.map((t) => ({ ...t, active: false })), tab(url, title, true)] : x.chrome.tabs.map((t) => (t.active ? { ...t, url, title } : t));
         return { ...x, chrome: { ...x.chrome, tabs } };
@@ -460,7 +461,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     async closeTab(id, tabId) {
       const p = get(id);
       if (p.chrome.mode === "plain") throw new DemoError(PLAIN_ONLY(t), "plain");
-      if (p.chrome.tabs.length <= 1) throw new DemoError(t("Đây là tab cuối — dùng Đóng Chrome nếu muốn tắt hẳn"), "last_tab");
+      if (p.chrome.tabs.length <= 1) throw new DemoError(t("这是最后一个标签页 — 如需完全关闭请使用“关闭 Chrome”"), "last_tab");
       patch(id, (x) => {
         const rest = x.chrome.tabs.filter((t) => t.id !== tabId);
         const first = rest[0];
@@ -491,7 +492,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     async tileWindows() {
       await wait(200);
       const n = profiles.filter((p) => p.chrome.state === "running" && p.chrome.mode !== "plain").length;
-      if (!n) throw new DemoError(t("Chưa có Chrome nào đang mở để làm việc — Chrome thường (đang đăng nhập) không xếp được từ app"), "stopped");
+      if (!n) throw new DemoError(t("暂无可平铺的工作 Chrome 窗口 — 普通 Chrome（登录中）无法从应用排列"), "stopped");
       profiles = profiles.map((p) => (p.chrome.state === "running" && p.chrome.mode !== "plain" ? { ...p, chrome: { ...p.chrome, parked: false } } : p));
       publish();
       return n;
@@ -534,7 +535,7 @@ export function createDemoApi(opts: DemoOptions = {}): StudioApi {
     // Preview: plays Flow's public sample straight from Google; the app keeps it on the machine instead.
     async previewVoice(voiceId) {
       const url = voicePreviewUrl(voiceId);
-      if (!url) throw new DemoError(t("Không có bản nghe thử cho giọng này"), "invalid");
+      if (!url) throw new DemoError(t("此音色暂无试听样本"), "invalid");
       const cached = heardVoices.has(voiceId);
       heardVoices.add(voiceId);
       if (!cached) await wait(300);

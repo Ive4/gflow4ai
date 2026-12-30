@@ -1,0 +1,8 @@
+﻿GFlow4AI — Windows x64 测试版安装程序（未进行代码签名）。
+
+- 仅为你当前 Windows 用户安装至 %LOCALAPPDATA%\Programs\GFlow4AI，无需管理员权限。
+- 安装或升级前请先关闭 GFlow4AI。
+- 安装、升级或卸载时均会保留你的配置文件、代理、队列、设置和素材库。
+  数据保存在 %APPDATA%\Flow Studio 及你的素材库文件夹中。
+- 需要先安装 Google Chrome。你将使用自己的 Google 账号和 Flow 积分。
+- 可随时在“Windows 设置 > 应用 > GFlow4AI”中卸载。

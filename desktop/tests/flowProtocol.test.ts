@@ -92,7 +92,7 @@ describe("Flow batchexecute reader", () => {
     const body = `)]}'\n\n60\n[["wrb.fr","as29s",null,null,null,[5],"generic"],["di",12]]\n`;
     expect(parseBatchExecute(body)).toEqual([{ rpc: "as29s", data: null, error: 5 }]);
     expect(publicError('...["PUBLIC_ERROR_UNUSUAL_ACTIVITY"]...')).toBe("PUBLIC_ERROR_UNUSUAL_ACTIVITY");
-    expect(describeFlowError("PUBLIC_ERROR_UNUSUAL_ACTIVITY")).toMatch(/bất thường/);
+    expect(describeFlowError("PUBLIC_ERROR_UNUSUAL_ACTIVITY")).toMatch(/异常活动/);
   });
 
   it("reads the balance from the credits rpc", () => {

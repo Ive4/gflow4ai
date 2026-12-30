@@ -18,43 +18,43 @@ export interface VoicePreset {
   gender: VoiceGender;
   /** Flow's English description, as shown in the picker. */
   en: string;
-  /** Vietnamese description shown in the app. */
-  vi: string;
+  /** Simplified Chinese description shown in the app. */
+  zh: string;
 }
 
-const G: Record<VoiceGender, string> = { female: "Nữ", male: "Nam", neutral: "Trung tính" };
+const G: Record<VoiceGender, string> = { female: "女", male: "男", neutral: "中性" };
 const STYLE: Record<string, string> = {
-  soft: "mềm mại",
-  friendly: "thân thiện",
-  gravelly: "khàn",
-  "easy-going": "thoải mái",
-  firm: "chắc giọng",
-  breezy: "nhẹ nhàng",
-  bright: "tươi sáng",
-  informative: "rõ ràng, mạch lạc",
-  smooth: "mượt",
-  breathy: "nhiều hơi",
-  clear: "trong, rõ",
-  excitable: "hào hứng",
-  mature: "chín chắn",
-  upbeat: "vui tươi",
-  youthful: "trẻ trung",
-  forward: "thẳng thắn",
-  lively: "sôi nổi",
-  knowledgeable: "am hiểu",
-  even: "đều đặn",
-  warm: "ấm áp",
-  gentle: "dịu dàng",
-  casual: "tự nhiên",
+  soft: "柔和",
+  friendly: "亲切",
+  gravelly: "沙哑",
+  "easy-going": "随和",
+  firm: "坚定",
+  breezy: "轻快",
+  bright: "明亮",
+  informative: "清晰知性",
+  smooth: "顺滑",
+  breathy: "气声感",
+  clear: "清澈清晰",
+  excitable: "热情饱满",
+  mature: "成熟稳重",
+  upbeat: "欢快",
+  youthful: "年轻活力",
+  forward: "直率",
+  lively: "活泼",
+  knowledgeable: "博学沉稳",
+  even: "平稳",
+  warm: "温暖",
+  gentle: "温柔",
+  casual: "自然随意",
 };
 const PITCH: Record<string, string> = {
-  high: "giọng cao",
-  "mid-high": "hơi cao",
-  mid: "trung",
-  "mid-low": "hơi trầm",
-  low: "trầm",
-  lower: "trầm",
-  younger: "trẻ",
+  high: "高音",
+  "mid-high": "中高音",
+  mid: "中音",
+  "mid-low": "中低音",
+  low: "低音",
+  lower: "低沉",
+  younger: "偏年轻",
 };
 
 /** The 30 preset voices of Flow's picker (live UI, 03/11/2026). */
@@ -98,7 +98,7 @@ export const VOICES: readonly VoicePreset[] = RAW.map(([id, gender, style, pitch
   id,
   gender,
   en: `${EN_GENDER[gender]}, ${style}, ${enPitch(pitch)}`,
-  vi: `${G[gender]}, ${STYLE[style]}, ${PITCH[pitch]}`,
+  zh: `${G[gender]}，${STYLE[style]}，${PITCH[pitch]}`,
 }));
 
 export const voiceById = (id: string) => VOICES.find((v) => v.id === id);
@@ -141,14 +141,14 @@ export function voicePreviewRoute(profiles: readonly PreviewRouteProfile[]): Pre
   return [...profiles].sort((a, b) => rank(a) - rank(b));
 }
 
-/** Lower-case, accents removed (đ → d): "Trầm" matches "tram". */
+/** Lower-case with combining diacritics stripped (for accent-insensitive Latin search). */
 export function fold(text: string): string {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0111/g, "d").replace(/\u0110/g, "D").toLowerCase();
 }
 
 /**
- * Vietnamese-friendly "contains": a query typed without accents matches any accents ("pho" finds "phở" and
- * "phố"), while a query typed with accents matches those accents only ("phở" does not find "phố").
+ * Unicode-friendly "contains": matches Chinese/CJK directly, is case-insensitive, and allows plain Latin
+ * queries without diacritics to match accented Latin characters while keeping accented queries exact.
  */
 export function textMatches(text: string, query: string): boolean {
   const q = query.trim();
@@ -157,13 +157,13 @@ export function textMatches(text: string, query: string): boolean {
   return text.normalize("NFC").toLowerCase().includes(q.normalize("NFC").toLowerCase());
 }
 
-/** Voices where every query word starts a word of the name or description (Vietnamese or English). */
+/** Voices where every query token matches the name or description (Simplified Chinese or English). */
 export function searchVoices(query: string): VoicePreset[] {
-  const words = fold(query).split(/[^a-z0-9]+/).filter(Boolean);
+  const words = fold(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (!words.length) return [...VOICES];
   return VOICES.filter((v) => {
-    const hay = fold(`${v.id} ${v.vi} ${v.en}`).split(/[^a-z0-9]+/).filter(Boolean);
-    return words.every((w) => hay.some((h) => h.startsWith(w)));
+    const hay = fold(`${v.id} ${v.zh} ${v.en}`).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return words.every((w) => (/\p{Script=Han}/u.test(w) ? hay.some((h) => h.includes(w)) : hay.some((h) => h.startsWith(w))));
   });
 }
 
@@ -185,46 +185,46 @@ const TOKEN = /^[0-9a-f]{32}$/;
 
 /** NFC, trimmed, inner whitespace collapsed. */
 export const normalizeName = (name: string) => name.normalize("NFC").trim().replace(/\s+/g, " ");
-/** Names compare without case ("Bà Tư" = "bà tư"). */
-export const nameKey = (name: string) => normalizeName(name).toLocaleLowerCase("vi");
+/** Names compare without case ("Alex" = "alex"). */
+export const nameKey = (name: string) => normalizeName(name).toLocaleLowerCase("zh-CN");
 
 export function validateCharacter(draft: CharacterDraft, others: readonly { id: string; name: string; deletedAt?: number | null | undefined }[], selfId?: string): CharacterValidation {
   const errors: Partial<Record<CharacterField, string>> = {};
   const name = normalizeName(typeof draft.name === "string" ? draft.name : "");
   const personality = (typeof draft.personality === "string" ? draft.personality : "").trim();
-  if (!name) errors.name = "Nhập tên nhân vật";
-  else if ([...name].length > CHAR_NAME_MAX) errors.name = `Tên tối đa ${CHAR_NAME_MAX} ký tự`;
-  else if (others.some((o) => o.id !== selfId && !o.deletedAt && nameKey(o.name) === nameKey(name))) errors.name = `Đã có nhân vật “${name}”`;
-  if ([...personality].length > PERSONALITY_MAX) errors.personality = `Tính cách tối đa ${PERSONALITY_MAX} ký tự`;
-  if (!draft.portrait) errors.portrait = "Chọn ảnh chân dung";
-  else if (!TOKEN.test(draft.portrait)) errors.portrait = "Ảnh chân dung không hợp lệ";
-  if (draft.body !== null && draft.body !== undefined && !TOKEN.test(draft.body)) errors.body = "Ảnh toàn thân không hợp lệ";
+  if (!name) errors.name = "请输入角色名称";
+  else if ([...name].length > CHAR_NAME_MAX) errors.name = `名称最多 ${CHAR_NAME_MAX} 个字符`;
+  else if (others.some((o) => o.id !== selfId && !o.deletedAt && nameKey(o.name) === nameKey(name))) errors.name = `已存在角色“${name}”`;
+  if ([...personality].length > PERSONALITY_MAX) errors.personality = `性格描述最多 ${PERSONALITY_MAX} 个字符`;
+  if (!draft.portrait) errors.portrait = "请选择肖像图";
+  else if (!TOKEN.test(draft.portrait)) errors.portrait = "肖像图无效";
+  if (draft.body !== null && draft.body !== undefined && !TOKEN.test(draft.body)) errors.body = "全身图无效";
   let voice: VoiceChoice = { kind: "auto" };
   const v = draft.voice;
   if (!v || v.kind === "auto") voice = { kind: "auto" };
   else if (v.kind === "preset") {
-    if (!voiceById(v.preset)) errors.voice = "Chọn một giọng có sẵn";
+    if (!voiceById(v.preset)) errors.voice = "请选择一个预设音色";
     else voice = { kind: "preset", preset: v.preset };
   } else if (v.kind === "custom") {
     const description = (v.description ?? "").trim();
     const sample = (v.sample ?? "").trim();
-    if (!voiceById(v.base)) errors.voice = "Chọn giọng gốc";
-    if ([...description].length > VOICE_DESC_MAX) errors.voiceDescription = `Mô tả giọng tối đa ${VOICE_DESC_MAX} ký tự`;
-    if (!sample) errors.voiceSample = "Nhập câu thoại mẫu";
-    else if ([...sample].length > VOICE_SAMPLE_MAX) errors.voiceSample = `Câu thoại mẫu tối đa ${VOICE_SAMPLE_MAX} ký tự`;
+    if (!voiceById(v.base)) errors.voice = "请选择基础音色";
+    if ([...description].length > VOICE_DESC_MAX) errors.voiceDescription = `音色描述最多 ${VOICE_DESC_MAX} 个字符`;
+    if (!sample) errors.voiceSample = "请输入示例台词";
+    else if ([...sample].length > VOICE_SAMPLE_MAX) errors.voiceSample = `示例台词最多 ${VOICE_SAMPLE_MAX} 个字符`;
     voice = { kind: "custom", base: v.base, description, sample };
-  } else errors.voice = "Chọn giọng";
+  } else errors.voice = "请选择音色";
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { name, personality, portrait: draft.portrait, body: draft.body ?? null, voice } };
 }
 
 /** Title the app gives a custom voice in Flow. */
-export const customVoiceTitle = (characterName: string) => `Giọng ${normalizeName(characterName)}`;
+export const customVoiceTitle = (characterName: string) => `${normalizeName(characterName)} 的音色`;
 
 export function voiceLabel(v: VoiceChoice): string {
-  if (v.kind === "auto") return "Flow tự chọn";
+  if (v.kind === "auto") return "Flow 自动选择";
   if (v.kind === "preset") return v.preset;
-  return `${v.base} · tuỳ chỉnh`;
+  return `${v.base} · 自定义`;
 }
 
 /** 64-bit FNV-1a of a string, hex — change detection only, not a security hash. */
@@ -256,10 +256,10 @@ export function bindingState(binding: { state: "ready" | "stale" | "failed"; con
   return binding.state === "ready" && binding.contentHash === hash ? "ready" : "stale";
 }
 
-export const BINDING_LABEL: Record<BindingState, string> = { missing: "Chưa dựng", ready: "Sẵn sàng", stale: "Cần cập nhật", failed: "Dựng lỗi" };
+export const BINDING_LABEL: Record<BindingState, string> = { missing: "未创建", ready: "就绪", stale: "需要更新", failed: "创建失败" };
 
 /**
- * `@Tên` in a prompt attaches that character. Longest names win ("@Bà Tư Hai" before "@Bà Tư"); the text sent
+ * `@名称` in a prompt attaches that character. Longest names win ("@林阿姨家" before "@林阿姨"); the text sent
  * to Flow keeps the name without "@". Unknown mentions are left as typed.
  */
 export function parseMentions(prompt: string, characters: readonly { id: string; name: string }[]): { text: string; ids: string[] } {
@@ -268,7 +268,7 @@ export function parseMentions(prompt: string, characters: readonly { id: string;
   let text = "";
   let i = 0;
   while (i < prompt.length) {
-    if (prompt[i] === "@" && (i === 0 || /\s|[(“"']/.test(prompt[i - 1]!))) {
+    if (prompt[i] === "@" && (i === 0 || /\s|[(（“"']/.test(prompt[i - 1]!))) {
       const rest = prompt.slice(i + 1);
       const hit = sorted.find((c) => {
         const n = normalizeName(c.name);
@@ -293,7 +293,7 @@ export function parseMentions(prompt: string, characters: readonly { id: string;
 export type PromptSegment = { kind: "text"; text: string } | { kind: "character"; id: string; name: string };
 
 /**
- * The prompt as Flow gets it: text runs and the characters mentioned with `@Tên` (same matching as
+ * The prompt as Flow gets it: text runs and the characters mentioned with `@名称` (same matching as
  * `parseMentions`), so the driver can type text and insert Flow's own mention for each character in place.
  */
 export function promptSegments(prompt: string, characters: readonly { id: string; name: string }[]): PromptSegment[] {
@@ -306,7 +306,7 @@ export function promptSegments(prompt: string, characters: readonly { id: string
     text = "";
   };
   while (i < prompt.length) {
-    if (prompt[i] === "@" && (i === 0 || /\s|[(“"']/.test(prompt[i - 1]!))) {
+    if (prompt[i] === "@" && (i === 0 || /\s|[(（“"']/.test(prompt[i - 1]!))) {
       const rest = prompt.slice(i + 1);
       const hit = sorted.find((c) => {
         const n = normalizeName(c.name);

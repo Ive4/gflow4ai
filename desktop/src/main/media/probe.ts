@@ -1,5 +1,5 @@
 /**
- * Length of a video picked for "Sửa video" (AC-EDT-02), read from the container header without decoding:
+ * Length of a video picked for "编辑视频" (AC-EDT-02), read from the container header without decoding:
  * MP4/MOV `mvhd`, AVI `avih`, WMV/ASF File Properties. Only the first and last few MB are read, so a 1 GB file
  * costs nothing. Unknown or damaged headers give null (the screen then refuses the file).
  */

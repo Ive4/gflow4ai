@@ -15,7 +15,7 @@ describe("controlling Chrome from the app's live view", () => {
     expect(keyFromEvent(ev("Backspace"))).toEqual({ key: "Backspace", modifiers: 0 });
     expect(keyFromEvent(ev("a", { ctrlKey: true }))).toEqual({ key: "a", modifiers: MOD.ctrl });
     expect(keyFromEvent(ev("a"))).toBeNull();
-    expect(keyFromEvent(ev("ă"))).toBeNull();
+    expect(keyFromEvent(ev("中"))).toBeNull();
     expect(keyFromEvent(ev("v", { ctrlKey: true }))).toBeNull(); // pasted as text from the app's clipboard
   });
 

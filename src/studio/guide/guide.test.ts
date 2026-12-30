@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAPTERS, GLOSSARY, guideArticle, guideArticles } from "./index";
+import { CHAPTERS, GLOSSARY, guideArticle, guideArticles, searchGuide } from "./index";
 import { SHOT_CATALOG, SHOT_IDS } from "./shots";
 
 describe("user guide", () => {
@@ -13,7 +13,7 @@ describe("user guide", () => {
   it("summaries are at most 200 characters in both languages", () => {
     for (const a of all) {
       expect(a.summary.en.length).toBeLessThanOrEqual(200);
-      expect(a.summary.vi.length).toBeLessThanOrEqual(200);
+      expect(a.summary.zh.length).toBeLessThanOrEqual(200);
     }
   });
   it("related guides and /docs links point to existing articles", () => {
@@ -30,18 +30,34 @@ describe("user guide", () => {
       });
     expect(new Set(SHOT_IDS).size).toBe(SHOT_CATALOG.length);
   });
-  it("English text never shows Vietnamese words outside `code`", () => {
+  it("English text never shows Vietnamese or Chinese outside `code`, and Chinese text never shows Vietnamese outside `code`", () => {
     const VI = /[ăâđêôơưạảãáàấầẩẫậắằẳẵặẹẻẽéèếềểễệịỉĩíìọỏõóòốồổỗộớờởỡợụủũúùứừửữựỵỷỹýỳ]/i;
+    const ZH = /[\u4e00-\u9fff]/;
     const english: string[] = [];
+    const chinese: string[] = [];
     const visit = (v: unknown, at: string) => {
       if (!v || typeof v !== "object") return;
       const o = v as Record<string, unknown>;
-      if (typeof o["en"] === "string" && typeof o["vi"] === "string") english.push(`${at}: ${o["en"]}`);
-      else for (const [k, x] of Object.entries(o)) visit(x, `${at}.${k}`);
+      if (typeof o["en"] === "string" && typeof o["zh"] === "string") {
+        english.push(`${at}: ${o["en"]}`);
+        chinese.push(`${at}: ${o["zh"]}`);
+      } else {
+        for (const [k, x] of Object.entries(o)) visit(x, `${at}.${k}`);
+      }
     };
     for (const a of all) visit(a, a.slug);
+    visit(CHAPTERS, "chapters");
+    visit(SHOT_CATALOG, "shots");
     visit(GLOSSARY, "glossary");
-    for (const line of english) expect(line.replace(/`[^`]*`/g, ""), line.slice(0, 80)).not.toMatch(VI);
+    for (const line of english) {
+      const stripped = line.replace(/`[^`]*`/g, "");
+      expect(stripped, line.slice(0, 80)).not.toMatch(VI);
+      expect(stripped, line.slice(0, 80)).not.toMatch(ZH);
+    }
+    for (const line of chinese) {
+      const stripped = line.replace(/`[^`]*`/g, "");
+      expect(stripped, line.slice(0, 80)).not.toMatch(VI);
+    }
   });
   it("every article shows at least one real screenshot on the website", () => {
     for (const a of all) expect(a.steps.some((st) => st.shot), a.slug).toBe(true);
@@ -53,10 +69,16 @@ describe("user guide", () => {
       expect(a.steps.length, a.slug).toBeLessThanOrEqual(9);
       for (const st of a.steps) {
         expect(st.title.en, a.slug).not.toMatch(/^\d+[.)]/);
-        expect(st.title.vi, a.slug).not.toMatch(/^\d+[.)]/);
+        expect(st.title.zh, a.slug).not.toMatch(/^\d+[.)]/);
         if (st.code) expect(st.code.text.trim().length, a.slug).toBeGreaterThan(0);
         if (st.code) expect(st.code.text, `${a.slug}: escaped character in a copy-ready snippet`).not.toMatch(/\\u[0-9a-f]{4}/i);
       }
     }
+  });
+  it("searchGuide supports both English and Chinese queries", () => {
+    expect(searchGuide("proxy", "en").some((a) => a.slug === "proxy-setup")).toBe(true);
+    expect(searchGuide("代理", "zh").some((a) => a.slug === "proxy-setup")).toBe(true);
+    expect(searchGuide("Google配置文件", "zh").length).toBeGreaterThan(0);
+    expect(searchGuide("proxy", "zh").some((a) => a.slug === "proxy-setup")).toBe(true);
   });
 });

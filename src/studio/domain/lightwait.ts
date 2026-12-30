@@ -1,5 +1,5 @@
 /**
- * "Chờ nhẹ" (build 2.1, docs/build-2.1/spec.md): once Flow accepted a job, the app stops holding the heavy Flow
+ * "轻量等待" (build 2.1, docs/build-2.1/spec.md): once Flow accepted a job, the app stops holding the heavy Flow
  * tab while the video is made. Rules shared by the desktop queue and the UI; no I/O here.
  *
  *   light    Chrome keeps one tiny same-origin tab and reads Flow's status itself (the browser's own session)
@@ -11,9 +11,9 @@ import { FLOW_MODELS, type FlowRefs, type JobMode, type JobSpec } from "./flow";
 export type TrackingMode = "browser" | "light" | "closed";
 
 export const TRACKING_LABEL: Record<TrackingMode, string> = {
-  browser: "Chrome đầy đủ",
-  light: "Chrome nghỉ nhẹ",
-  closed: "Đã tắt Chrome",
+  browser: "完整 Chrome",
+  light: "轻量 Chrome",
+  closed: "已关闭 Chrome",
 };
 
 export const TRACK = {
@@ -71,7 +71,7 @@ export const LIGHT_QUALIFIED: readonly { mode: JobMode; models: readonly string[
   { mode: "video_extend", models: ["veo-3.1-lite"], maxCount: 1 },
 ];
 
-/** May this job (not yet sent) use "Chrome nghỉ nhẹ" / "Tắt Chrome" once Flow accepts it? */
+/** May this job (not yet sent) use "轻量 Chrome" / "关闭 Chrome" once Flow accepts it? */
 export function isLightQualified(spec: Pick<JobSpec, "mode" | "model" | "count" | "editVideo">): boolean {
   // An uploaded video's edit: live 04/11/2026 Flow's second status answer had no status field for it, so the job
   // went back to Flow's page; it stays there until such an answer is understood.
@@ -85,18 +85,18 @@ export function lightScopeText(): string {
   const segments = (Object.keys(LIGHT_SCOPE_KIND) as (keyof typeof LIGHT_SCOPE_KIND)[]).flatMap((mode) => {
     const rows = LIGHT_QUALIFIED.filter((q) => q.mode === mode);
     if (!rows.length) return [];
-    const parts = rows.map((q) => `${q.models.map(short).join(", ")} (${q.maxCount === 1 ? "1 bản" : `1–${q.maxCount} bản`})`);
+    const parts = rows.map((q) => `${q.models.map(short).join(", ")} (${q.maxCount === 1 ? "1 个输出" : `1–${q.maxCount} 个输出`})`);
     return [`${LIGHT_SCOPE_KIND[mode]} ${parts.join(", ")}`];
   });
-  return `Hiện áp dụng cho ${segments.join("; ")}. Việc khác vẫn giữ Flow mở cho chắc.`;
+  return `当前适用于${segments.join("；")}。其他任务仍会保持 Flow 页面打开以确保稳妥。`;
 }
 
 const LIGHT_SCOPE_KIND = {
-  video_text: "video từ câu lệnh",
-  video_frames: "khung đầu/cuối",
-  video_ingredients: "thành phần",
-  video_edit: "sửa video Flow đã làm",
-  video_extend: "kéo dài video",
+  video_text: "文生视频",
+  video_frames: "首尾帧",
+  video_ingredients: "元素组合",
+  video_edit: "编辑 Flow 生成的视频",
+  video_extend: "延长视频",
 } as const;
 
 /** May this accepted job be watched outside the full Flow tab? */
@@ -164,14 +164,14 @@ export function readVerdict(f: ReadFacts): ReadVerdict {
 
 /** Why the light/closed watch handed the job back to the full Flow tab (shown in the job's detail). */
 export const RECOVERY_NOTE: Record<"auth" | "unknown" | "retry" | "deadline" | "capture" | "control" | "download" | "user" | "off" | "export", string> = {
-  export: "Flow đã làm xong đoạn mới — em mở lại Flow chỉ để ghép và tải cả cảnh (không tạo lại)",
-  auth: "Flow không nhận phiên đọc nhẹ — em mở lại Flow để theo dõi tiếp việc này (không tạo lại)",
-  unknown: "Phản hồi của Flow khác dự kiến — em mở lại Flow để theo dõi tiếp việc này (không tạo lại)",
-  retry: "Mạng chập chờn khi đọc trạng thái — em mở lại Flow để theo dõi tiếp việc này (không tạo lại)",
-  deadline: "Flow tạo lâu — em mở lại Flow để theo dõi tiếp việc này (không tạo lại)",
-  capture: "Chưa thấy Flow báo trạng thái — em giữ Flow mở cho việc này",
-  control: "Phép đọc thử chưa đạt — em giữ Flow mở cho việc này",
-  download: "Không tải được bằng đường nhẹ — em mở lại Flow để tải việc này (không tạo lại)",
-  user: "Anh mở Chrome của hồ sơ — em theo dõi việc này trong Flow",
-  off: "Đã tắt chế độ chờ nhẹ — em theo dõi tiếp việc này trong Flow (không tạo lại)",
+  export: "Flow 已生成新片段 — 已重新打开 Flow 仅用于合并并下载完整场景（不会重新生成）",
+  auth: "Flow 未接受轻量状态读取会话 — 已重新打开 Flow 继续跟进此任务（不会重新生成）",
+  unknown: "Flow 返回内容与预期不符 — 已重新打开 Flow 继续跟进此任务（不会重新生成）",
+  retry: "读取状态时网络不稳定 — 已重新打开 Flow 继续跟进此任务（不会重新生成）",
+  deadline: "Flow 生成耗时较长 — 已重新打开 Flow 继续跟进此任务（不会重新生成）",
+  capture: "尚未收到 Flow 状态回报 — 将继续保持 Flow 打开以跟进此任务",
+  control: "试读未通过 — 将继续保持 Flow 打开以跟进此任务",
+  download: "轻量通道下载失败 — 已重新打开 Flow 下载此任务成品（不会重新生成）",
+  user: "你已打开该配置文件的 Chrome — 将在 Flow 页面中跟进此任务",
+  off: "已关闭轻量等待模式 — 将继续在 Flow 页面中跟进此任务（不会重新生成）",
 };

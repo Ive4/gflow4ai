@@ -35,5 +35,9 @@ dist-ssr
 docs/website/tools/.capture-work/
 .release-work/
 
+# Desktop build & packaging output
+desktop/out
+desktop/release
+
 # Python bytecode from dev-only tools
 __pycache__/

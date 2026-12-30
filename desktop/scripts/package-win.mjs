@@ -28,6 +28,9 @@ const [appDir] = await packager({
   appCopyright: "Flow Studio contributors",
 });
 
+// Standalone MCP stdio bridge sits next to FlowStudio.exe (outside app.asar so system node can run it).
+fs.copyFileSync(path.join(root, "out/mcp-stdio.mjs"), path.join(appDir, "mcp-stdio.mjs"));
+
 // Third-party notices travel with the binary.
 const notices = path.join(appDir, "THIRD_PARTY_NOTICES.txt");
 const parts = [
@@ -38,7 +41,7 @@ const parts = [
   fs.readFileSync(path.join(root, "src/renderer/fonts/OFL.txt"), "utf8"),
   "- Manrope font (SIL Open Font License 1.1):\n",
   fs.readFileSync(path.join(root, "src/renderer/fonts/manrope-OFL.txt"), "utf8"),
-  "\n- Logo removal engine (\"Xoá logo Gemini\", resources/app.asar/logo-engine): @pilio/gemini-watermark-remover 1.0.48",
+  "\n- Logo removal engine (\"去除 Gemini 水印\", resources/app.asar/logo-engine): @pilio/gemini-watermark-remover 1.0.48",
   "  by GargantuaX/Jad, a port of Gemini Watermark Tool by AllenK (Kwyshell), FDnCNN models from allenk/GeminiWatermarkTool (MIT):\n",
   fs.readFileSync(path.join(root, "out/logo-engine/LICENSE"), "utf8"),
   "\n- mediabunny (MPL-2.0), bundled unmodified inside logo-engine/video-app.js. Source code: https://github.com/Vanilagy/mediabunny",

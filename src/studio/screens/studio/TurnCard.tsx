@@ -7,7 +7,7 @@ import { promptSegments } from "../../domain/character";
 import { specChips, turnStatus, type Turn, type TurnTone } from "../../domain/composer";
 import { canCancelJob, canRemoveJob, canRetryJob, STAGE_LABEL } from "../../domain/flow";
 
-const credits = (n: number) => n.toLocaleString("vi-VN");
+const credits = (n: number) => n.toLocaleString("en-US");
 import { clockTime } from "../../domain/format";
 import { Avatar } from "../../ui/Avatar";
 import { Button, cx, Dialog, Menu } from "../../ui/primitives";
@@ -27,13 +27,12 @@ export function dayLabel(ts: number, now: number, t?: StudioText): string {
   const today = new Date(now);
   const yesterday = new Date(now - 86_400_000);
   const same = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  const day = same(d, today) ? "Hôm nay" : same(d, yesterday) ? "Hôm qua" : d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
-  return `${t ? t(day) : day} · ${clockTime(ts)}`;
+  const day = same(d, today) ? (t ? t("今天", "Today") : "今天") : same(d, yesterday) ? (t ? t("昨天", "Yesterday") : "昨天") : d.toLocaleDateString("zh-CN", { month: "2-digit", day: "2-digit" });
+  return `${day} · ${clockTime(ts)}`;
 }
 
 /** A prompt with its @characters shown as chips. */
 export function PromptText({ prompt, characters, className }: { prompt: string; characters: readonly CharacterView[]; className?: string }) {
-  const t = useStudioText();
   const segs = promptSegments(prompt, characters);
   return (
     <p className={cx("whitespace-pre-wrap break-words", className)}>
@@ -84,10 +83,10 @@ export function TurnCard({
   const cancellable = jobs.filter((j) => canCancelJob(j.status));
   const retryable = jobs.filter((j) => canRetryJob(j.status));
   const removable = jobs.filter((j) => canRemoveJob(j.status));
-  const retry = (j: JobView) => (j.uncertain || j.paidRetry ? setConfirm(j) : void run(`r-${j.id}`, () => api.retryJob(j.id), j.resumable ? t("Sẽ chỉ tải lại kết quả, không tạo mới", "Only downloads results again; nothing new is generated") : t("Đã đưa lại vào hàng chờ", "Added back to the Queue")));
+  const retry = (j: JobView) => (j.uncertain || j.paidRetry ? setConfirm(j) : void run(`r-${j.id}`, () => api.retryJob(j.id), j.resumable ? t("仅重新下载成品，不会重新生成", "Only downloads results again; nothing new is generated") : t("已重新加入队列", "Added back to the Queue")));
 
   return (
-    <article className="glass-card flex gap-4 rounded-panel p-5 max-[1100px]:flex-col max-[1100px]:gap-3" aria-label={t(`Lượt ${dayLabel(turn.createdAt, now, t)}: ${first.spec.prompt.slice(0, 80)}`, `Turn ${dayLabel(turn.createdAt, now, t)}: ${first.spec.prompt.slice(0, 80)}`)}>
+    <article className="glass-card flex gap-4 rounded-panel p-5 max-[1100px]:flex-col max-[1100px]:gap-3" aria-label={t(`轮次 ${dayLabel(turn.createdAt, now, t)}：${first.spec.prompt.slice(0, 80)}`, `Turn ${dayLabel(turn.createdAt, now, t)}: ${first.spec.prompt.slice(0, 80)}`)}>
       <div className="flex w-[92px] shrink-0 flex-col items-center gap-1.5 pt-6 text-center max-[1100px]:w-auto max-[1100px]:flex-row max-[1100px]:pt-0">
         {profile ? (
           <>
@@ -99,7 +98,7 @@ export function TurnCard({
             <span className="flex size-[52px] items-center justify-center rounded-full bg-ink/5 text-ink-3" aria-hidden>
               <Clock className="size-5" />
             </span>
-            <span className="text-[12px] leading-tight text-ink-3">{profileIds.length > 1 ? t(`${profileIds.length} hồ sơ`, `${profileIds.length} profiles`) : t("Chờ hồ sơ", "Waiting for a profile")}</span>
+            <span className="text-[12px] leading-tight text-ink-3">{profileIds.length > 1 ? t(`${profileIds.length} 个配置文件`, `${profileIds.length} profiles`) : t("等待配置文件", "Waiting for a profile")}</span>
           </>
         )}
       </div>
@@ -109,8 +108,8 @@ export function TurnCard({
           <div className="min-w-0 flex-1">
             <p className="text-[12px] text-ink-3">
               {dayLabel(turn.createdAt, now, t)}
-              {first.origin === "api" || first.origin === "mcp" ? ` · ${t(`Từ ${first.origin === "mcp" ? "MCP" : "API"}${first.ownerLabel ? ` · ${first.ownerLabel}` : ""}`)}` : ""}
-              {many ? t(` · ${jobs.length} câu lệnh`, ` · ${jobs.length} prompts`) : ""}
+              {first.origin === "api" || first.origin === "mcp" ? ` · ${t(`来自 ${first.origin === "mcp" ? "MCP" : "API"}${first.ownerLabel ? ` · ${first.ownerLabel}` : ""}`, `From ${first.origin === "mcp" ? "MCP" : "API"}${first.ownerLabel ? ` · ${first.ownerLabel}` : ""}`)}` : ""}
+              {many ? t(` · ${jobs.length} 条提示词`, ` · ${jobs.length} prompts`) : ""}
             </p>
             {!many && <PromptText prompt={first.spec.prompt} characters={characters} className="mt-1 text-[15px] font-medium leading-snug text-ink" />}
           </div>
@@ -121,14 +120,14 @@ export function TurnCard({
           </span>
           {(cancellable.length > 0 || retryable.length > 0 || removable.length > 0) && (
             <Menu
-              label={t("Thao tác với lượt", "Turn actions")}
+              label={t("轮次操作", "Turn actions")}
               items={[
-                ...(cancellable.length ? [{ label: cancellable.length > 1 ? t(`Huỷ ${cancellable.length} việc chưa xong`, `Cancel ${cancellable.length} unfinished jobs`) : t("Huỷ", "Cancel"), icon: <X className="size-3.5" />, onSelect: () => void run(`c-${turn.id}`, async () => { for (const j of cancellable) await api.cancelJob(j.id); }) }] : []),
-                ...(retryable.length && !retryable.some((j) => j.uncertain || j.paidRetry) ? [{ label: retryable.length > 1 ? t(`Thử lại ${retryable.length} việc`, `Retry ${retryable.length} jobs`) : t("Thử lại", "Retry"), icon: <RotateCcw className="size-3.5" />, onSelect: () => void run(`r-${turn.id}`, async () => { for (const j of retryable) await api.retryJob(j.id); }, t("Đã đưa lại vào hàng chờ", "Added back to the Queue")) }] : []),
-                ...(removable.length ? [{ label: t("Bỏ khỏi dòng thời gian", "Remove from timeline"), icon: <Trash2 className="size-3.5" />, danger: true, hint: t("Tệp trong thư viện vẫn còn", "Files stay in the Library"), onSelect: () => void run(`d-${turn.id}`, () => api.removeJobs(removable.map((j) => j.id))) }] : []),
+                ...(cancellable.length ? [{ label: cancellable.length > 1 ? t(`取消 ${cancellable.length} 个未完成任务`, `Cancel ${cancellable.length} unfinished jobs`) : t("取消", "Cancel"), icon: <X className="size-3.5" />, onSelect: () => void run(`c-${turn.id}`, async () => { for (const j of cancellable) await api.cancelJob(j.id); }) }] : []),
+                ...(retryable.length && !retryable.some((j) => j.uncertain || j.paidRetry) ? [{ label: retryable.length > 1 ? t(`重试 ${retryable.length} 个任务`, `Retry ${retryable.length} jobs`) : t("重试", "Retry"), icon: <RotateCcw className="size-3.5" />, onSelect: () => void run(`r-${turn.id}`, async () => { for (const j of retryable) await api.retryJob(j.id); }, t("已重新加入队列", "Added back to the Queue")) }] : []),
+                ...(removable.length ? [{ label: t("从时间线移除", "Remove from timeline"), icon: <Trash2 className="size-3.5" />, danger: true, hint: t("素材库中的文件会被保留", "Files stay in the Library"), onSelect: () => void run(`d-${turn.id}`, () => api.removeJobs(removable.map((j) => j.id))) }] : []),
               ]}
               trigger={(p) => (
-                <button type="button" {...p} aria-label={t("Thao tác với lượt", "Turn actions")} title={t("Thao tác", "Actions")} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5 hover:text-ink">
+                <button type="button" {...p} aria-label={t("轮次操作", "Turn actions")} title={t("操作", "Actions")} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5 hover:text-ink">
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
               )}
@@ -147,7 +146,7 @@ export function TurnCard({
               <img src={c.portrait.url} alt="" className="size-6 rounded-full object-cover" />@{c.name}
             </span>
           ))}
-          <span className="tabular ml-auto inline-flex items-center gap-1 text-[12px] text-ink-3" title={charged ? t("Credit Flow đã trừ", "Credits charged by Flow") : t("Credit ước tính", "Estimated credits")}>
+          <span className="tabular ml-auto inline-flex items-center gap-1 text-[12px] text-ink-3" title={charged ? t("Flow 实际扣除积分", "Credits charged by Flow") : t("预估积分", "Estimated credits")}>
             <Coins className="size-3.5" aria-hidden />
             {charged ? credits(charged) : estimate ? `~${credits(estimate)}` : "0"}
           </span>
@@ -161,30 +160,30 @@ export function TurnCard({
       <Dialog
         open={!!confirm}
         onClose={() => setConfirm(null)}
-        title={t("Tạo lại việc này?", "Generate this job again?")}
+        title={t("重新生成此任务？", "Generate this job again?")}
         width={480}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(null)} data-autofocus>
-              {t("Thôi", "Cancel")}
+              {t("取消", "Cancel")}
             </Button>
             <Button
               variant="primary"
               onClick={() => {
                 const j = confirm;
                 setConfirm(null);
-                if (j) void run(`r-${j.id}`, () => api.retryJob(j.id, { force: true }), t("Đã đưa lại vào hàng chờ", "Added back to the Queue"));
+                if (j) void run(`r-${j.id}`, () => api.retryJob(j.id, { force: true }), t("已重新加入队列", "Added back to the Queue"));
               }}
             >
-              {t("Tạo lại", "Generate again")}
+              {t("重新生成", "Generate again")}
             </Button>
           </>
         }
       >
         <p className="text-sm leading-relaxed text-ink-2">
           {confirm?.paidRetry
-            ? `${t("Flow đã tạo xong việc này và mọi kết quả đã lưu trong Thư viện. Tạo lại là một lần tạo mới, có thể tốn thêm", "Flow already finished this job and every result is saved in the Library. Generating again is a new generation and may cost another")} ${confirm.estimate} ${t("credit.", "credits.")}`
-            : <>{t("Lần trước app đã bấm tạo nhưng không nhận được trả lời của Flow. Có thể tốn thêm", "The previous request was sent, but Flow didn't respond. Generating again may cost another")} {confirm?.estimate ?? 0} {t("credit nếu Flow đã tạo rồi — anh mở Flow xem trước khi tạo lại.", "credits if Flow already generated it — check Flow before generating again.")}</>}
+            ? t(`Flow 已完成此任务，所有成品均已保存在素材库中。重新生成是一次新的生成任务，可能额外消耗 ${confirm.estimate} 积分。`, `Flow already finished this job and every result is saved in the Library. Generating again is a new generation and may cost another ${confirm.estimate} credits.`)
+            : t(`上次已提交生成请求，但未收到 Flow 的回复。如果 Flow 已经生成，重新生成可能额外消耗 ${confirm?.estimate ?? 0} 积分 — 请先在 Flow 中查看后再决定。`, `The previous request was sent, but Flow didn't respond. Generating again may cost another ${confirm?.estimate ?? 0} credits if Flow already generated it — check Flow before generating again.`)}
         </p>
       </Dialog>
     </article>
@@ -236,7 +235,7 @@ function JobBody({
           {Array.from({ length: pending }, (_, i) => (
             <div key={`p${i}`} className={cx("flex w-full flex-col items-center justify-center gap-2 rounded-tile text-center", ac, j.status === "running" ? "shimmer-bg" : "border border-dashed border-line-strong bg-surface/40")}>
               {j.status === "running" ? <Loader2 className="size-5 animate-spin text-brand" aria-hidden /> : <Clock className="size-5 text-ink-3" aria-hidden />}
-              <span className="px-3 text-[12px] font-medium text-ink-2">{j.status === "running" ? (j.stage ? t(STAGE_LABEL[j.stage]) : t("Đang chạy", "Running")) : (waiting ?? t("Đang chờ hồ sơ rảnh", "Waiting for an available profile"))}</span>
+              <span className="px-3 text-[12px] font-medium text-ink-2">{j.status === "running" ? (j.stage ? t(STAGE_LABEL[j.stage]) : t("运行中", "Running")) : (waiting ? t(waiting) : t("正在等待空闲配置文件", "Waiting for an available profile"))}</span>
               {j.status === "running" && j.note && <span className="max-w-[90%] truncate px-3 text-[11px] text-ink-3">{t(j.note)}</span>}
             </div>
           ))}
@@ -245,16 +244,16 @@ function JobBody({
       {(j.status === "failed" || j.status === "cancelled") && (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-tile px-3.5 py-2.5", j.status === "failed" ? "bg-bad-soft" : "bg-ink/5")}>
           {j.status === "failed" ? <AlertTriangle className="size-4 shrink-0 text-bad" aria-hidden /> : <Ban className="size-4 shrink-0 text-ink-3" aria-hidden />}
-          <p className={cx("min-w-0 flex-1 text-[13px] leading-snug", j.status === "failed" ? "text-bad-ink" : "text-ink-2")}>{t(j.error ?? (j.status === "cancelled" ? t("Đã huỷ", "Cancelled") : t("Lỗi không rõ", "Unknown error")))}</p>
+          <p className={cx("min-w-0 flex-1 text-[13px] leading-snug", j.status === "failed" ? "text-bad-ink" : "text-ink-2")}>{j.error ? t(j.error) : (j.status === "cancelled" ? t("已取消", "Cancelled") : t("未知错误", "Unknown error"))}</p>
           {canRetryJob(j.status) && (
             <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" aria-hidden />} loading={busy === `r-${j.id}`} onClick={onRetry}>
-              {j.resumable ? t("Tải lại kết quả", "Download results again") : j.uncertain || j.paidRetry ? t("Tạo lại…", "Generate again…") : t("Thử lại", "Retry")}
+              {j.resumable ? t("重新下载成品", "Download results again") : j.uncertain || j.paidRetry ? t("重新生成…", "Generate again…") : t("重试", "Retry")}
             </Button>
           )}
         </div>
       )}
       {j.status === "done" && j.note && <p className="text-[12px] text-ink-3">{t(j.note)}</p>}
-      {j.status === "done" && j.outputs.length === 0 && j.spec.mode !== "character_sync" && <p className="text-[12px] text-ink-3">{t("Kết quả đã được xoá khỏi máy.", "Results have been deleted from your computer.")}</p>}
+      {j.status === "done" && j.outputs.length === 0 && j.spec.mode !== "character_sync" && <p className="text-[12px] text-ink-3">{t("成品已从本机删除。", "Results have been deleted from your computer.")}</p>}
     </div>
   );
 }

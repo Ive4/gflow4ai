@@ -54,7 +54,7 @@ describe("CdpPipe", () => {
     await tick();
     reply(`${JSON.stringify({ id: 1, error: { code: -32601, message: "not found" } })}\0`);
     await expect(bad).rejects.toThrow("not found");
-    await expect(pipe.send("Slow")).rejects.toThrow("kịp");
+    await expect(pipe.send("Slow")).rejects.toThrow("未及时响应");
     const hanging = pipe.send("Hang", {}, undefined, 5000);
     fromChrome.destroy();
     await expect(hanging).rejects.toThrow();

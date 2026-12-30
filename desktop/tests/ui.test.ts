@@ -7,12 +7,12 @@ const item = (label: string, text = label): MenuItemState => ({ x: 0, y: 0, w: 1
 describe("AC-UPS-02: a price on the upscale entry stops the driver", () => {
   it("the free entries Flow showed on 03/11/2026 state no price", () => {
     expect(menuItemPrice(item("1080p Upscaled"))).toBeNull();
-    expect(menuItemPrice(item("720p Đã tăng độ phân giải"))).toBeNull();
+    expect(menuItemPrice(item("720p 已高清放大"))).toBeNull();
   });
 
-  it("a stated number of credits is read in English and Vietnamese", () => {
+  it("a stated number of credits is read in English and Chinese", () => {
     expect(menuItemPrice(item("1080p Upscaled", "1080p Upscaled · 20 credits"))).toBe(20);
-    expect(menuItemPrice(item("4K", "4K · 1.000 tín dụng"))).toBe(1000);
+    expect(menuItemPrice(item("4K", "4K · 1,000 积分"))).toBe(1000);
     expect(menuItemPrice(item("720p", "720p 1 credit"))).toBe(1);
   });
 
@@ -39,7 +39,7 @@ describe("Flow 12/2026: image aspect is a menu", () => {
 describe("prices are read without knowing the language of Flow", () => {
   it("reads the number next to any word for credits", () => {
     expect(menuItemPrice(item("4K", "4K · 50 クレジット"))).toBe(50);
-    expect(menuItemPrice(item("1080p", "1080p · 20 créditos"))).toBe(20);
+    expect(menuItemPrice(item("1080p", "1080p · 20 크레딧"))).toBe(20);
   });
   it("sizes alone are never a price (labels live 29/12/2026)", () => {
     for (const l of ["1K Original size (1K)", "2K Upscaled", "4K Upscaled", "270p Animated GIF", "360p Original size", "720p Upscaled", "720p 元のサイズ"]) expect(menuItemPrice(item(l))).toBeNull();

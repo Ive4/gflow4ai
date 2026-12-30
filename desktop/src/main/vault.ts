@@ -27,11 +27,11 @@ export function safeStorageVault(ss: SafeStorageLike): Vault {
   return {
     available,
     encrypt(plain) {
-      if (!available()) throw new StudioError("Máy này chưa bật mã hoá của Windows nên em không lưu mật khẩu proxy", "vault");
+      if (!available()) throw new StudioError("此电脑未启用 Windows 加密，无法保存代理密码", "vault");
       return ss.encryptString(plain);
     },
     decrypt(blob) {
-      if (!available()) throw new StudioError("Không giải mã được mật khẩu proxy trên máy này", "vault");
+      if (!available()) throw new StudioError("无法在此电脑上解密代理密码", "vault");
       return ss.decryptString(Buffer.from(blob));
     },
   };

@@ -10,16 +10,16 @@ import { Button, cx, Dialog } from "../ui/primitives";
 const DETAIL_URL = "https://browserleaks.com/ip";
 
 const STATUS: Record<IdentityStatus, { icon: typeof CheckCircle2; className: string; label: string; en: string }> = {
-  ok: { icon: CheckCircle2, className: "text-ok-ink", label: "Khớp", en: "Match" },
-  warn: { icon: AlertTriangle, className: "text-warn-ink", label: "Cần xem", en: "Review" },
-  fail: { icon: XCircle, className: "text-bad-ink", label: "Không khớp", en: "Mismatch" },
-  info: { icon: Info, className: "text-ink-3", label: "Thông tin", en: "Info" },
+  ok: { icon: CheckCircle2, className: "text-ok-ink", label: "一致", en: "Match" },
+  warn: { icon: AlertTriangle, className: "text-warn-ink", label: "需查看", en: "Review" },
+  fail: { icon: XCircle, className: "text-bad-ink", label: "不一致", en: "Mismatch" },
+  info: { icon: Info, className: "text-ink-3", label: "信息", en: "Info" },
 };
 
 const OVERALL: Record<IdentityReport["overall"], { tone: string; title: string; en: string }> = {
-  ok: { tone: "bg-ok-soft text-ok-ink", title: "Danh tính khớp hồ sơ", en: "Identity matches the profile" },
-  warn: { tone: "bg-warn-soft text-warn-ink", title: "Gần khớp — có mục cần xem", en: "Nearly matches — some items need a look" },
-  fail: { tone: "bg-bad-soft text-bad-ink", title: "Có mục không khớp", en: "Some items don't match" },
+  ok: { tone: "bg-ok-soft text-ok-ink", title: "身份信息与配置文件一致", en: "Identity matches the profile" },
+  warn: { tone: "bg-warn-soft text-warn-ink", title: "基本一致 — 有项目需查看", en: "Nearly matches — some items need a look" },
+  fail: { tone: "bg-bad-soft text-bad-ink", title: "存在不一致项", en: "Some items don't match" },
 };
 
 export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile; open: boolean; onClose: () => void }) {
@@ -73,19 +73,19 @@ export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile
     <Dialog
       open={open}
       onClose={onClose}
-      title={t("Kiểm danh tính", "Check identity")}
-      description={t(`Những gì trang web thấy từ Chrome của “${p.name}”, so với proxy, giờ và ngôn ngữ của hồ sơ.`, `What websites see from “${p.name}”'s Chrome, compared with the profile's proxy, time and language.`)}
+      title={t("检查身份信息", "Check identity")}
+      description={t(`网站从“${p.name}”的 Chrome 看到的信息，与该配置文件的代理、时间和语言配置对比。`, `What websites see from “${p.name}”'s Chrome, compared with the profile's proxy, time and language.`)}
       width={600}
       footer={
         <>
-          <Button variant="ghost" icon={<ExternalLink className="size-4" />} loading={opening} disabled={loading} onClick={() => void openDetails()} title={t("Mở trang kiểm chi tiết trong Chrome của hồ sơ (xem trong Màn hình)", "Open the detailed check page in this profile's Chrome (watch it in Browsers)")}>
-            {t("Trang kiểm chi tiết", "Detailed check page")}
+          <Button variant="ghost" icon={<ExternalLink className="size-4" />} loading={opening} disabled={loading} onClick={() => void openDetails()} title={t("在此配置文件的 Chrome 中打开详细检测页面（可在浏览器页面查看）", "Open the detailed check page in this profile's Chrome (watch it in Browsers)")}>
+            {t("详细检测页", "Detailed check page")}
           </Button>
           <Button variant="secondary" icon={<RefreshCw className="size-4" />} loading={loading} onClick={() => void check()}>
-            {t("Kiểm lại", "Check again")}
+            {t("重新检查", "Check again")}
           </Button>
           <Button variant="primary" onClick={onClose} data-autofocus>
-            {t("Xong", "Done")}
+            {t("完成", "Done")}
           </Button>
         </>
       }
@@ -94,7 +94,7 @@ export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile
         <div className="flex flex-col gap-2.5" aria-busy="true" aria-live="polite">
           <p className="flex items-center gap-2 text-sm text-ink-2">
             <RefreshCw className="size-4 animate-spin text-ink-3" aria-hidden />
-            {t("Đang kiểm proxy và mở một tab nền trong Chrome của hồ sơ… (khoảng 5–10 giây)", "Checking the proxy and opening a background tab in this profile's Chrome… (about 5–10 seconds)")}
+            {t("正在检查代理并在此配置文件的 Chrome 中打开后台标签页…（约 5–10 秒）", "Checking the proxy and opening a background tab in this profile's Chrome… (about 5–10 seconds)")}
           </p>
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="h-14 animate-pulse rounded-tile bg-canvas-deep/70" />
@@ -103,7 +103,7 @@ export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile
       ) : error && !report ? (
         <div className="flex items-start gap-3 rounded-tile bg-bad-soft px-4 py-3 text-sm text-bad-ink" role="alert">
           <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p className="leading-relaxed">{error}</p>
+          <p className="leading-relaxed">{t(error)}</p>
         </div>
       ) : report && overall ? (
         <div className="flex flex-col gap-3" aria-busy={loading}>
@@ -126,7 +126,7 @@ export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile
                       <span className="text-[13px] font-medium text-ink-2">{t(r.label)}</span>
                       <span className="tabular text-sm font-semibold text-ink">{t(r.value)}</span>
                     </div>
-                    {r.expected && r.status !== "ok" && <p className="mt-0.5 text-[12px] text-ink-3">{t("Hồ sơ cần:", "The profile needs:")} {t(r.expected)}</p>}
+                    {r.expected && r.status !== "ok" && <p className="mt-0.5 text-[12px] text-ink-3">{t("配置文件期望：", "The profile needs:")} {t(r.expected)}</p>}
                     <p className={cx("mt-0.5 text-[12px] leading-snug", r.status === "fail" ? "text-bad-ink" : r.status === "warn" ? "text-warn-ink" : "text-ink-3")}>{t(r.note)}</p>
                   </div>
                 </li>
@@ -135,7 +135,7 @@ export function IdentityDialog({ profile: p, open, onClose }: { profile: Profile
           </ul>
           {error && <p className="text-[12px] text-bad-ink">{t(error)}</p>}
           <p className="text-[12px] leading-snug text-ink-3">
-            {t("Kiểm", "Checked")} {t(relativeTime(report.at, now))}{t(". Bài kiểm chạy trong một tab nền rồi đóng ngay, không đụng tab Flow. IP được che bớt số cuối. Đây là kiểm cấu hình của app, không phải công cụ chống phát hiện.", ". The check runs in a background tab that closes right away and never touches the Flow tab. The last part of the IP is hidden. This checks the app's settings; it is not an anti-detection tool.")}
+            {t("检查时间：", "Checked ")} {t(relativeTime(report.at, now))}{t("。检测在后台标签页运行后立即关闭，不影响 Flow 标签页。IP 末尾已隐藏。此检查仅核对应用配置，并非反检测工具。", ". The check runs in a background tab that closes right away and never touches the Flow tab. The last part of the IP is hidden. This checks the app's settings; it is not an anti-detection tool.")}
           </p>
         </div>
       ) : null}

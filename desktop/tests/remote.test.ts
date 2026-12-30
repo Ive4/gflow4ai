@@ -149,9 +149,10 @@ async function connect(s: Awaited<ReturnType<typeof setup>>, key: string, opts: 
   const clientId = reg.json.client_id as string;
   const p = pkce();
   const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: REDIRECT, state: "st-1", code_challenge: p.challenge, code_challenge_method: "S256", resource: `${BASE}/mcp`, ...(opts.scope ? { scope: opts.scope } : {}) });
-  const page = await s.call("GET", `/oauth/authorize?${q}`, { headers: { "accept-language": "vi-VN" } });
+  const page = await s.call("GET", `/oauth/authorize?${q}`, { headers: { "accept-language": "zh-CN" } });
   expect(page.status).toBe(200);
   expect(page.headers["content-security-policy"]).toContain("form-action 'self' https://agent.example");
+  expect(page.text).toContain('lang="zh-CN"');
   expect(page.text).toContain("Claude b");
   expect(page.text).not.toContain("Claude <b>");
   const consent = /name="consent" value="([^"]+)"/.exec(page.text)![1]!;
@@ -200,7 +201,7 @@ describe("OAuth for cloud agents (AC-OAU-01…08)", () => {
     expect(tokens.access_token).toMatch(/^fso_/);
     const list = await s.mcp(tokens.access_token, "tools/list");
     expect(list.status).toBe(200);
-    expect(list.json.result.tools.length).toBe(14);
+    expect(list.json.result.tools.length).toBe(26);
     // Jobs made by the connection belong to the key.
     const { job } = s.h.doneJob(k.owner, {});
     expect((await s.call("GET", `/v1/jobs/${job.id}`, { key: tokens.access_token })).status).toBe(200);
@@ -303,9 +304,9 @@ describe("remote settings (AC-RMT-01/03/15)", () => {
     hs.push(h);
     const origLog = (h.svc as unknown as { log: (...a: unknown[]) => void }).log;
     void origLog;
-    await expect(h.svc.api.setRemote({ mode: "named" })).rejects.toThrow(/tên miền/);
-    await expect(h.svc.api.setRemote({ mode: "named", hostname: "flow.example.com", token: "nope" })).rejects.toThrow(/Token/);
-    await expect(h.svc.api.setRemote({ mode: "quick", port: h.svc.snapshot().settings.apiPort })).rejects.toThrow(/khác cổng API/);
+    await expect(h.svc.api.setRemote({ mode: "named" })).rejects.toThrow(/域名/);
+    await expect(h.svc.api.setRemote({ mode: "named", hostname: "flow.example.com", token: "nope" })).rejects.toThrow(/令牌/);
+    await expect(h.svc.api.setRemote({ mode: "quick", port: h.svc.snapshot().settings.apiPort })).rejects.toThrow(/API 端口不同/);
     const v = await h.svc.api.setRemote({ mode: "named", hostname: "https://Flow.Example.com/", token: `cloudflared.exe service install ${TOKEN}`.replace("service install", "tunnel run --token") });
     expect(v.remote).toMatchObject({ mode: "named", hostname: "flow.example.com", hasToken: true, tokenHint: "6ff42ae2" });
     const snap = JSON.stringify(h.svc.snapshot());
@@ -315,7 +316,7 @@ describe("remote settings (AC-RMT-01/03/15)", () => {
     expect(logs.join(" ")).not.toContain(TOKEN);
     // Named again without a new token keeps the stored one; clearing it makes named invalid.
     await h.svc.api.setRemote({ mode: "named" });
-    await expect(h.svc.api.setRemote({ mode: "named", clearToken: true })).rejects.toThrow(/token/);
+    await expect(h.svc.api.setRemote({ mode: "named", clearToken: true })).rejects.toThrow(/令牌/);
     await h.svc.api.setRemote({ mode: "off", clearToken: true });
     expect(h.svc.api.view().remote).toMatchObject({ mode: "off", state: "off", hasToken: false });
     expect(h.svc.snapshot().settings).toMatchObject({ remoteMode: "off", remoteHostname: "flow.example.com" });
@@ -329,7 +330,7 @@ describe("remote settings (AC-RMT-01/03/15)", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(["starting", "error"]).toContain(h.svc.api.view().remote.state);
     await new Promise((r) => setTimeout(r, 200));
-    expect(h.svc.api.view().remote).toMatchObject({ state: "error", error: "Máy này chưa hỗ trợ đường kết nối Cloudflare" });
+    expect(h.svc.api.view().remote).toMatchObject({ state: "error", error: "此电脑暂不支持 Cloudflare 连接" });
     expect(v.remote.mode).toBe("quick");
     await h.svc.api.setRemote({ mode: "off" });
     expect(h.svc.api.ingressPort).toBeNull();

@@ -57,12 +57,12 @@ describe("validateSpec", () => {
     const empty = ing("omni-1.1-flash", []);
     expect(empty.ok && empty.value.mode).toBe("video_text");
     expect(ing("veo-3.1-lite", [T1, T2, T1]).ok).toBe(true);
-    expect(ing("veo-3.1-lite", [T1, T2, T1, T2])).toEqual({ ok: false, errors: { refImages: "Veo nhận tối đa 3 phần (nhân vật tính 2)" } });
-    expect(ing("veo-3.1-fast", [T1], ["ba-tu"]).ok).toBe(true);
-    expect(ing("veo-3.1-lite", [T1, T2], ["ba-tu"])).toEqual({ ok: false, errors: { refImages: "Veo nhận tối đa 3 phần (nhân vật tính 2)" } });
-    expect(ing("veo-3.1-quality", [T1])).toEqual({ ok: false, errors: { refImages: "Veo 3.1 Quality không dùng Thành phần" } });
-    expect(ing("omni-1.1-flash", [T1, T2, T1, T2, T1], ["ba-tu"]).ok).toBe(true);
-    expect(ing("omni-1.1-flash", [T1, T2, T1, T2, T1, T2], ["ba-tu"])).toEqual({ ok: false, errors: { refImages: "Tối đa 6 thành phần" } });
+    expect(ing("veo-3.1-lite", [T1, T2, T1, T2])).toEqual({ ok: false, errors: { refImages: "Veo 最多支持 3 个槽位（角色占 2 个）" } });
+    expect(ing("veo-3.1-fast", [T1], ["lin-ayi"]).ok).toBe(true);
+    expect(ing("veo-3.1-lite", [T1, T2], ["lin-ayi"])).toEqual({ ok: false, errors: { refImages: "Veo 最多支持 3 个槽位（角色占 2 个）" } });
+    expect(ing("veo-3.1-quality", [T1])).toEqual({ ok: false, errors: { refImages: "Veo 3.1 Quality 不支持元素组合" } });
+    expect(ing("omni-1.1-flash", [T1, T2, T1, T2, T1], ["lin-ayi"]).ok).toBe(true);
+    expect(ing("omni-1.1-flash", [T1, T2, T1, T2, T1, T2], ["lin-ayi"])).toEqual({ ok: false, errors: { refImages: "最多 6 个元素" } });
   });
   it("rejects a video model for images and a video-only aspect", () => {
     expect(validateSpec({ mode: "image", prompt: "x", model: "veo-3.1-lite", aspect: "16:9", count: 1 }).ok).toBe(false);
@@ -145,7 +145,7 @@ describe("decideFailure", () => {
   });
   it("the third profile failure within 15 minutes holds the profile", () => {
     const d = decideFailure({ kind: "chrome", submitted: false, pinned: false, attempts: 0, recentProfileFailures: [now - 60_000, now - 600_000], now });
-    expect(d.hold).toMatch(/3 lần/);
+    expect(d.hold).toMatch(/3 次/);
   });
   it("after Flow accepted it, the job stays on the same profile", () => {
     expect(decideFailure({ kind: "transient", submitted: true, pinned: false, attempts: 0, recentProfileFailures: [], now }).keepProfile).toBe(true);
@@ -205,11 +205,12 @@ describe("retryMode never pays twice", () => {
 });
 
 describe("files", () => {
-  it("names outputs with local time, a Vietnamese-safe slug, job id and index", () => {
+  it("names outputs with local time, an ASCII-safe slug, job id and index", () => {
     const at = new Date(2026, 10, 3, 10, 52).getTime();
-    expect(outputFileName({ createdAt: at, prompt: "Bà Tư bán bánh mì ở Đà Nẵng!", jobId: "ab12cd34-0000-4000-8000-000000000000", index: 0, ext: "mp4" })).toBe(
-      "20261103-1052_ba-tu-ban-banh-mi-o-da-nang_ab12cd34-1.mp4",
+    expect(outputFileName({ createdAt: at, prompt: "Caf\u00e9 Latte in Shanghai!", jobId: "ab12cd34-0000-4000-8000-000000000000", index: 0, ext: "mp4" })).toBe(
+      "20261103-1052_cafe-latte-in-shanghai_ab12cd34-1.mp4",
     );
+    expect(slugify("清晨的咖啡馆")).toBe("flow");
     expect(slugify("!!!")).toBe("flow");
   });
   it("sniffs JPEG, PNG, WebP and MP4 and rejects HTML", () => {
@@ -255,7 +256,7 @@ describe("1080p copies of finished Flow videos", () => {
   it("is only offered for videos that finished in Flow; Omni 360p gets 720p, Omni 720p nothing", () => {
     const omni = planUpscale(doneVeo({ spec: video() }), { index: 0, kind: "video" });
     expect(omni.ok && omni.spec).toMatchObject({ mode: "video_upscale", upscaleTo: "720p", model: "omni-1.1-flash" });
-    expect(planUpscale(doneVeo({ spec: video({ resolution: "720p" }) }), { index: 0, kind: "video" })).toEqual({ ok: false, error: "Video Omni 720p đã là chất lượng cao nhất Flow có" });
+    expect(planUpscale(doneVeo({ spec: video({ resolution: "720p" }) }), { index: 0, kind: "video" })).toEqual({ ok: false, error: "Omni 720p 视频已是 Flow 支持的最高画质" });
     expect(planUpscale(doneVeo({ spec: { mode: "image", prompt: "x", model: "nano-banana-pro", aspect: "1:1", count: 1 } }), { index: 0, kind: "image" }).ok).toBe(false);
     expect(planUpscale(doneVeo({ status: "failed" }), { index: 0, kind: "video" }).ok).toBe(false);
     expect(planUpscale(doneVeo({ itemId: null }), { index: 0, kind: "video" }).ok).toBe(false);
@@ -265,13 +266,13 @@ describe("1080p copies of finished Flow videos", () => {
   it("never upscales a 1080p copy again", () => {
     const first = planUpscale(doneVeo(), { index: 0, kind: "video" });
     if (!first.ok) throw new Error("expected a plan");
-    expect(planUpscale({ ...doneVeo(), spec: first.spec }, { index: 0, kind: "video" })).toEqual({ ok: false, error: "Đây đã là bản 1080p" });
+    expect(planUpscale({ ...doneVeo(), spec: first.spec }, { index: 0, kind: "video" })).toEqual({ ok: false, error: "当前已是 1080p 版本" });
   });
 
   it("cannot be queued from the Create screen or without its source", () => {
     const base = { mode: "video_upscale", model: "veo-3.1-lite", aspect: "16:9", count: 1 } as JobBase;
     expect(planBatch({ profileIds: ["p1"], prompts: ["x"], base, distribute: "spread" })).toMatchObject({ ok: false, field: "mode" });
-    expect(validateSpec({ ...base, prompt: "x" })).toMatchObject({ ok: false, errors: { source: "Thiếu video gốc trong Flow" } });
+    expect(validateSpec({ ...base, prompt: "x" })).toMatchObject({ ok: false, errors: { source: "缺少 Flow 中的原视频信息" } });
   });
 
   it("names the file with a 1080p suffix", () => {

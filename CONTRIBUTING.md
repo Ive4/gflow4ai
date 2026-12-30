@@ -1,6 +1,6 @@
 # Contributing to GFlow4AI
 
-Thank you for helping. Issues and pull requests are welcome in English or Vietnamese.
+Thank you for helping. Issues and pull requests are welcome in English or Chinese.
 
 ## Before you start
 
@@ -19,7 +19,7 @@ GFlow4AI drives the user's own signed-in Google Flow session in the Chrome they 
 | `desktop/` | The Windows Electron app, its own package and tests. Read `desktop/README.md` first. |
 | `src/studio/` | Every app screen (React), used by both the desktop renderer and the `/studio` web sample. No Electron or Node imports here; screens talk to the `StudioApi` interface in `src/studio/api.ts`. |
 | `src/studio/domain/` | Pure rules shared by UI, sample and desktop (proxy parsing, credit rules, Flow model registry, remote-access checks). Every rule has a test next to it. |
-| `src/studio/guide/` | The user guide, English and Vietnamese, shown in the app and on the website. |
+| `src/studio/guide/` | The user guide, English and Simplified Chinese, shown in the app and on the website. |
 | `src/site/`, `src/routes/` | The website. |
 
 ## Development
@@ -40,7 +40,7 @@ bun run test
 ## Pull requests
 
 - Keep a pull request to one change. Add or update a test for any rule you change (credit maths, queue behaviour, proxy handling, API permissions).
-- Interface text exists in English and Vietnamese — add both.
+- Interface text exists in English and Simplified Chinese — add both.
 - Flow must be recognised by icons and layout, not by words, so accounts in any language keep working.
 - Colours come from the tokens in `src/studio/studio.css`; do not hard-code colours in components.
 - Do not add Electron, native or browser-automation dependencies to the root package; they belong in `desktop/`.

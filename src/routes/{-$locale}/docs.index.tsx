@@ -5,8 +5,8 @@ export const Route = createFileRoute('/{-$locale}/docs/')({
   staticData: { sitemap: true },
   head: ({ params }) => {
     const locale = localeOf(params.locale);
-    return locale === 'vi'
-      ? contentHead('/docs', 'Hướng dẫn sử dụng Flow Studio', 'Hướng dẫn chi tiết từng bước: cài app Windows, hồ sơ Google và proxy, tạo ảnh và video, nhân vật, hàng chờ, thư viện và kết nối AI agent.', locale)
+    return locale === 'zh'
+      ? contentHead('/docs', 'Flow Studio 使用指南', '详细分步指南：安装 Windows 应用、配置 Google 配置文件与代理、生成图片和视频、管理角色、队列、素材库及连接 AI Agent。', locale)
       : contentHead('/docs', 'Flow Studio user guide', 'Detailed step-by-step guides: install the Windows app, Google profiles and proxies, create images and videos, characters, queue, library and AI agents.', locale);
   },
   component: Page,
